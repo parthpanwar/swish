@@ -1,0 +1,75 @@
+[project]
+name = "swish"
+version = "0.1.0"
+description = "SWISH: NBA decision-intelligence platform"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "sqlalchemy>=2.0.36",
+  "alembic>=1.14",
+  "psycopg[binary]>=3.2",
+  "pydantic>=2.9",
+  "pydantic-settings>=2.6",
+  "httpx>=0.28",
+  "tenacity>=9.0",
+  "pandas>=2.2",
+  "pandera>=0.21",
+  "typer>=0.15",
+  "pyyaml>=6.0",
+  "nba_api>=1.10",
+]
+
+[project.scripts]
+swish = "swish.cli:app"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "ruff>=0.8",
+  "mypy>=1.13",
+  "types-PyYAML",
+  "types-requests",
+  "pandas-stubs",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/swish"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# SQLAlchemy's declarative __table_args__ is a class attribute by design.
+"src/swish/db/models/*" = ["RUF012"]
+# Alembic writes generated migrations with long constraint expressions.
+"src/swish/db/migrations/versions/*" = ["E501"]
+# Name normalisation deliberately handles look-alike Unicode letters.
+"src/swish/identity/names.py" = ["RUF001"]
+"tests/**" = ["RUF001"]
+# Curation scripts are mostly data: long citations and notes.
+"scripts/curation/*" = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["swish"]
+mypy_path = "src"
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["nba_api.*", "pandera.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+markers = ["db: requires a PostgreSQL database (SWISH_TEST_DATABASE_URL)"]

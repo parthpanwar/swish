@@ -1,0 +1,65 @@
+# NBA salary-cap parameters by season (season_id = start year: 2025 is 2025-26).
+#
+# Every value needs a source. `official` = NBA league release (pr.nba.com / nba.com);
+# `secondary` = a reputable outlet reporting the league's figure. Values are whole dollars.
+# Not here yet, deliberately: trade salary-matching bands (secondary sources conflict on the
+# rules for apron teams; to be verified against the CBA text in Phase 4), maximum and minimum
+# salary scales, and seasons before 2023-24.
+
+sources:
+  nba_2023: &nba_2023 https://pr.nba.com/nba-salary-cap-for-2023-24-season-set-at-136-021-million
+  hr_exc_2023: &hr_exc_2023 https://hoopsrumors.com/2023/07/values-of-2023-24-mid-level-bi-annual-exceptions.html
+  nba_2024: &nba_2024 https://pr.nba.com/2024-25-nba-season-salary-cap
+  hr_exc_2024: &hr_exc_2024 https://hoopsrumors.com/2024/06/values-of-2024-25-mid-level-bi-annual-exceptions.html
+  nba_2025: &nba_2025 https://pr.nba.com/nba-salary-cap-2025-26-season
+  hr_cap_2025: &hr_cap_2025 https://www.hoopsrumors.com/2025/06/salary-cap-tax-line-set-for-2025-26-nba-season.html
+  nba_2026: &nba_2026 https://pr.nba.com/2026-27-salary-cap/
+  yb_exc_2026: &yb_exc_2026 https://www.yardbarker.com/nba/articles/values_of_202627_mid_level_bi_annual_exceptions/s1_14822_44014426
+
+verified_on: 2026-11-26
+
+seasons:
+  2023:
+    cba_version: cba_2023
+    salary_cap:          {value: 136021000, source: *nba_2023, kind: official}
+    tax_level:           {value: 165294000, source: *nba_2023, kind: official}
+    first_apron:         {value: 172346000, source: *nba_2023, kind: official}
+    second_apron:        {value: 182794000, source: *nba_2023, kind: official}
+    minimum_team_salary: {value: 122418000, source: *nba_2023, kind: official}
+    non_taxpayer_mle:    {value: 12405000,  source: *nba_2023, kind: official}
+    taxpayer_mle:        {value: 5000000,   source: *nba_2023, kind: official}
+    room_mle:            {value: 7723000,   source: *nba_2023, kind: official}
+    bi_annual_exception: {value: 4516000,   source: *hr_exc_2023, kind: secondary}
+  2024:
+    cba_version: cba_2023
+    salary_cap:          {value: 140588000, source: *nba_2024, kind: official}
+    tax_level:           {value: 170814000, source: *nba_2024, kind: official}
+    first_apron:         {value: 178132000, source: *nba_2024, kind: official}
+    second_apron:        {value: 188931000, source: *nba_2024, kind: official}
+    minimum_team_salary: {value: 126529000, source: *nba_2024, kind: official}
+    non_taxpayer_mle:    {value: 12822000,  source: *nba_2024, kind: official}
+    taxpayer_mle:        {value: 5168000,   source: *nba_2024, kind: official}
+    room_mle:            {value: 7983000,   source: *nba_2024, kind: official}
+    bi_annual_exception: {value: 4668000,   source: *hr_exc_2024, kind: secondary}
+  2025:
+    cba_version: cba_2023
+    salary_cap:          {value: 154647000, source: *nba_2025, kind: official}
+    tax_level:           {value: 187895000, source: *nba_2025, kind: official}
+    first_apron:         {value: 195945000, source: *nba_2025, kind: official}
+    second_apron:        {value: 207824000, source: *nba_2025, kind: official}
+    minimum_team_salary: {value: 139182000, source: *hr_cap_2025, kind: secondary}
+    non_taxpayer_mle:    {value: 14104000,  source: *hr_cap_2025, kind: secondary}
+    taxpayer_mle:        {value: 5685000,   source: *hr_cap_2025, kind: secondary}
+    room_mle:            {value: 8781000,   source: *hr_cap_2025, kind: secondary}
+    bi_annual_exception: {value: 5134000,   source: *hr_cap_2025, kind: secondary}
+  2026:
+    cba_version: cba_2023
+    salary_cap:          {value: 164961000, source: *nba_2026, kind: official}
+    tax_level:           {value: 200428000, source: *nba_2026, kind: official}
+    first_apron:         {value: 209015000, source: *nba_2026, kind: official}
+    second_apron:        {value: 221686000, source: *nba_2026, kind: official}
+    minimum_team_salary: {value: 148465000, source: *nba_2026, kind: official}
+    non_taxpayer_mle:    {value: 15044000,  source: *nba_2026, kind: official}
+    taxpayer_mle:        {value: 6064000,   source: *nba_2026, kind: official}
+    room_mle:            {value: 9366000,   source: *nba_2026, kind: official}
+    bi_annual_exception: {value: 5477000,   source: *yb_exc_2026, kind: secondary, notes: "No league release found; two outlets agree."}
