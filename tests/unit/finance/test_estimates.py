@@ -59,7 +59,7 @@ def test_split_handles_nothing_left() -> None:
 
 def test_repo_rookie_scale_file_is_valid() -> None:
     rows, issues = rookie_scale.parse(REPO / "data/curated/cba/rookie_scale.yaml")
-    assert blocking(issues) == [] and len(rows) == 3 * 30 * 4
+    assert blocking(issues) == [] and len(rows) == 4 * 30 * 4
     brown = next(
         r for r in rows if (r["draft_year"], r["pick"], r["contract_year"]) == (2026, 6, 1)
     )
