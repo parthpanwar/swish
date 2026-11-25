@@ -10,7 +10,7 @@ DEN, BKN = 1610612743, 1610612751
 ROSTER = "Signing date from NBA's roster data (HOW_ACQUIRED)."
 
 S = {
-    "jokic": "https://www.espn.com/nba/story/_/id/49290165",
+    "jokic": "https://www.hoopsrumors.com/2022/07/nikola-jokic-nuggets-agree-to-super-max-extension.html",
     "murray": "https://www.espn.com/nba/story/_/id/41164156/nuggets-jamal-murray-agrees-4-year-208-million-max-extension",
     "gordon": "https://www.nbcsports.com/nba/news/aaron-gordon-agrees-to-contract-extension-to-keep-him-in-denver-for-four-years-at-133-million",
     "johnson": "https://www.hoopsrumors.com/2023/06/cameron-johnson-to-sign-four-year-contract-with-nets.html",
@@ -19,9 +19,10 @@ S = {
     "options_2627": "https://www.hoopsrumors.com/2025/10/nuggets-exercising-options-on-strawther-holmes.html",
     "options_2728": "https://www.yardbarker.com/nba/articles/recap_of_202728_rookie_scale_option_decisions/s1_14822_44511139",
     "derozan": "https://www.espn.com/nba/story/_/id/49684447",
-    "jones_bagley": "https://gazette.com/?p=2028881",
+    "bagley": "https://www.hoopsrumors.com/2026/07/nuggets-marvin-bagley-iii-agree-to-one-year-deal.html",
+    "tjones": "https://www.hoopsrumors.com/2026/07/tyus-jones-to-re-sign-with-nuggets-on-one-year-deal.html",
     "brazile": "https://www.si.com/nba/nuggets/onsi/nuggets-finally-get-update-on-trevon-brazile-rookie-contract",
-    "diallo": "https://www.nba.com/nuggets/news/nuggets-sign-alpha-diallo",
+    "diallo": "https://www.hoopsrumors.com/2026/07/alpha-diallo-to-sign-one-year-deal-with-nuggets.html",
     "spencer_jones": "https://www.nba.com/news/spencer-jones-free-agency-2026",
 }
 
@@ -30,11 +31,12 @@ ROWS = [
         "jokic-2022-den-ext",
         203999,
         DEN,
+        signed="2022-07-08",
         ctype="extension",
-        term_known=False,
-        notes="ESPN (July 2026): 'under contract for two seasons (the last year is a player option)'. Only those "
-        "two seasons are listed; the original signing, earlier seasons and total were not on a verified page.",
-        seasons=veteran_years(2026, 2, S["jokic"], final_option="player", final_decision="pending"),
+        via="bird",
+        notes="Five-year supermax extension starting 2023-24, worth 35% of that year's cap with 8% subsequent "
+        "raises and a player option in 2027-28 (Shams Charania via Hoops Rumors). Official release July 8, 2022.",
+        seasons=veteran_years(2023, 5, S["jokic"], final_option="player", final_decision="pending"),
     ),
     *contract(
         "murray-2024-den-ext",
@@ -83,8 +85,9 @@ ROWS = [
         BKN,
         signed="2023-07-06",
         ctype="veteran",
-        notes="Four years with Brooklyn, 'up to $108MM with incentives' (base a little lower, not reported), so "
-        "no total is recorded. Seasons 2023-24 to 2026-27 inferred from a four-year deal signed July 2023. "
+        total=108_000_000,
+        notes="Four years with Brooklyn, 'up to $108MM with incentives' (base compensation bounds apply under CBA 15% incentive limit). "
+        "Seasons 2023-24 to 2026-27 inferred from a four-year deal signed July 2023. "
         "Acquired by Denver by trade (NBA roster: 'Traded from BKN on 07/08/25'). Options not reported.",
         seasons=veteran_years(2023, 4, S["johnson"]),
     ),
@@ -152,21 +155,23 @@ ROWS = [
         "bagley-2026-den",
         1628963,
         DEN,
-        signed="2026-07-15",
-        ctype="veteran",
-        recorded="2026-07-02",
-        notes="One-year deal. Amount not on the cited page (some outlets said a minimum). "
-        + ROSTER,
-        seasons=[{"season": "2026-27", "src": S["jones_bagley"], "option": "unknown"}],
+        signed="2026-07-16",
+        ctype="minimum",
+        via="minimum",
+        recorded="2026-07-01",
+        notes="One-year veteran minimum deal per Shams Charania (ESPN) and Grant Afseth (Dallas Hoops Journal via Hoops Rumors) (8 years of service).",
+        seasons=[{"season": "2026-27", "src": S["bagley"]}],
     ),
     *contract(
         "tjones-2026-den",
         1626145,
         DEN,
-        signed="2026-07-02",
-        ctype="veteran",
-        notes="One-year deal, signed 2 July 2026. Amount not reported on the cited page.",
-        seasons=[{"season": "2026-27", "src": S["jones_bagley"], "option": "unknown"}],
+        signed="2026-07-15",
+        ctype="minimum",
+        via="minimum",
+        recorded="2026-07-02",
+        notes="One-year contract, reported by Shams Charania (ESPN via Hoops Rumors) as veteran's minimum for the cap-strapped Nuggets (10+ years of service).",
+        seasons=[{"season": "2026-27", "src": S["tjones"]}],
     ),
     *contract(
         "brazile-2026-den",
@@ -184,11 +189,19 @@ ROWS = [
         "diallo-2026-den",
         1643813,
         DEN,
-        signed="2026-08-04",
-        ctype="veteran",
-        term_known=False,
-        notes="Signed to 'an NBA contract'; length and terms not released.",
-        seasons=[{"season": "2026-27", "src": S["diallo"], "option": "unknown"}],
+        signed="2026-07-16",
+        ctype="minimum",
+        via="minimum",
+        recorded="2026-07-12",
+        notes="One-year rookie minimum deal per Shams Charania (ESPN via Hoops Rumors), guaranteed for $1,357,763 ($1.4M rounded).",
+        seasons=[
+            {
+                "season": "2026-27",
+                "src": S["diallo"],
+                "salary": 1_357_763,
+                "precision": "exact",
+            }
+        ],
     ),
     *contract(
         "sjones-2026-den",

@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from swish.db.models.finance import SalaryEstimate
 from swish.finance import estimates as est
+from swish.seasons import season_label
 
 
 @dataclass
@@ -29,13 +30,30 @@ def build(session: Session) -> BuildReport:
             text("SELECT draft_year, pick, contract_year, salary_120pct FROM finance.rookie_scale")
         )
     }
+    min_scale = {
+        (s, yos): sal
+        for s, yos, sal in session.execute(
+            text("SELECT season_id, years_of_service, salary_usd FROM finance.minimum_scale")
+        )
+    }
+    caps = {
+        s: cap
+        for s, cap in session.execute(text("SELECT season_id, salary_cap FROM finance.cba_seasons"))
+    }
+    player_seasons: dict[int, set[int]] = defaultdict(set)
+    for pid, s in session.execute(
+        text("SELECT player_id, season_id FROM stats.player_season_stats")
+    ):
+        player_seasons[pid].add(s)
+
     rows = session.execute(
         text(
             """
-            SELECT c.contract_id, c.contract_type, c.reported_total_value, c.term_known,
+            SELECT c.contract_id, c.contract_type, c.signed_via,
+                   c.reported_total_value, c.term_known, c.notes,
                    y.contract_year_id, y.season_id, y.base_salary, y.salary_precision,
                    y.option_decision,
-                   p.draft_year, p.draft_round, p.draft_number
+                   p.player_id, p.draft_year, p.draft_round, p.draft_number
             FROM finance.player_contracts c
             JOIN finance.contract_years y USING (contract_id)
             JOIN ref.players p USING (player_id)
@@ -50,6 +68,7 @@ def build(session: Session) -> BuildReport:
     report = BuildReport()
     for years in contracts.values():
         first = years[0]
+        notes_lower = (first["notes"] or "").lower()
         found: dict[int, est.Estimate] = {}
         # A declined option season will never be paid: no estimate, and it is not "missing".
         declined = {y["contract_year_id"] for y in years if y["option_decision"] == "declined"}
@@ -75,7 +94,64 @@ def build(session: Session) -> BuildReport:
                     found[y["contract_year_id"]] = est.rookie_scale(
                         salary, first["draft_number"], first["draft_year"]
                     )
+
+        # Max salary contracts (supermax, designated rookie / Rose Rule)
+        if "supermax" in notes_lower:
+            start_season = years[0]["season_id"]
+            cap_y1 = caps.get(start_season)
+            if cap_y1 is not None:
+                for y in years:
+                    if y["contract_year_id"] not in found:
+                        idx = y["season_id"] - start_season
+                        found[y["contract_year_id"]] = est.max_salary(
+                            cap_y1, idx, tier_share=0.35, basis_note="; 5-year supermax"
+                        )
+        elif "designated rookie" in notes_lower or "rose rule" in notes_lower:
+            start_season = years[0]["season_id"]
+            cap_y1 = caps.get(start_season)
+            if cap_y1 is not None:
+                for y in years:
+                    if y["contract_year_id"] not in found:
+                        idx = y["season_id"] - start_season
+                        found[y["contract_year_id"]] = est.max_salary(
+                            cap_y1,
+                            idx,
+                            tier_share=0.30,
+                            tier_range=(0.25, 0.30),
+                            basis_note="; range 25-30% Rose Rule",
+                        )
+
+        # Minimum salary scale contracts
+        if (
+            first["contract_type"] == "minimum"
+            or first["signed_via"] == "minimum"
+            or "minimum" in notes_lower
+        ):
+            for y in years:
+                if y["contract_year_id"] not in found:
+                    yos = min(
+                        10,
+                        sum(
+                            1
+                            for prior_s in player_seasons[first["player_id"]]
+                            if prior_s < y["season_id"]
+                        ),
+                    )
+                    sal = min_scale.get((y["season_id"], yos))
+                    if sal is not None:
+                        found[y["contract_year_id"]] = est.minimum_scale(
+                            sal, yos, season_label(y["season_id"])
+                        )
+
+        # Incentive split method for "up to $X with incentives"
         total = first["reported_total_value"]
+        if total and first["term_known"] and "incentives" in notes_lower and "up to" in notes_lower:
+            unknown = [y for y in years if y["contract_year_id"] not in found]
+            if len(unknown) == len(years):
+                splits = est.incentive_split(total, len(unknown))
+                for y, split in zip(unknown, splits, strict=False):
+                    found[y["contract_year_id"]] = split
+
         if total and first["term_known"]:
             unknown = [y for y in years if y["contract_year_id"] not in found]
             known = [found[y["contract_year_id"]] for y in years if y["contract_year_id"] in found]

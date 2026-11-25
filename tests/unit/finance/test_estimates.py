@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from swish.finance import estimates as est
-from swish.ingest.sources.curated import rookie_scale
+from swish.ingest.sources.curated import minimum_scale, rookie_scale
 from swish.ingest.sources.curated.common import blocking
 
 REPO = Path(__file__).resolve().parents[3]
@@ -97,3 +97,47 @@ def test_payroll_abbreviation_does_not_match_names() -> None:
     from swish.finance import payroll
 
     assert "abbreviation = upper(:q)" in inspect.getsource(payroll.team_payroll)
+
+
+def test_max_salary_designated_rookie_and_supermax() -> None:
+    # 2024-25 cap = $140,588,000. Year 3 (season index 2) with 8% annual raises.
+    # Point is 30% ($42,176,400 * 1.16 = $48,924,624)
+    # Range allows 25% min without All-NBA ($35,147,000 * 1.16 = $40,770,520)
+    e = est.max_salary(
+        140_588_000, 2, tier_share=0.30, tier_range=(0.25, 0.30), basis_note="; Rose Rule"
+    )
+    assert e.method == "max_salary"
+    assert e.estimate == 48_924_624
+    assert e.low == 40_770_520
+    assert e.high == 48_924_624
+    assert "Rose Rule" in e.basis
+
+    # Supermax 35% of $136,021,000 in Year 4 (season index 3) with 8% raises:
+    # $47,607,350 * 1.24 = $59,033,114
+    s = est.max_salary(136_021_000, 3, tier_share=0.35, basis_note="; supermax")
+    assert s.estimate == s.low == s.high == 59_033_114
+
+
+def test_minimum_scale_estimate() -> None:
+    e = est.minimum_scale(3_876_529, 10, "2026-27")
+    assert e.method == "minimum_scale"
+    assert e.estimate == e.low == e.high == 3_876_529
+    assert "10 year(s) of service" in e.basis
+
+
+def test_incentive_split_bounds_base_and_allows_tent_raises() -> None:
+    parts = est.incentive_split(108_000_000, 4)
+    assert len(parts) == 4
+    assert all(p.estimate == 27_000_000 for p in parts)
+    # Base compensation total is at least 108M / 1.15 = ~93.9M
+    assert all(p.low < p.estimate < p.high for p in parts)
+    assert est.incentive_split(0, 4) == []
+
+
+def test_repo_minimum_scale_file_is_valid() -> None:
+    rows, issues = minimum_scale.parse(REPO / "data/curated/cba/minimum_scale.yaml")
+    assert blocking(issues) == []
+    # 4 seasons (2023, 2024, 2025, 2026) * 11 YOS tiers (0 to 10) = 44 rows
+    assert len(rows) == 4 * 11
+    row_2026_10 = next(r for r in rows if (r["season_id"], r["years_of_service"]) == (2026, 10))
+    assert row_2026_10["salary_usd"] == 3_876_529

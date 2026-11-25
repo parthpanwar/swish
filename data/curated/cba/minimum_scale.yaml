@@ -1,0 +1,70 @@
+# NBA minimum annual salary scale by season and years of service (0 to 10+).
+#
+# Values are exact dollars as established under Exhibit C of the 2023 CBA and reported
+# upon finalization of each season's salary cap.
+#
+# Sources:
+# 2023-24: https://www.hoopsrumors.com/2023/07/nba-minimum-salaries-for-2023-24.html
+# 2024-25: https://www.hoopsrumors.com/2024/06/nba-minimum-salaries-for-2024-25.html
+# 2025-26: https://www.hoopsrumors.com/2025/06/nba-minimum-salaries-for-2025-26.html
+# 2026-27: https://www.hoopsrumors.com/2026/07/nba-minimum-salaries-for-2026-27.html
+
+verified_on: 2026-11-26
+
+seasons:
+  2023:
+    source: https://www.hoopsrumors.com/2023/07/nba-minimum-salaries-for-2023-24.html
+    scale:
+      0: 1119563
+      1: 1801769
+      2: 2019706
+      3: 2092354
+      4: 2165000
+      5: 2346614
+      6: 2528233
+      7: 2709849
+      8: 2891467
+      9: 2905861
+      10: 3196448
+  2024:
+    source: https://www.hoopsrumors.com/2024/06/nba-minimum-salaries-for-2024-25.html
+    scale:
+      0: 1157153
+      1: 1862265
+      2: 2087519
+      3: 2162606
+      4: 2237691
+      5: 2425403
+      6: 2613120
+      7: 2800834
+      8: 2988550
+      9: 3003427
+      10: 3303771
+  2025:
+    source: https://www.hoopsrumors.com/2025/06/nba-minimum-salaries-for-2025-26.html
+    scale:
+      0: 1272870
+      1: 2048494
+      2: 2296274
+      3: 2378870
+      4: 2461463
+      5: 2667947
+      6: 2874436
+      7: 3080921
+      8: 3287409
+      9: 3303774
+      10: 3634153
+  2026:
+    source: https://www.hoopsrumors.com/2026/07/nba-minimum-salaries-for-2026-27.html
+    scale:
+      0: 1357763
+      1: 2185116
+      2: 2449421
+      3: 2537526
+      4: 2625627
+      5: 2845883
+      6: 3066143
+      7: 3286399
+      8: 3506659
+      9: 3524115
+      10: 3876529

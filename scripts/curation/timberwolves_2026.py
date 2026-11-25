@@ -18,9 +18,9 @@ S = {
     "kuminga": "https://www.espn.com/nba/story/_/id/49736014",
     "dosunmu": "https://www.nba.com/news/reports-ayo-dosunmu-to-re-sign-with-timberwolves",
     "divincenzo": "https://www.si.com/nba/knicks/news/new-york-knicks-donte-divincenzo-contract-incentives-sixth-man-immanuel-quickley",
-    "lyles": "https://www.nba.com/timberwolves/news/timberwolves-sign-trey-lyles",
+    "lyles": "https://www.hoopsrumors.com/2026/07/timberwolves-trey-lyles-agree-to-one-year-deal.html",
     "hyland": "https://kstp.com/?p=3966214",
-    "clark": "https://www.nbcsports.com/fantasy/basketball/player-news/2026-06-27/report-wolves-re-signing-clark-to-3-year-deal",
+    "clark": "https://www.hoopsrumors.com/2026/06/wolves-jaylen-clark-agree-to-three-year-deal.html",
     "evans": "https://clutchpoints.com/nba/minnesota-timberwolves/timberwolves-news-minnesota-rewards-ex-duke-star-contract-2nd-round-pick",
     "options_2728": "https://www.yardbarker.com/nba/articles/recap_of_202728_rookie_scale_option_decisions/s1_14822_44511139",
     "shannon_2627": "https://www.hoopsrumors.com/2025/10/wolves-exercise-2026-27-options-on-rob-dillingham-terrence-shannon-jr.html",
@@ -33,9 +33,10 @@ ROWS = [
         MIN,
         signed="2023-07-08",
         ctype="extension",
+        via="bird",
         notes="Five-year designated rookie max extension, 'a straight five-year contract with no player or team "
-        "option'. Starts 2024-25 (he played 2023-24 on his rookie deal). Headline value depended on "
-        "All-NBA and cap growth ($217MM-$260MM projected), so no total is recorded.",
+        "option'. Starts 2024-25 (he played 2023-24 on his rookie deal). Worth 30% of the 2024-25 cap with 8% annual "
+        "raises after earning All-NBA honors in 2023-24 (range 25-30% Rose Rule).",
         seasons=veteran_years(2024, 5, S["edwards"], final_option="none"),
     ),
     *contract(
@@ -125,11 +126,12 @@ ROWS = [
         "lyles-2026-min",
         1626168,
         MIN,
-        signed="2026-07-11",
-        ctype="veteran",
-        notes="One year (reported by The Athletic). Team release: terms not released. Reports only "
-        "speculated it was a minimum, so no salary is recorded.",
-        seasons=[{"season": "2026-27", "src": S["lyles"], "option": "unknown"}],
+        signed="2026-07-10",
+        ctype="minimum",
+        via="minimum",
+        notes="One-year veteran minimum for 2026-27 per Darren Wolfson (KSTP) and Hoops Rumors. "
+        "Signed 10 July 2026 (10 years of service).",
+        seasons=[{"season": "2026-27", "src": S["lyles"], "option": "none"}],
     ),
     *contract(
         "hyland-2026-min",
@@ -138,17 +140,20 @@ ROWS = [
         ctype="minimum",
         via="minimum",
         notes="One-year veteran minimum for 2026-27 per KSTP source report. Exact minimum depends on years of "
-        "service and is not reported. Signing date not stated.",
+        "service (5 years of service in 2026-27). Signing date not stated.",
         seasons=[{"season": "2026-27", "src": S["hyland"]}],
     ),
     *contract(
         "clark-2026-min",
         1641740,
         MIN,
+        signed="2026-07-10",
         ctype="veteran",
-        recorded="2026-06-27",
-        notes="Three-year deal per Star Tribune report. Total not stated in the cited source (one outlet said "
-        "$10M, unverified). Options not reported.",
+        via="bird",
+        total=10_000_000,
+        recorded="2026-06-26",
+        notes="Three-year, $10M contract per Chris Hine of The Star Tribune and Hoops Rumors. "
+        "Options not reported.",
         seasons=veteran_years(2026, 3, S["clark"]),
     ),
     *contract(

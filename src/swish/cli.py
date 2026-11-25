@@ -412,13 +412,14 @@ def ingest_tracking(
 
 
 def _curated_check(load: bool) -> None:
-    from swish.ingest.sources.curated import cba, contracts, rookie_scale
+    from swish.ingest.sources.curated import cba, contracts, minimum_scale, rookie_scale
     from swish.ingest.sources.curated.common import blocking
 
     sessions = session_factory()
     params, issues = cba.parse(CURATED / "cba" / "parameters.yaml")
     scale_rows, scale_issues = rookie_scale.parse(CURATED / "cba" / "rookie_scale.yaml")
-    issues += scale_issues
+    min_scale_rows, min_scale_issues = minimum_scale.parse(CURATED / "cba" / "minimum_scale.yaml")
+    issues += scale_issues + min_scale_issues
     ledgers = sorted(p for p in (CURATED / "contracts").glob("*.csv") if not p.name.startswith("_"))
     records, c_issues = contracts.read(ledgers)
     issues += c_issues
@@ -427,12 +428,14 @@ def _curated_check(load: bool) -> None:
             # Cap parameters first: contract checks compare cap hits against them.
             cba.load(s, params)
             rookie_scale.load(s, scale_rows)
+            minimum_scale.load(s, min_scale_rows)
             s.flush()
         issues += contracts.validate_against_db(s, records)
         for issue in issues:
             typer.secho(str(issue), fg="red" if issue.severity == "block" else "yellow")
         typer.echo(
             f"{len(params)} cap parameters, {len(scale_rows)} rookie-scale rows, "
+            f"{len(min_scale_rows)} minimum-scale rows, "
             f"{len(records)} contracts in {len(ledgers)} ledger "
             f"file(s): {len(blocking(issues))} blocking, "
             f"{len(issues) - len(blocking(issues))} warnings"

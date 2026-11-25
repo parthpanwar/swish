@@ -174,12 +174,33 @@ class RookieScale(Base):
     source_url: Mapped[str] = mapped_column(Text)
 
 
+class MinimumScale(Base):
+    """Minimum annual salary by season and years of service (0 to 10+)."""
+
+    __tablename__ = "minimum_scale"
+    __table_args__ = (
+        CheckConstraint("years_of_service BETWEEN 0 AND 10", name="years_of_service"),
+        CheckConstraint("salary_usd > 0", name="positive_salary"),
+        {"schema": "finance"},
+    )
+
+    season_id: Mapped[int] = mapped_column(
+        SmallInteger, ForeignKey("ref.seasons.season_id"), primary_key=True
+    )
+    years_of_service: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    salary_usd: Mapped[int] = mapped_column(BigInteger)
+    source_url: Mapped[str] = mapped_column(Text)
+
+
 ESTIMATE_METHODS = (
     "observed_exact",
     "observed_rounded",
     "rookie_scale",
     "reported_total_split",
     "two_way_excluded",
+    "max_salary",
+    "minimum_scale",
+    "incentive_split",
 )
 
 

@@ -13,7 +13,7 @@ from swish.db.models.assets import RosterSnapshot
 from swish.db.models.ref import Franchise, Player, PlayerIdMap, Source
 from swish.finance.build import build
 from swish.finance.payroll import team_payroll
-from swish.ingest.sources.curated import cba, contracts, rookie_scale
+from swish.ingest.sources.curated import cba, contracts, minimum_scale, rookie_scale
 from swish.ingest.sources.nba_stats import players
 from tests.unit.curated.test_contracts import ledger, row
 
@@ -45,6 +45,8 @@ def seeded(session: Session, tmp_path: Path) -> Session:
     cba.load(session, params)
     scale, _ = rookie_scale.parse(REPO / "data/curated/cba/rookie_scale.yaml")
     rookie_scale.load(session, scale)
+    min_scale, _ = minimum_scale.parse(REPO / "data/curated/cba/minimum_scale.yaml")
+    minimum_scale.load(session, min_scale)
     session.flush()
     recs, issues = contracts.read(
         ledger(

@@ -25,6 +25,7 @@ from dataclasses import dataclass
 ASSUMPTION_VERSION = "v1"
 MAX_ANNUAL_CHANGE = 0.08  # raise/decline limit, as a share of first-year salary
 ROOKIE_MIN_SHARE = 80 / 120  # scale table holds 120%; the CBA floor is 80%
+MAX_INCENTIVE_BONUS_SHARE = 0.15  # CBA Art. II §3(c): max 15% incentive bonus of base salary
 
 
 @dataclass(frozen=True)
@@ -69,6 +70,50 @@ def rookie_scale(salary_120pct: int, pick: int, draft_year: int) -> Estimate:
     )
 
 
+def minimum_scale(salary: int, yos: int, season_label: str) -> Estimate:
+    return Estimate(
+        "minimum_scale",
+        salary,
+        salary,
+        salary,
+        f"minimum salary scale for {yos} year(s) of service ({season_label})",
+    )
+
+
+def max_salary(
+    cap_year1: int,
+    season_index: int,
+    tier_share: float = 0.30,
+    tier_range: tuple[float, float] | None = None,
+    raise_pct: float = MAX_ANNUAL_CHANGE,
+    basis_note: str = "",
+) -> Estimate:
+    """Estimate a max contract's salary for a given season.
+
+    Under CBA Art. II §7, max starting salary is 25%, 30% or 35% of the year-1 salary cap based on
+    experience and criteria (Designated Rookie / Rose Rule up to 30%, Supermax 35%), with annual
+    raises up to 8% of the first-year salary.
+    """
+    first_year_salary = round(cap_year1 * tier_share)
+    point = round(first_year_salary * (1 + season_index * raise_pct))
+    if tier_range is not None:
+        low_y1 = round(cap_year1 * tier_range[0])
+        high_y1 = round(cap_year1 * tier_range[1])
+        low = round(low_y1 * (1 + season_index * raise_pct))
+        high = round(high_y1 * (1 + season_index * raise_pct))
+    else:
+        low = point
+        high = point
+    return Estimate(
+        "max_salary",
+        point,
+        low,
+        high,
+        f"Year {season_index + 1} of max contract ({tier_share:.0%} of year-1 cap "
+        f"${cap_year1:,} with {raise_pct:.0%} annual raises{basis_note})",
+    )
+
+
 def two_way() -> Estimate:
     return Estimate("two_way_excluded", 0, 0, 0, "two-way contracts do not count against the cap")
 
@@ -106,6 +151,38 @@ def split_total(remaining: int, seasons: int, uncertainty: int) -> list[Estimate
                 max(point, round(high)),
                 f"reported total minus known seasons (${remaining:,}) split evenly over {k} "
                 f"season(s); range allows yearly changes up to {MAX_ANNUAL_CHANGE:.0%} of year 1",
+            )
+        )
+    return out
+
+
+def incentive_split(
+    total_with_incentives: int, seasons: int, max_bonus_pct: float = MAX_INCENTIVE_BONUS_SHARE
+) -> list[Estimate]:
+    """Split a reported 'up to $X with incentives' total over ``seasons`` consecutive seasons.
+
+    Under CBA Art. II §3(c), performance incentives cannot exceed 15% of regular salary,
+    bounding base salary from below at total / (1 + max_bonus_pct).
+    """
+    if seasons <= 0 or total_with_incentives <= 0:
+        return []
+    k = seasons
+    base_floor = round(total_with_incentives / (1 + max_bonus_pct))
+    point = round(total_with_incentives / k)
+    out = []
+    for j in range(k):
+        up = _tent(k, j, MAX_ANNUAL_CHANGE)
+        down = _tent(k, j, -MAX_ANNUAL_CHANGE)
+        high = total_with_incentives * up[j] / sum(up)
+        low = base_floor * down[j] / sum(down)
+        out.append(
+            Estimate(
+                "incentive_split",
+                point,
+                min(point, round(low)),
+                max(point, round(high)),
+                f"reported headline total up to ${total_with_incentives:,} with incentives "
+                f"split flat; range bounds base under CBA {max_bonus_pct:.0%} bonus and 8% raises",
             )
         )
     return out
