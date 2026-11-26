@@ -15,3 +15,5 @@ rate-limits bot traffic (blocks reset after 24 hours) and offers paid licences.
 
 SWISH is a tool, so this falls inside the restriction. Allowed: a human looking things up to
 spot-check our data. Revisit only with a licence.
+
+**Re-checked 2026-11-26** (owner asked whether it could be used): the Sports Reference data-use page (read in a browser; automated fetches return HTTP 403) restricts using site data to build competing databases or services, and any use for training, prompting or supporting machine-learning models. SWISH does both, so it stays rejected. Custom data requests start at $5,000.

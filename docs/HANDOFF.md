@@ -126,6 +126,7 @@ Ahead of the roadmap's Phase 3 order, at the owner's request: a read-only **Fast
 - Spotrac **rejected**: it's paid and a licence isn't an option. Contracts come only from the cited curated ledger.
 - Work autonomously; don't ask for approvals.
 - 2026-11-26: approved mapping Synergy ID 267634 to Milos Teodosic; asked for the first web slice before Phase 3.
+- 2026-11-26: Phase 4 sources: NBA.com player movement for transactions, cited manual curation for picks and protections (Basketball Reference stays rejected under its own data-use terms).
 - 2026-11-26: approved SportsDataverse as a source (`docs/sources/sportsdataverse.md`). Its `nba_stats_pbp` release has bulk NBA Stats play-by-play per season.
 - 2026-11-26: approved the 7 archetype labels (Primary Creator, Pass-First Guard, Off-Ball Scoring Wing, Spot-Up Corner Shooter, Low-Usage Defensive Forward, Two-Way Scoring Big, Rim-Running Center).
 - 2026-11-26: rejected the scrapbook UI; new direction "Volt Grid" (neo-brutalist, volt accent) from a supplied reference image, colours not copied.
@@ -199,7 +200,7 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
    - **Next:** projections (§5.5): 1–5 season targets (RAPM, minutes, P(in league)) against persistence and a Marcel baseline; quantile model plus survival model; CRPS and interval coverage on the 2024-25 / 2025-26 test seasons.
    - Then: undervaluation score (§5.7), comparison board and archetype map UIs, Phase 3 exit review.
    - v2 ideas: assisted-shot rates and garbage-time filtering from play-by-play, matchup-based perimeter defence, a box-only archetype tier for 2010-12, SportsDataverse `nba_stats_game_lineups` in place of `gamerotation` requests.
-5. **Phase 4 (Trade Lab) needs an owner decision first:** a draft-pick ownership/protections ledger and a transactions history have no approved source (RealGM is `pending_review`; Basketball Reference and Spotrac are rejected). Options: approve a source, or curate by hand with a cited source per row (like contracts).
+5. **Phase 4 (Trade Lab) sources, decided by the owner 2026-11-26:** transactions from NBA.com's player-movement feed (under the approved NBA terms), and the draft-pick ownership/protections ledger curated by hand with a cited source per row (team announcements, Hoops Rumors), like contracts. Basketball Reference stays rejected: its data-use policy (read 2026-11-26) forbids building tools or databases from its data and any AI/ML use, and it blocks automated clients.
 
 ## 7. Lessons learned (avoid repeating)
 - Search summaries mislabel estimates as facts. Verified page reads caught about 10 such errors. Always read the page.
