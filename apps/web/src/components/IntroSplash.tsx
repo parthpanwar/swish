@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { Ball } from "@/components/Ball";
 
 const KEY = "swish-intro-seen";
+const MAX_MS = 4000; // the intro never holds the page longer than this
 // The ball's size in the splash: 64-104px, about three quarters of the rim's width.
 const BALL_SIZE = "clamp(64px, 20vw, 104px)";
 
@@ -80,6 +81,11 @@ export function IntroSplash() {
       done();
     };
     window.addEventListener("keydown", finish);
+    // Hard cap: browsers freeze animations in background tabs, so never hold the page longer
+    // than this even if the animation timeline is paused.
+    const cap = window.setTimeout(() => {
+      if (alive) finish();
+    }, MAX_MS);
 
     const run = async () => {
       const rim = front.current!.querySelector<SVGElement>("[data-rim]")!.getBoundingClientRect();
@@ -153,6 +159,7 @@ export function IntroSplash() {
     });
     return () => {
       alive = false;
+      window.clearTimeout(cap);
       window.removeEventListener("keydown", finish);
       anims.forEach((a) => a.cancel());
     };
