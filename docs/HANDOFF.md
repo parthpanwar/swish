@@ -48,7 +48,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 
 **Rules file:** `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it).
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 187 pytest tests (unit plus DB integration) all pass. Migrations are at **0016**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 191 pytest tests (unit plus DB integration) all pass. Migrations are at **0016**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
@@ -189,7 +189,7 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
 2. **Phase 2 built (✅ 2026-11-26):** play-in games, play types, defensive matchups, play-by-play + lineup stints (NBA Stats, ADR 0001, not SportsDataverse, which is still `pending_review` and ESPN-derived), Dagster assets and schedules, data-health page.
 3. **Phase 2 wrap-up:**
    - ✅ Play-by-play complete (see the data table); `swish health` shows all five exit criteria met (0 unexplained flags).
-   - 🔄 Playoffs coverage probe (`swish ingest probe-coverage --first 1996 --playoffs`, 992 requests) started 19:45; nothing depends on it. Check `raw_meta.ingestion_runs` (job `probe_coverage`).
+   - ✅ Playoffs coverage probe (992 requests, run 793, finished 2026-11-26 20:27).
    - Daily refresh: `swish ingest pbp` (current season, per game) and the Dagster `season_refresh` job. Rebuild after a stint-builder change: `swish ingest pbp-bulk --first 2010 --last 2022 --rebuild` (local files) and `swish ingest pbp --first 2010 --rebuild` (NBA-fetched games, from cache).
 4. **Phase 3: Player DNA (in progress)** (`docs/05-ml-research-plan.md`):
    - ✅ Feature set v1 (`src/swish/features/player_season.py`).
@@ -197,7 +197,7 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
    - ✅ Similarity, production (`docs/models/similarity.md`); `swish ml similarity`.
    - ✅ SWISH-RAPM, production (`docs/models/rapm.md`); evaluate with `research/experiments/rapm_eval.py`, store with `swish ml rapm --last 2025`.
    - ✅ Player page shows archetype mix, comparables and RAPM (orange = predicted, with ±1 SE).
-   - **Next:** projections (§5.5): 1–5 season targets (RAPM, minutes, P(in league)) against persistence and a Marcel baseline; quantile model plus survival model; CRPS and interval coverage on the 2024-25 / 2025-26 test seasons.
+   - 🟡 Projections v1 (`docs/models/projections.md`, `research/experiments/projection_eval.py`): Marcel vs quantile GBM vs a validation-weighted stack, h = 1 and 3. **Minutes and P(in league) beat their baselines on both test seasons; the single-season RAPM projection ties Marcel** (wins one test season, loses the other at each horizon), so the MVP criterion isn't met for the rating yet. Next: a less noisy target, possession-weighted training, comparables features, archetype age curves, all chosen on validation.
    - Then: undervaluation score (§5.7), comparison board and archetype map UIs, Phase 3 exit review.
    - v2 ideas: assisted-shot rates and garbage-time filtering from play-by-play, matchup-based perimeter defence, a box-only archetype tier for 2010-12, SportsDataverse `nba_stats_game_lineups` in place of `gamerotation` requests.
 5. **Phase 4 (Trade Lab) sources, decided by the owner 2026-11-26:** transactions from NBA.com's player-movement feed (under the approved NBA terms), and the draft-pick ownership/protections ledger curated by hand with a cited source per row (team announcements, Hoops Rumors), like contracts. Basketball Reference stays rejected: its data-use policy (read 2026-11-26) forbids building tools or databases from its data and any AI/ML use, and it blocks automated clients.

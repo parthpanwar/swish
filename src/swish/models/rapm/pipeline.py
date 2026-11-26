@@ -20,8 +20,10 @@ def window(st: pd.DataFrame, t: int, years: int = YEARS) -> pd.DataFrame:
     return st[(st.season_id <= t) & (st.season_id > t - years)]
 
 
-def plain(st: pd.DataFrame, t: int, lam: float, decay: float, with_se: bool = False) -> r.Ratings:
-    dsg = r.design(window(st, t), season_weights=r.season_weights(t, YEARS, decay))
+def plain(
+    st: pd.DataFrame, t: int, lam: float, decay: float, with_se: bool = False, years: int = YEARS
+) -> r.Ratings:
+    dsg = r.design(window(st, t, years), season_weights=r.season_weights(t, years, decay))
     return r.ridge(dsg, lam, with_se=with_se)
 
 
@@ -55,9 +57,12 @@ def swish(
     alpha: float,
     targets: TargetCache,
     with_se: bool = False,
+    years: int = YEARS,
 ) -> r.Ratings:
+    """``years`` sets this window's length (1 = single-season rating, used as the projection
+    target); the prior is always fitted on the standard 3-season plain windows."""
     prior = pr.fit_prior(box, targets.through(st, t), alpha=alpha)
-    dsg = r.design(window(st, t), season_weights=r.season_weights(t, YEARS, decay))
+    dsg = r.design(window(st, t, years), season_weights=r.season_weights(t, years, decay))
     return r.ridge(dsg, lam, prior=pr.prior_vector(prior, box, dsg.players, t), with_se=with_se)
 
 

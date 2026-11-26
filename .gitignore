@@ -11,3 +11,4 @@ mlruns/
 .DS_Store
 reports/
 data/logs/
+data/cache/
