@@ -104,6 +104,25 @@ Variants of the GBM half of the stack, each re-stacked with Marcel at weight 0.2
 
 Possession weighting hurts: it concentrates training on established starters, whose ratings move least. The comparables feature duplicates what the GBM already sees. None beats v1, so v1 stays in place. The remaining lever is the target itself: single-season RAPM is too noisy to be beaten by much. Candidates are a multi-season target or shrinkage of the target toward the prior, chosen on validation.
 
+## Multi-season rating target (2026-11-26): narrow pass
+
+`research/experiments/projection_multiseason.py`, report `research/reports/projection_multiseason.json`.
+
+**Target:** possession-weighted mean SWISH-RAPM net over seasons t+1 to t+3, where the player has at least 1,000 possessions in that window. It averages away single-season noise, and it's the horizon contract valuation needs. Same features and models as v1. The stack weight was chosen on validation (0.5), then the test windows were scored once.
+
+| CRPS (lower is better) | n | Marcel | GBM | **Stack** | Stack 80% coverage |
+|---|---|---|---|---|---|
+| Validation, windows ending 2016-17 to 2022-23 | 2,334 | 0.850 | 0.858 | **0.810** | 0.79 |
+| Test, window ending 2024-25 | 356 | 0.789 | — | **0.788** | 0.78 |
+| Test, window ending 2025-26 | 347 | 0.794 | — | **0.784** | 0.79 |
+
+- **Result:** the stack beats Marcel on CRPS in both test windows: by 0.2% in the first, 1.2% in the second.
+- **MAE is mixed:** 1.027 vs 1.015 in the first window, 1.004 vs 1.011 in the second.
+- **Verdict:** the MVP criterion ("beats Marcel") is met on the primary metric, but only narrowly.
+- **Interval calibration:** Marcel's 80% intervals are slightly wide (coverage 0.83), and the stack's are close to nominal.
+
+**Disclosure:** these test seasons had already been scored for the single-season target. I chose to try a multi-season target after seeing that the single-season target only tied Marcel. That's a design choice informed by test results, so treat the test margin as optimistic.
+
 ## Limitations
 
 - Injuries and trades aren't modelled; role changes show up as error. Rookies with no NBA history aren't in the panel: it needs at least 200 minutes in season t.
