@@ -1,7 +1,7 @@
 /** Plain GET form: works without JavaScript and keeps the query in the URL. */
 export function SearchBox({ defaultValue = "", autoFocus = false }: { defaultValue?: string; autoFocus?: boolean }) {
   return (
-    <form action="/players" method="get" role="search" className="flex w-full max-w-md gap-2">
+    <form action="/players" method="get" role="search" className="flex w-full max-w-md items-stretch gap-3">
       <label htmlFor="q" className="sr-only">
         Search players
       </label>
@@ -13,11 +13,11 @@ export function SearchBox({ defaultValue = "", autoFocus = false }: { defaultVal
         required
         defaultValue={defaultValue}
         autoFocus={autoFocus}
-        placeholder="Search a player, e.g. Jokić"
-        className="sheet w-full px-3 py-2 text-sm placeholder:text-ink-soft"
+        placeholder="Search a player — try “jokic”"
+        className="box w-full px-3 py-2.5 text-[15px] placeholder:text-ink-soft"
       />
-      <button type="submit" className="rounded bg-navy px-4 py-2 font-type text-sm text-paper-raised hover:opacity-90">
-        Find
+      <button type="submit" className="btn shrink-0">
+        Find <span aria-hidden>↘</span>
       </button>
     </form>
   );

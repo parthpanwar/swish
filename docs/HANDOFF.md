@@ -40,7 +40,7 @@ Antigravity reads project rules from `AGENTS.md` in the workspace folder (offici
 ---
 
 ## 1. What SWISH is
-An AI-powered NBA front-office platform: **Player DNA** (archetypes, similarity, development forecasts), **Trade Lab** (valuation, CBA legality, trade search), **Front Office** (cap management, multi-season Monte Carlo), plus an **AI GM** that answers only through typed tools. Visual style: collage-scrapbook "scouting archive". The full spec is the blueprint in `docs/01-architecture.md` … `docs/08-design-system.md`, approved by the owner.
+An AI-powered NBA front-office platform: **Player DNA** (archetypes, similarity, development forecasts), **Trade Lab** (valuation, CBA legality, trade search), **Front Office** (cap management, multi-season Monte Carlo), plus an **AI GM** that answers only through typed tools. Visual style: "Volt Grid", neo-brutalist (docs/08; replaced the scrapbook look on 2026-11-26). The full spec is the blueprint in `docs/01-architecture.md` … `docs/08-design-system.md`, approved by the owner.
 
 Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ · **Phase 2 data infrastructure (in progress)** · 3 Player DNA · 4 Trade Lab · 5 Front Office · 6 AI GM · 7 polish.
 
@@ -115,13 +115,14 @@ All 30 teams have **0 missing players** on their 2026-27 roster snapshot:
 Excludes incentive bonuses (not modelled). Dead money and cap holds are wired into `swish payroll` (tables `finance.dead_money`, `finance.cap_holds`), but no entries are curated yet (`data/curated/cba/dead_money.yaml` is empty), so these totals are unchanged.
 
 ### Web app (first slice, 2026-11-26)
-Ahead of the roadmap's Phase 3 order, at the owner's request: a read-only **FastAPI** (`src/swish/api/`) and a **Next.js 15** app (`apps/web/`, "Scouting Archive" styling from `docs/08`). Pages: payroll board (all 30 teams vs cap, tax and aprons), team payroll ledger (each salary marked observed / assumed with range / missing, with method and cited source), player search, player file (season stats, play types, matchups). No model output yet; the archetype slot says "Phase 3". Checked in the browser (desktop dark, mobile light, 404, no console or server errors). Run instructions: `apps/web/README.md`; `.claude/launch.json` has `swish-api` and `swish-web` preview configs. Not done: the Verlet-net loader (a simple CSS loader stands in), web unit tests, CI. `npm audit` reports 2 issues in the PostCSS copy bundled with Next 15 (build-time only); the fix is Next 16, a major upgrade left for the owner to decide.
+Ahead of the roadmap's Phase 3 order, at the owner's request: a read-only **FastAPI** (`src/swish/api/`) and a **Next.js 15** app (`apps/web/`, "Volt Grid" neo-brutalist styling from `docs/08`, chosen by the owner from a reference image on 2026-11-26). Pages: payroll board (all 30 teams vs cap, tax and aprons), team payroll ledger (each salary marked observed / assumed with range / missing, with method and cited source), player search, player file (season stats, play types, matchups). No model output yet; the archetype slot says "Phase 3". Checked in the browser (desktop dark, mobile light, 404, no console or server errors). Run instructions: `apps/web/README.md`; `.claude/launch.json` has `swish-api` and `swish-web` preview configs. Not done: the Verlet-net loader (a simple loader stands in), web unit tests, CI. `npm audit` reports 2 issues in the PostCSS copy bundled with Next 15 (build-time only); the fix is Next 16, a major upgrade left for the owner to decide.
 
 ### Owner decisions (from chat)
 - NBA Stats **approved** (personal, non-commercial research; raw caching OK).
 - Spotrac **rejected**: it's paid and a licence isn't an option. Contracts come only from the cited curated ledger.
 - Work autonomously; don't ask for approvals.
 - 2026-11-26: approved mapping Synergy ID 267634 to Milos Teodosic; asked for the first web slice before Phase 3.
+- 2026-11-26: rejected the scrapbook UI; new direction "Volt Grid" (neo-brutalist, volt accent) from a supplied reference image, colours not copied.
 
 ## 3. Daily startup and checks
 ```bash

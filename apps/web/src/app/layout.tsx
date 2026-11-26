@@ -1,17 +1,11 @@
 import type { Metadata } from "next";
-import { Anton, Caveat, IBM_Plex_Mono, IBM_Plex_Sans, Special_Elite } from "next/font/google";
+import { Bricolage_Grotesque, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
 
-const anton = Anton({ weight: "400", subsets: ["latin"], variable: "--font-anton" });
-const plexSans = IBM_Plex_Sans({
-  weight: ["400", "500", "600"],
-  subsets: ["latin", "latin-ext"],
-  variable: "--font-plex-sans",
-});
-const plexMono = IBM_Plex_Mono({ weight: ["400", "500"], subsets: ["latin"], variable: "--font-plex-mono" });
-const specialElite = Special_Elite({ weight: "400", subsets: ["latin"], variable: "--font-special-elite" });
-const caveat = Caveat({ weight: ["500"], subsets: ["latin"], variable: "--font-caveat" });
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage" });
+const spaceGrotesk = Space_Grotesk({ subsets: ["latin", "latin-ext"], variable: "--font-space-grotesk" });
+const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
 
 export const metadata: Metadata = {
   title: { default: "SWISH", template: "%s · SWISH" },
@@ -19,29 +13,34 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const fonts = [anton, plexSans, plexMono, specialElite, caveat].map((f) => f.variable).join(" ");
+  const fonts = [bricolage, spaceGrotesk, jetbrains].map((f) => f.variable).join(" ");
   return (
     <html lang="en">
       <body className={`${fonts} min-h-screen antialiased`}>
-        <header className="border-b border-rule">
-          <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
-            <Link href="/" className="font-display text-3xl tracking-wide text-navy" aria-label="SWISH home">
-              SWISH
+        <header className="sticky top-0 z-20 border-b-2 border-line bg-volt text-on-volt">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+            <Link href="/" aria-label="SWISH home" className="flex items-center gap-2">
+              <span className="border-2 border-[#0e0e0e] bg-white px-2 font-display text-2xl font-semibold leading-8 tracking-tight text-[#0e0e0e] shadow-[3px_3px_0_#0e0e0e]">
+                sw
+              </span>
+              <span className="font-display text-2xl font-medium tracking-tight">ish</span>
             </Link>
-            <nav className="flex gap-5 font-type text-sm text-ink-soft">
-              <Link href="/" className="hover:text-ink">
-                Front office
+            <nav className="flex items-center gap-1 font-mono text-[13px] font-semibold uppercase tracking-wide sm:gap-2">
+              <Link href="/" className="px-2 py-1 hover:bg-[#0e0e0e] hover:text-volt">
+                Payroll
               </Link>
-              <Link href="/players" className="hover:text-ink">
-                Player files
+              <Link href="/players" className="px-2 py-1 hover:bg-[#0e0e0e] hover:text-volt">
+                Players
               </Link>
             </nav>
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-4 pb-20 pt-8">{children}</main>
-        <footer className="mx-auto max-w-6xl px-4 pb-10 font-type text-xs text-ink-soft">
-          Data: NBA Stats (personal, non-commercial research) and the cited SWISH contract ledger. Every
-          salary says whether it is observed or assumed.
+        <main className="mx-auto max-w-6xl px-4 pb-20 pt-10">{children}</main>
+        <footer className="border-t-2 border-line bg-surface">
+          <div className="mx-auto max-w-6xl px-4 py-5 font-mono text-xs text-ink-soft">
+            Data: NBA Stats (personal, non-commercial research) and the cited SWISH contract ledger. Every
+            salary says whether it is observed or assumed.
+          </div>
         </footer>
       </body>
     </html>

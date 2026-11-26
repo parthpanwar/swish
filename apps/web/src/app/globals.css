@@ -1,144 +1,205 @@
 @import "tailwindcss";
 
-/* "The Scouting Archive" tokens (docs/08-design-system.md §8.1). Ornament frames the data;
-   tables and figures sit on clean raised paper with tabular numerals. */
+/* "Volt Grid" (docs/08-design-system.md): neo-brutalist. Grid-paper background, 2px ink
+   outlines, hard offset shadows, one loud accent (volt) and basketball orange. Data sits on
+   plain white surfaces with tabular numerals; decoration never sits on top of numbers. */
 :root {
-  --paper: #f3ecdd;
-  --paper-raised: #fbf7ee;
-  --ink: #1f1e1c;
-  --ink-soft: #5b574f;
-  --navy: #1d2b4a;
-  --red: #a8322d;
-  --orange: #c9692c;
-  --green-ink: #3f5f45;
-  --tape: rgba(226, 212, 170, 0.75);
-  --rule: #ddd2bd;
-  --pencil: #6f6a60;
-  --shadow: 0 1px 0 rgba(31, 30, 28, 0.06), 0 6px 18px -8px rgba(31, 30, 28, 0.25);
+  --bg: #f2f4ea;
+  --grid: rgba(14, 14, 14, 0.075);
+  --surface: #ffffff;
+  --surface-2: #f7f8f1;
+  --ink: #0e0e0e;
+  --ink-soft: #55584e;
+  --line: #0e0e0e;
+  --hairline: #dcdfd2;
+  --volt: #cfff2e;
+  --on-volt: #0e0e0e;
+  --orange: #ff5b1f;
+  --red: #d42a24;
+  --shadow-color: #0e0e0e;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    /* "Archive at night": charcoal board, dim kraft sheets, brightened inks. */
-    --paper: #1b1a18;
-    --paper-raised: #26231f;
-    --ink: #ece5d6;
-    --ink-soft: #b2a998;
-    --navy: #9fb4dd;
-    --red: #ec8a82;
-    --orange: #eea56e;
-    --green-ink: #9cc7a3;
-    --tape: rgba(120, 108, 80, 0.55);
-    --rule: #3b362f;
-    --pencil: #a39b8c;
-    --shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 8px 22px -10px rgba(0, 0, 0, 0.7);
+    --bg: #121311;
+    --grid: rgba(242, 243, 236, 0.06);
+    --surface: #1b1c19;
+    --surface-2: #222420;
+    --ink: #f2f3ec;
+    --ink-soft: #a7ab9d;
+    --line: #f2f3ec;
+    --hairline: #34362f;
+    --volt: #c8f72b;
+    --orange: #ff7b47;
+    --red: #ff6b63;
+    --shadow-color: #c8f72b;
   }
 }
 
 @theme inline {
-  --color-paper: var(--paper);
-  --color-paper-raised: var(--paper-raised);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
-  --color-navy: var(--navy);
-  --color-red: var(--red);
+  --color-line: var(--line);
+  --color-hairline: var(--hairline);
+  --color-volt: var(--volt);
+  --color-on-volt: var(--on-volt);
   --color-orange: var(--orange);
-  --color-green-ink: var(--green-ink);
-  --color-rule: var(--rule);
-  --color-pencil: var(--pencil);
-  --font-display: var(--font-anton);
-  --font-sans: var(--font-plex-sans);
-  --font-mono: var(--font-plex-mono);
-  --font-type: var(--font-special-elite);
-  --font-hand: var(--font-caveat);
+  --color-red: var(--red);
+  --font-display: var(--font-bricolage);
+  --font-sans: var(--font-space-grotesk);
+  --font-mono: var(--font-jetbrains);
 }
 
 html {
-  background: var(--paper);
+  background: var(--bg);
 }
 
 body {
-  background-color: var(--paper);
-  /* faint newsprint grain, behind everything, never under data */
-  background-image: radial-gradient(rgba(120, 100, 60, 0.07) 1px, transparent 1px);
-  background-size: 4px 4px;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 120px 120px;
+  background-position: -1px -1px;
   color: var(--ink);
-  font-family: var(--font-plex-sans), system-ui, sans-serif;
+  font-family: var(--font-space-grotesk), system-ui, sans-serif;
 }
 
 .num {
   font-variant-numeric: tabular-nums;
 }
 
-/* A data sheet: clean raised paper. */
-.sheet {
-  background: var(--paper-raised);
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  box-shadow: var(--shadow);
+@layer components {
+/* Surfaces */
+.box {
+  background: var(--surface);
+  border: 2px solid var(--line);
+}
+.box-shadow {
+  box-shadow: 6px 6px 0 var(--shadow-color);
 }
 
-/* Masking tape strip on a sheet's top edge (decoration only). */
-.tape {
-  position: relative;
+/* Cards that press in on hover, like the reference's offset blocks. */
+.press {
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
 }
-.tape::before {
-  content: "";
-  position: absolute;
-  top: -10px;
-  left: 28px;
-  width: 92px;
-  height: 20px;
-  background: var(--tape);
-  transform: rotate(-2.5deg);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06);
-  pointer-events: none;
+.press:hover {
+  transform: translate(3px, 3px);
+  box-shadow: 3px 3px 0 var(--shadow-color);
+}
+.press:active {
+  transform: translate(6px, 6px);
+  box-shadow: 0 0 0 var(--shadow-color);
 }
 
-/* Assumed figures: pencil underline (docs/08: "assumed" = handwritten-style annotation). */
-.assumed {
-  text-decoration: underline dashed var(--pencil);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 4px;
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 2px solid var(--line);
+  background: var(--volt);
+  color: var(--on-volt);
+  font-weight: 600;
+  padding: 0.6rem 1.1rem;
+  box-shadow: 4px 4px 0 var(--shadow-color);
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+.btn:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--shadow-color);
+}
+.btn:active {
+  transform: translate(4px, 4px);
+  box-shadow: none;
 }
 
-.stamp {
-  display: inline-block;
-  border: 2px solid currentColor;
-  border-radius: 3px;
-  padding: 0 6px;
-  font-family: var(--font-special-elite), monospace;
+/* Status chips */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 0 0.6rem;
+  font-family: var(--font-jetbrains), monospace;
   font-size: 11px;
-  line-height: 18px;
-  letter-spacing: 0.08em;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  transform: rotate(-3deg);
-  opacity: 0.9;
+  white-space: nowrap;
+}
+.chip-volt {
+  background: var(--volt);
+  color: var(--on-volt);
+}
+.chip-orange {
+  background: var(--orange);
+  color: #0e0e0e;
+}
+.chip-red {
+  background: var(--red);
+  color: #ffffff;
+}
+.chip-plain {
+  background: var(--surface);
+  color: var(--ink);
+  border-style: dashed;
 }
 
-.lift {
-  transition: transform 160ms ease, box-shadow 160ms ease;
+/* Assumed figures carry a dashed underline; observed ones are solid. */
+.assumed {
+  text-decoration: underline dashed var(--ink-soft);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
 }
-.lift:hover {
-  transform: translateY(-2px) rotate(-0.6deg);
+
+/* Diagonal marquee ribbon */
+.ribbon {
+  background: var(--volt);
+  color: var(--on-volt);
+  border-block: 2px solid var(--line);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ribbon-track {
+  display: inline-flex;
+  animation: ribbon 38s linear infinite;
+}
+@keyframes ribbon {
+  to {
+    transform: translateX(-50%);
+  }
+}
 }
 
 .page-in {
-  animation: page-in 260ms ease-out both;
+  animation: page-in 220ms ease-out both;
 }
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lift,
-  .lift:hover,
-  .page-in {
+  .press,
+  .btn,
+  .page-in,
+  .ribbon-track {
     transition: none;
     animation: none;
+  }
+  .press:hover,
+  .btn:hover {
     transform: none;
   }
 }
@@ -146,6 +207,11 @@ body {
 a:focus-visible,
 button:focus-visible,
 input:focus-visible {
-  outline: 2px solid var(--orange);
+  outline: 3px solid var(--orange);
   outline-offset: 2px;
+}
+
+::selection {
+  background: var(--volt);
+  color: var(--on-volt);
 }

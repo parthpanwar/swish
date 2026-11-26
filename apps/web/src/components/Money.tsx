@@ -2,8 +2,8 @@ import { usdM } from "@/lib/format";
 
 type Kind = "observed" | "assumed" | "missing";
 
-/** A salary that always shows what kind of number it is (docs/08 §8.1):
- *  observed = solid ink; assumed = pencil underline plus its range; missing = a stamp. */
+/** A salary that always shows what kind of number it is:
+ *  observed = solid and bold; assumed = dashed underline plus its range; missing = a chip. */
 export function Money({
   kind,
   value,
@@ -16,12 +16,12 @@ export function Money({
   high?: number | null;
 }) {
   if (kind === "missing" || value === null) {
-    return <span className="stamp text-red">missing</span>;
+    return <span className="chip chip-red">missing</span>;
   }
   const hasRange = low != null && high != null && low !== high;
   if (kind === "observed") {
     return (
-      <span className="num font-medium text-navy">
+      <span className="num font-bold">
         {usdM(value)}
         {hasRange && <span className="ml-1.5 text-xs font-normal text-ink-soft">±{usdM((high - low) / 2, 2)}</span>}
       </span>
@@ -29,7 +29,7 @@ export function Money({
   }
   return (
     <span className="num">
-      <span className="assumed">{usdM(value)}</span>
+      <span className="assumed font-medium">{usdM(value)}</span>
       {hasRange && (
         <span className="ml-1.5 text-xs text-ink-soft">
           {usdM(low)}–{usdM(high)}
@@ -41,15 +41,15 @@ export function Money({
 
 export function KindLegend() {
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-ink-soft">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-ink-soft">
       <span>
-        <span className="num font-medium text-navy">$1.00M</span> observed: reported term, cited
+        <span className="num font-bold text-ink">$1.00M</span> observed · reported, cited
       </span>
       <span>
-        <span className="num assumed text-ink">$1.00M</span> assumed: labelled rule, with range
+        <span className="num assumed font-medium text-ink">$1.00M</span> assumed · labelled rule, with range
       </span>
       <span>
-        <span className="stamp text-red">missing</span> unknown, not filled in
+        <span className="chip chip-red">missing</span> unknown, never filled in
       </span>
     </div>
   );

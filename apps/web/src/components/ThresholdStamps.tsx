@@ -1,11 +1,11 @@
 import type { Threshold } from "@/lib/api";
 import { THRESHOLD_LABEL, usdM } from "@/lib/format";
 
-const TONE: Record<Threshold["status"], string> = {
-  below: "text-green-ink",
-  above: "text-red",
-  uncertain: "text-orange",
-  unknown: "text-ink-soft",
+const CHIP: Record<Threshold["status"], string> = {
+  below: "chip-volt",
+  above: "chip-orange",
+  uncertain: "chip-plain",
+  unknown: "chip-plain",
 };
 
 const WORD: Record<Threshold["status"], string> = {
@@ -15,16 +15,17 @@ const WORD: Record<Threshold["status"], string> = {
   unknown: "unknown",
 };
 
-/** One stamp per line: under / over / range crosses it (the payroll range, not just the point). */
+/** One chip per line: under / over / range crosses it (judged on the payroll range). */
 export function ThresholdStamps({ thresholds }: { thresholds: Threshold[] }) {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-2">
+    <ul className="grid gap-2 sm:grid-cols-2">
       {thresholds.map((t) => (
-        <li key={t.name} className="flex items-center gap-2 text-sm">
-          <span className="text-ink-soft">
-            {THRESHOLD_LABEL[t.name] ?? t.name} <span className="num text-ink">{usdM(t.value, 1)}</span>
+        <li key={t.name} className="flex items-center justify-between gap-3 border-2 border-line bg-surface-2 px-3 py-1.5 text-sm">
+          <span>
+            {THRESHOLD_LABEL[t.name] ?? t.name}{" "}
+            <span className="num font-mono text-xs text-ink-soft">{usdM(t.value, 1)}</span>
           </span>
-          <span className={`stamp ${TONE[t.status]}`}>{WORD[t.status]}</span>
+          <span className={`chip ${CHIP[t.status]}`}>{WORD[t.status]}</span>
         </li>
       ))}
     </ul>

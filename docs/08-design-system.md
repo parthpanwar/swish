@@ -1,59 +1,68 @@
-# 8. Design System: "The Scouting Archive"
+# 8. Design System: "Volt Grid"
 
-The look is a collage scrapbook built around an exact analytics core. **The ornament sits around the data, never on top of it.** Tables, charts and money figures render on clean paper surfaces, use tabular numerals and meet AA contrast. Texture, tape and stamps belong to frames, headers and transitions.
+_Owner decision, 2026-11-26: replaces the earlier "Scouting Archive" collage-scrapbook look. The owner supplied a neo-brutalist fashion-site reference (bold green header, grid paper, outlined blocks with hard shadows, a circle set into a headline letter, a diagonal sale ribbon) and asked for something in that spirit without copying its colours._
+
+The look is neo-brutalist and loud around the edges, exact in the middle. **Decoration frames the data and never sits on top of it.** Tables, charts and money figures render on plain surfaces with tabular numerals and meet AA contrast. Grid paper, offset shadows, the ball and the ribbon belong to headers, cards and transitions.
 
 ## 8.1 Tokens
 
-| Token | Value (light) | Use |
-|---|---|---|
-| `--paper` | `#F3ECDD` | Page background (cream newsprint) |
-| `--paper-raised` | `#FBF7EE` | Data sheets (cleaner, for legibility) |
-| `--ink` | `#1F1E1C` | Body text, table text |
-| `--ink-soft` | `#5B574F` | Metadata, typewriter captions |
-| `--navy` | `#1D2B4A` | Headlines, primary actions, "observed" data |
-| `--red` | `#A8322D` | Stamps, warnings, illegal trades, "over apron" |
-| `--orange` | `#C9692C` | Highlights, the basketball, "predicted" data |
-| `--green-ink` | `#3F5F45` | "Legal" stamps, positive value change |
-| `--tape` | `rgba(226,212,170,.75)` | Washi/masking tape |
+Defined in `apps/web/src/app/globals.css`.
 
-Dark mode is an "archive at night": charcoal board (`#1B1A18`), dim kraft paper sheets, and the same ink hues brightened to keep contrast.
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--bg` | `#F2F4EA` | `#121311` | Page background, with a 120px grid of `--grid` lines |
+| `--surface` | `#FFFFFF` | `#1B1C19` | Data surfaces (tables, cards) |
+| `--surface-2` | `#F7F8F1` | `#222420` | Table headers, row hover, gauge track |
+| `--ink` / `--line` | `#0E0E0E` | `#F2F3EC` | Text and the 2px outlines |
+| `--ink-soft` | `#55584E` | `#A7AB9D` | Metadata, captions |
+| `--volt` | `#CFFF2E` | `#C8F72B` | The one loud accent: header, primary buttons, ranges, "under" chips |
+| `--on-volt` | `#0E0E0E` | `#0E0E0E` | Text on volt, both modes |
+| `--orange` | `#FF5B1F` | `#FF7B47` | The basketball; tax and apron lines; "over" chips |
+| `--red` | `#D42A24` | `#FF6B63` | Missing values, errors |
+| `--shadow-color` | ink | volt | Hard offset shadows (6px cards, 4px buttons) |
 
 **Showing what kind of number it is (consistent everywhere):**
-- *Observed:* solid ink.
-- *Predicted:* orange with an interval whisker, or a fan chart.
-- *Simulated:* a distribution graphic with a small "SIM" stamp.
-- *Assumed (user input):* a handwritten-style annotation with a pencil underline.
+- *Observed:* bold, solid.
+- *Assumed:* dashed underline, always with its low–high range beside it.
+- *Missing:* a red `MISSING` chip. Never a blank that looks like zero.
+- *Predicted* (Phase 3+): orange with an interval whisker or fan chart.
+- *Simulated* (Phase 5+): a distribution graphic with a `SIM` chip.
 
 ## 8.2 Type
 
 | Role | Typeface (Google Fonts) |
 |---|---|
-| Headlines / cut-out display | **Anton** or **Bebas Neue** (condensed sports-page) |
-| Metadata, labels, IDs | **Special Elite** for decoration, **IBM Plex Mono** for anything dense |
-| Annotations | **Caveat**, used sparingly, never for numbers you need to read |
-| Body and tables | **IBM Plex Sans** with `font-variant-numeric: tabular-nums` |
+| Display headlines | **Bricolage Grotesque**, large, tight tracking (−0.035em) |
+| Body and tables | **Space Grotesk** with `font-variant-numeric: tabular-nums` |
+| Labels, chips, metadata | **JetBrains Mono**, uppercase, wide tracking |
 
-## 8.3 Module personalities
+## 8.3 Components
 
-- **Player DNA (scouting archive):** dossier folders with tabs. Each player is a **scouting card** with a halftone portrait, an archetype badge stamp, a skill radar drawn like a pencil sketch and a stat strip. The comparison board pins two cards, with red string between matching attributes. The archetype map is a UMAP scatter on graph paper, with clusters circled in marker.
-- **Trade Lab (the desk):** the two franchises' sheets sit side by side. Player cards and **pick slips** (ticket-stub style, with the protections printed) can be dragged between them. The CBA result lands as a stamp: green **LEGAL** or red **VOID**, with the list of rules checked clipped underneath. Each side's value change shows as interval bars.
-- **Front Office (GM's notebook):** ruled-paper roster sheets. A ledger-style payroll with tax and apron lines drawn as thresholds. A magnetic rotation board. Multi-season fan charts on graph paper.
-- **AI GM (analyst's notebook):** answers appear as typed memos. Each figure has a footnote marker that opens the tool result behind it. The confidence and limitations sit in a margin note.
+- **Box:** surface + 2px ink outline. With `box-shadow`, a 6px hard offset shadow. Clickable boxes **press in** on hover (shift 3px, shadow halves) and fully on click.
+- **Button:** volt fill, ink outline, 4px hard shadow, presses in the same way. Arrows `↘` mark forward actions.
+- **Chips:** pill, 2px outline, mono caps. Volt = under, orange = over, dashed = range crosses or unknown, red = missing.
+- **Ball in a word:** an orange ball in a volt ring replaces an "o" in hero headlines ("Every payr●ll", "Find a pr●"). It is the stand-in for the reference's circled photos; we do not use player photos (§8.6).
+- **Ribbon:** a volt band tilted −4°, scrolling slowly. **Its items must be facts computed from the data** (e.g. teams over the tax), never slogans dressed as data. Screen readers get the list once, plainly.
+- **Payroll gauge:** outlined track; volt band = payroll range; ink bar = estimate; solid ink tick = salary cap; dashed orange ticks = tax and aprons. Values are listed in the chips beside it.
 
 ## 8.4 Motion
 
-- Cards lift 2px on hover, with a slight rotation (±0.6°) and a shadow.
-- Stamps animate scale 1.15 → 1 with a 40 ms ink bleed. They play once, never on loop.
-- Paper shifts on route change (translate 6px with a fade).
-- `prefers-reduced-motion` turns off all of the above and the loader animation.
+- Boxes and buttons press in on hover and click (120 ms).
+- Pages fade up 8px on load (220 ms).
+- The ribbon scrolls continuously (38 s loop).
+- `prefers-reduced-motion` turns all of it off, ribbon included.
 
 ## 8.5 The Swish loader
 
-- **Render:** an SVG rim and backboard, with the net drawn on `<canvas>` as a **Verlet mass-spring mesh** (about 6×8 nodes, constraint relaxation each frame). When the ball, a stylised orange sphere with seams, collides with the net nodes, they get a downward impulse. The net stretches and then springs back. Total JS for the loader is about 6 KB or less, with no physics library.
-- **Timing:** the loader only appears if loading takes longer than **300 ms**. Once content is ready, the current drop finishes (≤ 450 ms) and the page cuts in with a short net-snap. It never holds a ready app. Route changes use a 600 ms swish wipe.
-- **Branding:** a **SWISH** wordmark set in condensed cut-out letters on a paper texture. It rotates through captions in typewriter type: "Building the next contender…", "Crunching the numbers…", "Preparing the scouting report…".
-- **Reduced motion:** a static frame of the ball in the net, with the caption.
+Shown only if loading takes longer than **300 ms**; it never holds a page that is ready. Current version: an outlined backboard and rim with an orange ball dropping through the net, captioned "Pulling the file…". The fuller version (a Verlet mass-spring net reacting to the ball, about 6 KB of JS, no physics library) is Phase 7. Reduced motion shows a static frame.
 
 ## 8.6 Imagery
 
-Player headshots and NBA marks are NBA property. Phase 7 needs a decision: use official headshots only where the terms allow it, or use **generated halftone silhouettes with the jersey number**. Team identity comes from a colour swatch plus abbreviation, not logos, until usage is confirmed. Vintage photo textures will come from public-domain or properly licensed archives.
+Player headshots and NBA marks are NBA property. Until usage is confirmed, players are shown as **initials in a volt circle**, and teams as their abbreviation, not logos or team colours. Phase 7 decides whether official headshots can be used where the terms allow.
+
+## 8.7 Module personalities (to build)
+
+- **Player DNA:** the player file grows an archetype chip, a skill radar drawn in ink with a volt fill, and a comparison view that pins two files side by side.
+- **Trade Lab:** two team ledgers side by side; players and pick slips move between them; the CBA result lands as a big chip, volt **LEGAL** or red **VOID**, with the rules checked listed underneath; each side's value change as interval bars.
+- **Front Office:** the payroll board and ledger (built), a rotation board, and multi-season fan charts on the grid.
+- **AI GM:** answers as boxed memos; every figure has a footnote that opens the tool result behind it; confidence and limits in a side note.
