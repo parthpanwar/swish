@@ -1,6 +1,6 @@
 export function usdM(v: number | null | undefined, digits = 2): string {
   if (v === null || v === undefined) return "—";
-  return `$${(v / 1e6).toFixed(digits)}M`;
+  return `${v < 0 ? "−" : ""}$${(Math.abs(v) / 1e6).toFixed(digits)}M`;
 }
 
 export function pct(v: number | null | undefined, digits = 1): string {

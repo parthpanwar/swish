@@ -61,3 +61,10 @@ def test_player_search_and_profile(client: TestClient, seeded: Session) -> None:
     prof = client.get(f"/players/{pid}").json()
     assert prof["name"] == "Synthetic 9000003" and prof["team"] == "TST"
     assert prof["seasons"] == [] and prof["play_types"] == [] and prof["guarded_by"] == []
+
+
+def test_trade_evaluate_rejects_bad_requests(client: TestClient) -> None:
+    one = {"season": 2026, "sides": [{"team": "TST"}, {"team": "tst"}]}
+    assert client.post("/trades/evaluate", json=one).status_code == 422
+    unknown = {"season": 2026, "sides": [{"team": "TST"}, {"team": "ZZZ"}]}
+    assert client.post("/trades/evaluate", json=unknown).status_code == 404

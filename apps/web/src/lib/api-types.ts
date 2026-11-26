@@ -110,6 +110,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trades/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate Trade
+         * @description Two-team trade: CBA salary-matching legality, kept separate from each side's value change.
+         */
+        post: operations["evaluate_trade_trades_evaluate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sim/season": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Season Sim
+         * @description The latest stored season simulation: wins, playoff and title odds, 2027 pick odds.
+         */
+        get: operations["season_sim_sim_season_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -154,6 +194,72 @@ export interface components {
             label_status: string;
             /** Membership */
             membership: number;
+        };
+        /** AssetPick */
+        AssetPick: {
+            /** Original */
+            original: string;
+            /** Year */
+            year: number;
+            /** Round */
+            round: number;
+            /** Par4 */
+            par4: number;
+            /** Par4 P10 */
+            par4_p10?: number | null;
+            /** Par4 P90 */
+            par4_p90?: number | null;
+            /** Expected Slot */
+            expected_slot?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "observed" | "assumed" | "predicted" | "simulated" | "missing";
+            /** Basis */
+            basis: string;
+        };
+        /** AssetPlayer */
+        AssetPlayer: {
+            /** Player Id */
+            player_id: number;
+            /** Player */
+            player: string;
+            /** Salary */
+            salary: number | null;
+            /** Par */
+            par: number | null;
+            /** Surplus 2026 */
+            surplus_2026: number | null;
+            /** Surplus Low */
+            surplus_low: number | null;
+            /** Surplus High */
+            surplus_high: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "observed" | "assumed" | "predicted" | "simulated" | "missing";
+        };
+        /** Assets */
+        Assets: {
+            /** Players */
+            players: components["schemas"]["AssetPlayer"][];
+            /** Picks */
+            picks: components["schemas"]["AssetPick"][];
+            /** Cash */
+            cash: number;
+        };
+        /** CashCheck */
+        CashCheck: {
+            /** Limit */
+            limit: number;
+            /** Used After */
+            used_after: number;
+            /** Legal */
+            legal: boolean;
+            /** Reason */
+            reason: string;
         };
         /** Comparable */
         Comparable: {
@@ -446,6 +552,60 @@ export interface components {
             /** Net Rating */
             net_rating: number | null;
         };
+        /** SeasonSim */
+        SeasonSim: {
+            /**
+             * Kind
+             * @default simulated
+             * @constant
+             */
+            kind: "simulated";
+            /** Run Id */
+            run_id: number;
+            /** Season Id */
+            season_id: number;
+            /** Season Label */
+            season_label: string;
+            /** As Of */
+            as_of: string;
+            /** Iterations */
+            iterations: number;
+            /** Notes */
+            notes: string[];
+            /** Teams */
+            teams: components["schemas"]["SimTeam"][];
+        };
+        /** SimTeam */
+        SimTeam: {
+            /** Abbreviation */
+            abbreviation: string;
+            /** Name */
+            name: string;
+            /** Conference */
+            conference: string;
+            /** Strength Mean */
+            strength_mean: number;
+            /** Strength Sd */
+            strength_sd: number;
+            /** Wins Mean */
+            wins_mean: number;
+            /** Wins P10 */
+            wins_p10: number;
+            /** Wins P90 */
+            wins_p90: number;
+            /** P Playoffs */
+            p_playoffs: number;
+            /** P Finals */
+            p_finals: number;
+            /** P Title */
+            p_title: number;
+            /** Pick Dist */
+            pick_dist: number[];
+            /** Pick Expected Slot */
+            pick_expected_slot: number;
+            /** Pick Par4 */
+            pick_par4: number;
+        };
         /** Team */
         Team: {
             /** Abbreviation */
@@ -465,6 +625,44 @@ export interface components {
             /** Thresholds */
             thresholds: components["schemas"]["Threshold"][];
         };
+        /** TeamLegality */
+        TeamLegality: {
+            /** Legal */
+            legal: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "legal" | "illegal" | "uncertain";
+            /** Covered By */
+            covered_by: string | null;
+            /** Outgoing */
+            outgoing: number;
+            /** Incoming */
+            incoming: number;
+            /** Pre Salary */
+            pre_salary: number;
+            /** Post Salary */
+            post_salary: number;
+            /** Options */
+            options: components["schemas"]["TpeOption"][];
+            /** Notes */
+            notes: string[];
+            cash: components["schemas"]["CashCheck"] | null;
+            /** Salary Range Note */
+            salary_range_note: string | null;
+        };
+        /** TeamValue */
+        TeamValue: {
+            receives: components["schemas"]["Assets"];
+            sends: components["schemas"]["Assets"];
+            /** Surplus Change 2026 */
+            surplus_change_2026: number;
+            /** Par Change */
+            par_change: number;
+            /** Pick Par4 Change */
+            pick_par4_change: number;
+        };
         /** Threshold */
         Threshold: {
             /** Name */
@@ -476,6 +674,74 @@ export interface components {
              * @enum {string}
              */
             status: "below" | "above" | "uncertain" | "unknown";
+        };
+        /** TpeOption */
+        TpeOption: {
+            /** Exception */
+            exception: string;
+            /** Section */
+            section: string;
+            /** Max Incoming */
+            max_incoming: number;
+            /** Apron */
+            apron: string | null;
+            /** Allowed */
+            allowed: boolean;
+            /** Reason */
+            reason: string;
+        };
+        /** TradeEvaluation */
+        TradeEvaluation: {
+            /** Season Id */
+            season_id: number;
+            /** Issues */
+            issues: string[];
+            /** Legality */
+            legality: {
+                [key: string]: components["schemas"]["TeamLegality"];
+            };
+            /** Value */
+            value: {
+                [key: string]: components["schemas"]["TeamValue"];
+            };
+            /** Not Checked */
+            not_checked: string[];
+        };
+        /** TradePick */
+        TradePick: {
+            /** Original */
+            original: string;
+            /** Year */
+            year: number;
+            /** Round */
+            round: number;
+        };
+        /** TradeRequest */
+        TradeRequest: {
+            /** Season */
+            season?: number | null;
+            /** Sides */
+            sides: components["schemas"]["TradeSide"][];
+        };
+        /** TradeSide */
+        TradeSide: {
+            /** Team */
+            team: string;
+            /**
+             * Players
+             * @default []
+             */
+            players: number[];
+            /**
+             * Picks
+             * @default []
+             */
+            picks: components["schemas"]["TradePick"][];
+            /**
+             * Cash
+             * @default 0
+             */
+            cash: number;
         };
         /** Undervaluation */
         Undervaluation: {
@@ -684,6 +950,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArchetypeMap"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    evaluate_trade_trades_evaluate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TradeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TradeEvaluation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    season_sim_sim_season_get: {
+        parameters: {
+            query?: {
+                season?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonSim"];
                 };
             };
             /** @description Validation Error */

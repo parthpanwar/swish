@@ -543,3 +543,72 @@ def _undervaluation(session: Session, player_id: int) -> list[schemas.Undervalua
         {"p": player_id},
     ).mappings()
     return [schemas.Undervaluation(season_label=season_label(r["season_id"]), **r) for r in rows]
+
+
+@app.post("/trades/evaluate", response_model=schemas.TradeEvaluation)
+def evaluate_trade(req: schemas.TradeRequest, session: SessionDep) -> schemas.TradeEvaluation:
+    """Two-team trade: CBA salary-matching legality, kept separate from each side's value change."""
+    from swish.trade.evaluate import PickRef, Side, evaluate
+
+    if len(req.sides) != 2 or req.sides[0].team.upper() == req.sides[1].team.upper():
+        raise HTTPException(422, "a trade needs exactly two different teams")
+    season_id = req.season or default_current_season()
+    current = {a for a, _ in _season_teams(session, season_id)}
+    sides = []
+    for s in req.sides:
+        if s.team.upper() not in current:
+            raise HTTPException(404, f"unknown team {s.team!r}")
+        sides.append(
+            Side(
+                s.team.upper(), list(s.players),
+                [PickRef(p.original.upper(), p.year, p.round) for p in s.picks], s.cash,
+            )
+        )  # fmt: skip
+    try:
+        res = evaluate(session, sides[0], sides[1], season_id)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    return schemas.TradeEvaluation.model_validate(res)
+
+
+@app.get("/sim/season", response_model=schemas.SeasonSim)
+def season_sim(session: SessionDep, season: int | None = None) -> schemas.SeasonSim:
+    """The latest stored season simulation: wins, playoff and title odds, 2027 pick odds."""
+    season_id = season or default_current_season()
+    run = _one(
+        session,
+        "SELECT run_id, as_of, iterations, notes FROM sim.season_runs WHERE season_id = :s"
+        " ORDER BY run_id DESC LIMIT 1",
+        s=season_id,
+    )
+    if run is None:
+        raise HTTPException(404, f"no simulation stored for season {season_id}")
+    rows = session.execute(
+        text(
+            "SELECT t.abbreviation, f.canonical_name, ts.conference, o.* FROM sim.team_outcomes o"
+            " JOIN ref.franchises f USING (franchise_id)"
+            " JOIN ref.team_seasons ts ON ts.franchise_id = o.franchise_id AND ts.season_id = :s"
+            " JOIN ref.teams t ON t.franchise_id = o.franchise_id"
+            " AND (upper_inf(t.valid_during) OR upper(t.valid_during) > current_date)"
+            " WHERE o.run_id = :r ORDER BY o.wins_mean DESC"
+        ),
+        {"s": season_id, "r": run["run_id"]},
+    ).mappings()
+    teams = [
+        schemas.SimTeam(
+            abbreviation=r["abbreviation"], name=r["canonical_name"], conference=r["conference"],
+            strength_mean=float(r["strength_mean"]), strength_sd=float(r["strength_sd"]),
+            wins_mean=float(r["wins_mean"]), wins_p10=float(r["wins_p10"]),
+            wins_p90=float(r["wins_p90"]), p_playoffs=float(r["p_playoffs"]),
+            p_finals=float(r["p_finals"]), p_title=float(r["p_title"]),
+            pick_dist=[float(x) for x in r["pick_dist"]],
+            pick_expected_slot=float(r["pick_value"]["expected_slot"]),
+            pick_par4=float(r["pick_value"]["expected_par4"]),
+        )
+        for r in rows
+    ]  # fmt: skip
+    return schemas.SeasonSim(
+        run_id=run["run_id"], season_id=season_id, season_label=season_label(season_id),
+        as_of=str(run["as_of"])[:16], iterations=run["iterations"], notes=list(run["notes"]),
+        teams=teams,
+    )  # fmt: skip

@@ -1,0 +1,252 @@
+import type { Metadata } from "next";
+import { api, NotFound, type Payroll, type TradeEvaluation } from "@/lib/api";
+import { usdM } from "@/lib/format";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Trade desk" };
+
+type SP = Record<string, string | string[] | undefined>;
+type Props = { searchParams: Promise<SP> };
+
+const PICK_YEARS = [2027, 2028, 2029, 2030, 2031, 2032];
+
+function list(v: string | string[] | undefined): string[] {
+  if (v === undefined) return [];
+  return Array.isArray(v) ? v : [v];
+}
+
+function picks(v: string | string[] | undefined) {
+  return list(v)
+    .map((s) => s.split("-"))
+    .filter((p) => p.length === 3)
+    .map(([original, year, round]) => ({ original, year: Number(year), round: Number(round) }));
+}
+
+export default async function TradePage({ searchParams }: Props) {
+  const sp = await searchParams;
+  const a = typeof sp.a === "string" ? sp.a.toUpperCase() : undefined;
+  const b = typeof sp.b === "string" ? sp.b.toUpperCase() : undefined;
+  const teams = await api.teams();
+  const [pa, pb] = await Promise.all([a ? api.payroll(a) : null, b ? api.payroll(b) : null]);
+  const sideA = { players: list(sp.ap).map(Number), picks: picks(sp.apk), cash: Number(sp.ac ?? 0) * 1e6 };
+  const sideB = { players: list(sp.bp).map(Number), picks: picks(sp.bpk), cash: Number(sp.bc ?? 0) * 1e6 };
+  const ready = a && b && a !== b && (sideA.players.length + sideA.picks.length + sideB.players.length + sideB.picks.length > 0);
+  let result: TradeEvaluation | null = null;
+  let error: string | null = null;
+  if (ready) {
+    try {
+      result = await api.evaluateTrade({
+        sides: [
+          { team: a, ...sideA },
+          { team: b, ...sideB },
+        ],
+      });
+    } catch (e) {
+      if (e instanceof NotFound) error = "The trade couldn't be evaluated (unknown team or player).";
+      else throw e;
+    }
+  }
+  return (
+    <div className="page-in space-y-8">
+      <div>
+        <p className="font-mono text-xs font-semibold uppercase tracking-widest text-ink-soft">Trade Lab · 2026-27</p>
+        <h1 className="mt-2 font-display text-[clamp(2.6rem,7vw,5rem)] leading-[0.95] tracking-[-0.035em]">Trade desk</h1>
+        <p className="mt-3 max-w-2xl text-ink-soft">
+          Build a two-team trade. SWISH checks CBA salary matching for each side and, separately, what each side gains
+          in contract surplus, on-court impact and pick value. Legal and good are different questions.
+        </p>
+      </div>
+
+      <form action="/trade" method="get" className="space-y-6">
+        <div className="grid gap-6 md:grid-cols-2">
+          <TeamPanel side="a" team={a} teams={teams} payroll={pa} chosen={sideA.players} chosenPicks={list(sp.apk)} cash={sp.ac} />
+          <TeamPanel side="b" team={b} teams={teams} payroll={pb} chosen={sideB.players} chosenPicks={list(sp.bpk)} cash={sp.bc} />
+        </div>
+        <button className="btn" type="submit">
+          {a && b ? "Evaluate trade" : "Load rosters"}
+        </button>
+      </form>
+
+      {error && <p className="box p-4 text-sm">{error}</p>}
+      {result && a && b && <Result r={result} a={a} b={b} />}
+    </div>
+  );
+}
+
+function TeamPanel({
+  side,
+  team,
+  teams,
+  payroll,
+  chosen,
+  chosenPicks,
+  cash,
+}: {
+  side: "a" | "b";
+  team: string | undefined;
+  teams: { abbreviation: string; name: string }[];
+  payroll: Payroll | null;
+  chosen: number[];
+  chosenPicks: string[];
+  cash: string | string[] | undefined;
+}) {
+  const color = side === "a" ? "bg-volt text-on-volt" : "bg-orange text-[#0e0e0e]";
+  return (
+    <section className="box box-shadow p-4">
+      <p className={`inline-block border-2 border-line px-2 font-mono text-xs font-semibold uppercase ${color}`}>
+        Team {side.toUpperCase()} sends
+      </p>
+      <select name={side} defaultValue={team ?? ""} className="box mt-3 block w-full px-3 py-2 text-sm" aria-label={`Team ${side}`}>
+        <option value="">Choose a team</option>
+        {teams.map((t) => (
+          <option key={t.abbreviation} value={t.abbreviation}>
+            {t.name}
+          </option>
+        ))}
+      </select>
+      {payroll && (
+        <>
+          <ul className="mt-3 max-h-80 overflow-y-auto border-t-2 border-line text-sm">
+            {payroll.lines
+              .filter((l) => l.player_id !== null && l.roster_status !== "two_way")
+              .map((l) => (
+                <li key={l.player_id} className="border-b border-hairline last:border-0">
+                  <label className="flex cursor-pointer items-center justify-between gap-2 px-1 py-1.5 hover:bg-surface-2">
+                    <span className="flex items-center gap-2">
+                      <input type="checkbox" name={`${side}p`} value={l.player_id ?? ""} defaultChecked={chosen.includes(l.player_id ?? -1)} />
+                      {l.player}
+                    </span>
+                    <span className="num font-mono text-xs text-ink-soft">
+                      {usdM(l.estimate, 1)} {l.kind === "assumed" ? "est." : ""}
+                    </span>
+                  </label>
+                </li>
+              ))}
+          </ul>
+          <fieldset className="mt-3">
+            <legend className="font-mono text-[11px] font-semibold uppercase tracking-widest text-ink-soft">
+              Own draft picks
+            </legend>
+            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+              {PICK_YEARS.flatMap((y) =>
+                [1, 2].map((r) => {
+                  const v = `${team}-${y}-${r}`;
+                  return (
+                    <label key={v} className="flex items-center gap-1">
+                      <input type="checkbox" name={`${side}pk`} value={v} defaultChecked={chosenPicks.includes(v)} />
+                      {y} {r === 1 ? "1st" : "2nd"}
+                    </label>
+                  );
+                }),
+              )}
+            </div>
+          </fieldset>
+          <label className="mt-3 flex items-center gap-2 text-xs">
+            Cash ($M)
+            <input name={`${side}c`} type="number" min={0} step={0.1} defaultValue={typeof cash === "string" ? cash : ""} className="box w-24 px-2 py-1" />
+          </label>
+          <p className="mt-2 text-[11px] text-ink-soft">
+            SWISH&apos;s pick ledger is incomplete, so it doesn&apos;t check that a team still owns the pick.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Result({ r, a, b }: { r: TradeEvaluation; a: string; b: string }) {
+  return (
+    <div className="space-y-6">
+      {r.issues.length > 0 && (
+        <ul className="box p-4 text-sm">
+          {r.issues.map((i) => (
+            <li key={i}>⚠ {i}</li>
+          ))}
+        </ul>
+      )}
+      <div className="grid gap-6 md:grid-cols-2">
+        {[a, b].map((t) => {
+          const l = r.legality[t];
+          const v = r.value[t];
+          return (
+            <section key={t} className="box box-shadow p-5">
+              <h2 className="font-display text-3xl tracking-tight">{t}</h2>
+              {l && (
+                <div className="mt-3">
+                  <p
+                    className={`inline-block border-2 border-line px-2 py-0.5 font-mono text-xs font-semibold uppercase ${
+                      l.status === "legal" ? "bg-volt text-on-volt" : l.status === "illegal" ? "bg-orange text-[#0e0e0e]" : "bg-surface-2"
+                    }`}
+                  >
+                    CBA: {l.status}
+                    {l.covered_by ? ` · ${l.covered_by.replace("_", " ")}` : ""}
+                  </p>
+                  <p className="num mt-2 text-sm">
+                    Sends {usdM(l.outgoing)} · takes back {usdM(l.incoming)} · payroll {usdM(l.pre_salary)} → {usdM(l.post_salary)}
+                  </p>
+                  <ul className="mt-1 text-xs text-ink-soft">
+                    {l.options.map((o) => (
+                      <li key={o.exception}>
+                        {o.exception.replace("_", " ")} ({o.section}): up to {usdM(o.max_incoming)}
+                        {o.allowed ? "" : ` · not allowed: ${o.reason}`}
+                      </li>
+                    ))}
+                    {l.notes.map((n) => (
+                      <li key={n}>{n}</li>
+                    ))}
+                    {l.salary_range_note && <li>⚠ {l.salary_range_note}</li>}
+                    {l.cash && !l.cash.legal && <li>⚠ cash: {l.cash.reason}</li>}
+                  </ul>
+                </div>
+              )}
+              {v && (
+                <dl className="num mt-4 grid grid-cols-3 gap-2 border-t-2 border-line pt-3 text-sm">
+                  <div>
+                    <dt className="font-mono text-[10px] uppercase text-ink-soft">Surplus 26-27</dt>
+                    <dd className={v.surplus_change_2026 >= 0 ? "font-medium" : "font-medium text-orange"}>
+                      {v.surplus_change_2026 >= 0 ? "+" : ""}
+                      {usdM(v.surplus_change_2026, 1)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-mono text-[10px] uppercase text-ink-soft">Impact (PAR)</dt>
+                    <dd className="font-medium">
+                      {v.par_change >= 0 ? "+" : ""}
+                      {v.par_change.toFixed(0)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-mono text-[10px] uppercase text-ink-soft">Picks (4-yr PAR)</dt>
+                    <dd className="font-medium">
+                      {v.pick_par4_change >= 0 ? "+" : ""}
+                      {v.pick_par4_change.toFixed(0)}
+                    </dd>
+                  </div>
+                </dl>
+              )}
+              {v && (
+                <ul className="mt-3 space-y-1 text-xs">
+                  {v.receives.players.map((p) => (
+                    <li key={p.player_id}>
+                      + {p.player}: surplus {usdM(p.surplus_2026, 1)}, PAR {p.par?.toFixed(0) ?? "—"} <span className="text-ink-soft">({p.kind})</span>
+                    </li>
+                  ))}
+                  {v.receives.picks.map((p) => (
+                    <li key={`${p.original}${p.year}${p.round}`}>
+                      + {p.original} {p.year} {p.round === 1 ? "1st" : "2nd"}: {p.par4.toFixed(0)} PAR
+                      {p.expected_slot ? `, expected slot ${p.expected_slot.toFixed(1)}` : ""} <span className="text-ink-soft">({p.kind})</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          );
+        })}
+      </div>
+      <p className="text-xs text-ink-soft">
+        Not checked yet: {r.not_checked.join(", ")}. Salaries marked est. come from SWISH&apos;s labelled assumption
+        layer. Surplus and PAR are <b>predicted</b>; 2027 first-round values are <b>simulated</b>.
+      </p>
+    </div>
+  );
+}

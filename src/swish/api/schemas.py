@@ -207,3 +207,129 @@ class ArchetypeMap(BaseModel):
     projection: str
     archetypes: list[ArchetypeInfo]
     points: list[MapPoint]
+
+
+# --- Trade desk -------------------------------------------------------------------------------
+
+NumberKind = Literal["observed", "assumed", "predicted", "simulated", "missing"]
+
+
+class TradePick(BaseModel):
+    original: str
+    year: int
+    round: int
+
+
+class TradeSide(BaseModel):
+    team: str
+    players: list[int] = []
+    picks: list[TradePick] = []
+    cash: int = 0
+
+
+class TradeRequest(BaseModel):
+    season: int | None = None
+    sides: list[TradeSide]
+
+
+class TpeOption(BaseModel):
+    exception: str
+    section: str
+    max_incoming: int
+    apron: str | None
+    allowed: bool
+    reason: str
+
+
+class CashCheck(BaseModel):
+    limit: int
+    used_after: int
+    legal: bool
+    reason: str
+
+
+class TeamLegality(BaseModel):
+    legal: bool
+    status: Literal["legal", "illegal", "uncertain"]
+    covered_by: str | None
+    outgoing: int
+    incoming: int
+    pre_salary: int
+    post_salary: int
+    options: list[TpeOption]
+    notes: list[str]
+    cash: CashCheck | None
+    salary_range_note: str | None
+
+
+class AssetPlayer(BaseModel):
+    player_id: int
+    player: str
+    salary: int | None
+    par: float | None
+    surplus_2026: int | None
+    surplus_low: int | None
+    surplus_high: int | None
+    kind: NumberKind
+
+
+class AssetPick(BaseModel):
+    original: str
+    year: int
+    round: int
+    par4: float
+    par4_p10: float | None = None
+    par4_p90: float | None = None
+    expected_slot: float | None = None
+    kind: NumberKind
+    basis: str
+
+
+class Assets(BaseModel):
+    players: list[AssetPlayer]
+    picks: list[AssetPick]
+    cash: int
+
+
+class TeamValue(BaseModel):
+    receives: Assets
+    sends: Assets
+    surplus_change_2026: int
+    par_change: float
+    pick_par4_change: float
+
+
+class TradeEvaluation(BaseModel):
+    season_id: int
+    issues: list[str]
+    legality: dict[str, TeamLegality]
+    value: dict[str, TeamValue]
+    not_checked: list[str]
+
+
+class SimTeam(BaseModel):
+    abbreviation: str
+    name: str
+    conference: str
+    strength_mean: float
+    strength_sd: float
+    wins_mean: float
+    wins_p10: float
+    wins_p90: float
+    p_playoffs: float
+    p_finals: float
+    p_title: float
+    pick_dist: list[float]
+    pick_expected_slot: float
+    pick_par4: float
+
+
+class SeasonSim(BaseModel):
+    kind: Literal["simulated"] = "simulated"
+    run_id: int
+    season_id: int
+    season_label: str
+    as_of: str
+    iterations: int
+    notes: list[str]
+    teams: list[SimTeam]

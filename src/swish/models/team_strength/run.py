@@ -49,6 +49,8 @@ def run(
         dist = np.array(t["pick_dist"])
         order = np.argsort(vals)
         cdf = np.cumsum(dist[order])
+        i10 = int(np.searchsorted(cdf, 0.1))
+        i90 = min(int(np.searchsorted(cdf, 0.9)), 29)
         session.add(
             TeamOutcome(
                 run_id=run_row.run_id, franchise_id=t["franchise_id"],
@@ -58,8 +60,8 @@ def run(
                 pick_dist=t["pick_dist"],
                 pick_value={
                     "expected_par4": round(float(dist @ vals), 1),
-                    "p10_par4": round(float(vals[order][int(np.searchsorted(cdf, 0.1))]), 1),
-                    "p90_par4": round(float(vals[order][int(min(int(np.searchsorted(cdf, 0.9)), 29))]), 1),
+                    "p10_par4": round(float(vals[order][i10]), 1),
+                    "p90_par4": round(float(vals[order][i90]), 1),
                     "expected_slot": round(float(dist @ np.arange(1, 31)), 1),
                 },
             )

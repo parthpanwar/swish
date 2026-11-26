@@ -13,6 +13,10 @@ export type SeasonLine = components["schemas"]["SeasonLine"];
 export type PlayType = components["schemas"]["PlayType"];
 export type Matchup = components["schemas"]["Matchup"];
 export type ArchetypeMap = components["schemas"]["ArchetypeMap"];
+export type SeasonSim = components["schemas"]["SeasonSim"];
+export type SimTeam = components["schemas"]["SimTeam"];
+export type TradeRequest = components["schemas"]["TradeRequest"];
+export type TradeEvaluation = components["schemas"]["TradeEvaluation"];
 
 const BASE = process.env.SWISH_API_URL ?? "http://localhost:8000";
 
@@ -25,6 +29,18 @@ async function get<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+async function post<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    method: "POST",
+    cache: "no-store",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 404 || res.status === 422) throw new NotFound(path);
+  if (!res.ok) throw new Error(`SWISH API ${res.status} for ${path}`);
+  return (await res.json()) as T;
+}
+
 export const api = {
   teams: () => get<Team[]>("/teams"),
   payroll: (abbr: string) => get<Payroll>(`/teams/${encodeURIComponent(abbr)}/payroll`),
@@ -32,4 +48,6 @@ export const api = {
   player: (id: number) => get<Player>(`/players/${id}`),
   archetypeMap: (season?: number) =>
     get<ArchetypeMap>(`/archetypes/map${season ? `?season=${season}` : ""}`),
+  seasonSim: () => get<SeasonSim>("/sim/season"),
+  evaluateTrade: (req: TradeRequest) => post<TradeEvaluation>("/trades/evaluate", req),
 };
