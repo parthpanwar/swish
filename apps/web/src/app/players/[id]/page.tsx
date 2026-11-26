@@ -2,7 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { api, NotFound, type Matchup, type Player, type PlayType } from "@/lib/api";
-import { heightFtIn, pct, perGame, PLAY_TYPE_LABEL, SEASON_TYPE_LABEL, shotPct } from "@/lib/format";
+import {
+  FEATURE_LABEL,
+  heightFtIn,
+  pct,
+  perGame,
+  PLAY_TYPE_LABEL,
+  SEASON_TYPE_LABEL,
+  seasonLabelOf,
+  shotPct,
+} from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -79,7 +88,14 @@ export default async function PlayerPage({ params }: Props) {
             ) : (
               <span className="chip chip-plain">not on a roster</span>
             )}
-            <span className="chip chip-plain">archetype · phase 3</span>
+            {p.archetypes[0] ? (
+              <a href="#dna" className="chip chip-orange">
+                {p.archetypes[0].label ?? `archetype ${p.archetypes[0].archetype_id}`} ·{" "}
+                {Math.round(p.archetypes[0].membership * 100)}%
+              </a>
+            ) : (
+              <span className="chip chip-plain">no archetype (under 500 min or pre-2013)</span>
+            )}
             <span className="text-sm text-ink-soft">{facts.join(" · ") || "No bio details on file"}</span>
           </div>
         </div>
@@ -108,6 +124,8 @@ export default async function PlayerPage({ params }: Props) {
           </p>
         </section>
       )}
+
+      {p.archetypes.length > 0 && <Dna p={p} />}
 
       <SeasonTable seasons={p.seasons} />
 
@@ -263,5 +281,64 @@ function MatchupList({ title, rows, pointsLabel }: { title: string; rows: Matchu
         </table>
       )}
     </div>
+  );
+}
+
+type Gap = { feature?: unknown; gap?: unknown };
+
+function gapText(g: Gap): string {
+  const f = String(g.feature ?? "");
+  const v = Number(g.gap ?? 0);
+  return `${FEATURE_LABEL[f] ?? f} ${v > 0 ? "+" : ""}${v.toFixed(1)}`;
+}
+
+function Dna({ p }: { p: Player }) {
+  return (
+    <section id="dna" className="grid gap-8 lg:grid-cols-[1fr_1.4fr]">
+      <div className="box box-shadow p-5">
+        <h2 className="font-display text-2xl tracking-tight">Archetype mix</h2>
+        <p className="mt-1 text-xs text-ink-soft">
+          {p.archetype_season != null && seasonLabelOf(p.archetype_season)} · soft membership from the archetype
+          model; players are blends
+        </p>
+        <ul className="mt-5 space-y-3">
+          {p.archetypes.map((a) => (
+            <li key={a.archetype_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm">
+              <span className="font-medium">{a.label ?? `Archetype ${a.archetype_id}`}</span>
+              <span className="num font-mono text-xs text-ink-soft">{Math.round(a.membership * 100)}%</span>
+              <span className="col-span-2 h-4 border-2 border-line bg-surface-2" aria-hidden>
+                <span className="block h-full bg-volt" style={{ width: `${a.membership * 100}%` }} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="box box-shadow p-5">
+        <h2 className="font-display text-2xl tracking-tight">Comparables</h2>
+        <p className="mt-1 text-xs text-ink-soft">
+          Most similar player-seasons to {p.similar_season != null && seasonLabelOf(p.similar_season)} · style, not
+          level · gaps in standard deviations vs their season
+        </p>
+        <ol className="mt-4">
+          {p.similar.map((c) => (
+            <li key={`${c.player_id}-${c.season_id}`} className="border-b border-hairline py-2.5 last:border-0">
+              <div className="flex items-baseline justify-between gap-3">
+                <Link href={`/players/${c.player_id}`} className="font-medium decoration-2 underline-offset-4 hover:underline">
+                  <span className="num mr-2 font-mono text-xs text-ink-soft">{c.rank}</span>
+                  {c.name}
+                </Link>
+                <span className="num font-mono text-xs text-ink-soft">
+                  {c.season_label} · dist {c.distance.toFixed(2)}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-ink-soft">
+                Alike: {c.most_alike.map((g) => FEATURE_LABEL[String((g as Gap).feature)] ?? String((g as Gap).feature)).join(", ")}
+                {" · "}Differs: {c.most_different.map((g) => gapText(g as Gap)).join(", ")}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
   );
 }

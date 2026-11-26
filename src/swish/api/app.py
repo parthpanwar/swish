@@ -309,8 +309,14 @@ def player(player_id: int, session: SessionDep) -> schemas.Player:
         ).mappings()
         return [schemas.Matchup(**r) for r in rows]
 
+    arche_season, archetypes = _archetypes(session, player_id)
+    sim_season, similar = _similar(session, player_id)
     return schemas.Player(
         **bio,
+        archetype_season=arche_season,
+        archetypes=archetypes,
+        similar_season=sim_season,
+        similar=similar,
         team=roster["team"],
         roster_status=roster["roster_status"],
         seasons=seasons,
@@ -320,3 +326,70 @@ def player(player_id: int, session: SessionDep) -> schemas.Player:
         guarded_by=matchups("off_player_id", "def_player_id"),
         guarding=matchups("def_player_id", "off_player_id"),
     )
+
+
+def _archetypes(
+    session: Session, player_id: int
+) -> tuple[int | None, list[schemas.ArchetypeShare]]:
+    """Memberships in the latest qualified season, from the production archetype model."""
+    rows = session.execute(
+        text(
+            """
+            WITH m AS (SELECT model_id FROM ml.models
+                       WHERE name = 'archetypes' AND status = 'production'
+                       ORDER BY model_id DESC LIMIT 1),
+                 s AS (SELECT max(season_id) AS season_id FROM ml.player_archetypes
+                       WHERE player_id = :p AND model_id = (SELECT model_id FROM m))
+            SELECT a.season_id, a.archetype_id, d.label, d.label_status,
+                   a.membership_prob::float AS membership
+            FROM ml.player_archetypes a
+            JOIN ml.archetype_definitions d USING (model_id, archetype_id)
+            WHERE a.model_id = (SELECT model_id FROM m) AND a.player_id = :p
+              AND a.season_id = (SELECT season_id FROM s)
+            ORDER BY a.membership_prob DESC
+            """
+        ),
+        {"p": player_id},
+    ).mappings()
+    out = [dict(r) for r in rows]
+    if not out:
+        return None, []
+    season = int(out[0]["season_id"])
+    return season, [
+        schemas.ArchetypeShare(**{k: v for k, v in r.items() if k != "season_id"}) for r in out
+    ]
+
+
+def _similar(session: Session, player_id: int) -> tuple[int | None, list[schemas.Comparable]]:
+    """Five nearest player-seasons for the latest qualified season (latest similarity model)."""
+    rows = session.execute(
+        text(
+            """
+            WITH m AS (SELECT model_id FROM ml.models WHERE name = 'similarity'
+                       ORDER BY model_id DESC LIMIT 1),
+                 s AS (SELECT max(season_id) AS season_id FROM ml.player_similarity
+                       WHERE player_id = :p AND model_id = (SELECT model_id FROM m))
+            SELECT x.season_id AS query_season, x.neighbor_player_id AS player_id,
+                   n.full_name AS name, x.neighbor_season_id AS season_id, x.rank,
+                   x.distance::float AS distance, x.explanation
+            FROM ml.player_similarity x JOIN ref.players n ON n.player_id = x.neighbor_player_id
+            WHERE x.model_id = (SELECT model_id FROM m) AND x.player_id = :p
+              AND x.season_id = (SELECT season_id FROM s) AND x.rank <= 5
+            ORDER BY x.rank
+            """
+        ),
+        {"p": player_id},
+    ).mappings()
+    out = [dict(r) for r in rows]
+    if not out:
+        return None, []
+    season = int(out[0]["query_season"])
+    return season, [
+        schemas.Comparable(
+            player_id=r["player_id"], name=r["name"], season_id=r["season_id"],
+            season_label=season_label(r["season_id"]), rank=r["rank"], distance=r["distance"],
+            most_alike=r["explanation"]["most_alike"],
+            most_different=r["explanation"]["most_different"],
+        )
+        for r in out
+    ]  # fmt: skip

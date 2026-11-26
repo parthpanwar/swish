@@ -93,6 +93,40 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ArchetypeShare */
+        ArchetypeShare: {
+            /** Archetype Id */
+            archetype_id: number;
+            /** Label */
+            label: string | null;
+            /** Label Status */
+            label_status: string;
+            /** Membership */
+            membership: number;
+        };
+        /** Comparable */
+        Comparable: {
+            /** Player Id */
+            player_id: number;
+            /** Name */
+            name: string;
+            /** Season Id */
+            season_id: number;
+            /** Season Label */
+            season_label: string;
+            /** Rank */
+            rank: number;
+            /** Distance */
+            distance: number;
+            /** Most Alike */
+            most_alike: {
+                [key: string]: unknown;
+            }[];
+            /** Most Different */
+            most_different: {
+                [key: string]: unknown;
+            }[];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -235,6 +269,20 @@ export interface components {
             guarded_by: components["schemas"]["Matchup"][];
             /** Guarding */
             guarding: components["schemas"]["Matchup"][];
+            /** Archetype Season */
+            archetype_season?: number | null;
+            /**
+             * Archetypes
+             * @default []
+             */
+            archetypes: components["schemas"]["ArchetypeShare"][];
+            /** Similar Season */
+            similar_season?: number | null;
+            /**
+             * Similar
+             * @default []
+             */
+            similar: components["schemas"]["Comparable"][];
         };
         /** PlayerHit */
         PlayerHit: {

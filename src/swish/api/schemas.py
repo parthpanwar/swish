@@ -115,6 +115,24 @@ class Matchup(BaseModel):
     quality_flag: str
 
 
+class ArchetypeShare(BaseModel):
+    archetype_id: int
+    label: str | None
+    label_status: str
+    membership: float
+
+
+class Comparable(BaseModel):
+    player_id: int
+    name: str
+    season_id: int
+    season_label: str
+    rank: int
+    distance: float
+    most_alike: list[dict[str, object]]
+    most_different: list[dict[str, object]]
+
+
 class Player(BaseModel):
     player_id: int
     name: str
@@ -134,3 +152,7 @@ class Player(BaseModel):
     matchups_season: int | None
     guarded_by: list[Matchup]  # defenders who guarded this player most
     guarding: list[Matchup]  # players this player guarded most
+    archetype_season: int | None = None
+    archetypes: list[ArchetypeShare] = []  # soft memberships, highest first
+    similar_season: int | None = None
+    similar: list[Comparable] = []  # nearest player-seasons of other players

@@ -49,3 +49,35 @@ export const SEASON_TYPE_LABEL: Record<string, string> = {
   playoffs: "Playoffs",
   playin: "Play-in",
 };
+
+export const FEATURE_LABEL: Record<string, string> = {
+  pts_100: "points/100",
+  ts_pct: "TS%",
+  fta_rate: "FT rate",
+  fg3a_rate: "3PA rate",
+  usg_pct: "usage",
+  rim_share: "rim shots",
+  paint_share: "paint shots",
+  mid_share: "mid-range shots",
+  corner3_share: "corner 3s",
+  ab3_share: "above-break 3s",
+  ast_pct: "assist %",
+  potential_ast_100: "potential assists",
+  drives_100: "drives",
+  ball_share: "time on ball",
+  pullup_share: "pull-ups",
+  catch_shoot_share: "catch-and-shoot",
+  tov_pct: "turnover %",
+  ast_tov: "AST/TOV",
+  oreb_pct: "off. rebounding",
+  dreb_pct: "def. rebounding",
+  stl_100: "steals",
+  blk_100: "blocks",
+  pf_100: "fouls",
+  rim_dfga_100: "rim shots defended",
+  rim_dfg_pct: "rim FG% allowed",
+};
+
+export function seasonLabelOf(id: number): string {
+  return `${id}-${String((id + 1) % 100).padStart(2, "0")}`;
+}
