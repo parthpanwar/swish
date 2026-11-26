@@ -124,3 +124,49 @@ class PlayerArchetype(Base):
     )
     archetype_id: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
     membership_prob: Mapped[float] = mapped_column(Numeric(5, 4))
+
+
+class PlayerRating(Base):
+    """Impact ratings (SWISH-RAPM and its baselines) for the window ending in ``season_id``.
+    ``o`` = points added per 100 possessions on offence, ``d`` = points prevented per 100 on
+    defence (positive = good), ``net`` = o + d. Standard errors from the Bayesian-ridge reading.
+    Window ratings use only seasons <= ``season_id`` (point-in-time)."""
+
+    __tablename__ = "player_ratings"
+    __table_args__ = (
+        Index("ix_player_ratings_season", "model_id", "season_id"),
+        {"schema": "ml"},
+    )
+
+    model_id: Mapped[int] = mapped_column(ForeignKey("ml.models.model_id"), primary_key=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("ref.players.player_id"), primary_key=True)
+    season_id: Mapped[int] = mapped_column(
+        SmallInteger, ForeignKey("ref.seasons.season_id"), primary_key=True
+    )
+    o: Mapped[float] = mapped_column(Numeric(6, 3))
+    d: Mapped[float] = mapped_column(Numeric(6, 3))
+    net: Mapped[float] = mapped_column(Numeric(6, 3))
+    se_o: Mapped[float | None] = mapped_column(Numeric(6, 3))
+    se_d: Mapped[float | None] = mapped_column(Numeric(6, 3))
+    possessions: Mapped[float] = mapped_column(Numeric(8, 1))  # in that season's stints
+
+
+class PlayerSimilarity(Base):
+    """Nearest player-seasons in the weighted feature space (docs/05 §5.4), excluding the same
+    player. ``explanation``: squared-distance share by feature group plus the three most alike
+    and three most different features as signed z-score gaps (neighbour minus player)."""
+
+    __tablename__ = "player_similarity"
+    __table_args__ = (
+        Index("ix_player_similarity_query", "model_id", "player_id", "season_id"),
+        {"schema": "ml"},
+    )
+
+    model_id: Mapped[int] = mapped_column(ForeignKey("ml.models.model_id"), primary_key=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("ref.players.player_id"), primary_key=True)
+    season_id: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    rank: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    neighbor_player_id: Mapped[int] = mapped_column(ForeignKey("ref.players.player_id"))
+    neighbor_season_id: Mapped[int] = mapped_column(SmallInteger)
+    distance: Mapped[float] = mapped_column(Numeric(7, 4))
+    explanation: Mapped[dict[str, Any]] = mapped_column(JSONB)

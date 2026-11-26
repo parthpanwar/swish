@@ -1188,6 +1188,37 @@ def ml_archetypes(
     typer.echo("labels: " + ("applied (proposed)" if not problems else "; ".join(problems)))
 
 
+@ml_app.command("rapm")
+def ml_rapm(
+    report: Annotated[Path, typer.Option(help="Evaluation report with chosen settings")] = Path(
+        "research/reports/rapm_eval.json"
+    ),
+    last: Annotated[int | None, typer.Option(help="Last season to rate")] = None,
+) -> None:
+    """Fit SWISH-RAPM windows for every season and store ratings in ml.player_ratings."""
+    from swish.ingest.framework import code_version
+    from swish.models.rapm.run import run
+
+    with session_factory().begin() as s:
+        model_id, n = run(s, report, last or default_current_season(), code_version())
+    typer.echo(f"model_id {model_id}: {n} player-season ratings stored")
+
+
+@ml_app.command("similarity")
+def ml_similarity(
+    report: Annotated[Path, typer.Option(help="Evaluation report (chosen metric)")] = Path(
+        "research/reports/similarity_eval.json"
+    ),
+) -> None:
+    """Store the 10 nearest player-seasons (with explanations) for every qualified one."""
+    from swish.ingest.framework import code_version
+    from swish.models.similarity.run import run
+
+    with session_factory().begin() as s:
+        model_id, n = run(s, report, code_version())
+    typer.echo(f"model_id {model_id}: {n} neighbour rows stored")
+
+
 @ml_app.command("label-archetypes")
 def ml_label_archetypes(
     model_id: Annotated[int, typer.Option(help="ml.models.model_id")],
