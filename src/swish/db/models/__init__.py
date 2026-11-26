@@ -6,6 +6,7 @@ from swish.db.models import (  # noqa: F401
     pbp,
     raw_meta,
     ref,
+    sim,
     stats,
     tracking,
 )

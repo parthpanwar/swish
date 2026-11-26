@@ -1209,6 +1209,8 @@ features_app = typer.Typer(help="Versioned feature sets (docs/05 §5.1)", no_arg
 app.add_typer(features_app, name="features")
 ml_app = typer.Typer(help="Model fitting (Player DNA)", no_args_is_help=True)
 app.add_typer(ml_app, name="ml")
+sim_app = typer.Typer(help="Simulation (Front Office)", no_args_is_help=True)
+app.add_typer(sim_app, name="sim")
 
 
 @features_app.command("build")
@@ -1346,6 +1348,21 @@ def ml_surplus(
     with session_factory().begin() as s:
         model_id, n = run(s, code_version(), contract_season, from_season)
     typer.echo(f"model_id {model_id}: {n} contract-season surplus rows stored")
+
+
+@sim_app.command("season")
+def sim_season(
+    season: Annotated[int, typer.Option(help="season_id")] = 2026,
+    iters: Annotated[int, typer.Option(help="Monte Carlo iterations")] = 10000,
+    seed: Annotated[int, typer.Option()] = 0,
+) -> None:
+    """Simulate the rest of the season (playoffs, title, 2027 lottery) and store the run."""
+    from swish.ingest.framework import code_version
+    from swish.models.team_strength.run import run
+
+    with session_factory().begin() as s:
+        run_id, lg = run(s, season, iters, seed, code_version())
+    typer.echo(f"sim run {run_id}: {iters} iterations; " + "; ".join(lg.notes))
 
 
 @ml_app.command("label-archetypes")
