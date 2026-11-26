@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Hashable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -225,12 +225,36 @@ class TeamNames:
         tokens = _strip_suffix(norm_name(name).split())
         if not tokens:
             return None
+        # Box-score rules, then the same rules with umlaut spellings folded ("Pöltl" is
+        # "Poeltl" in NBA's player index).
+        for fold in (_same, _fold_umlaut):
+            found = self._match([fold(t) for t in tokens], fold)
+            if found is not None:
+                return found
+        return None
+
+    def _match(self, tokens: list[str], fold: Callable[[str], str]) -> int | None:
+        people = [(p, fold(fn), " ".join(fold(t) for t in ln.split())) for p, fn, ln in self.people]
         last = " ".join(tokens)
-        cands = {p for p, _, ln in self.people if ln == last}
+        cands = {p for p, _, ln in people if ln == last}
         if not cands and len(tokens) > 1:
             first, last = tokens[0], " ".join(tokens[1:])
-            cands = {p for p, fn, ln in self.people if ln == last and fn.startswith(first)}
+            cands = {p for p, fn, ln in people if ln == last and fn.startswith(first)}
+        if not cands and len(tokens) == 1:
+            # Multi-word surnames: the feed may use only the final word
+            # ("Niederhauser" = "Yanic Konan Niederhäuser").
+            cands = {p for p, _, ln in people if ln.split()[-1:] == tokens}
         return next(iter(cands)) if len(cands) == 1 else None
+
+
+def _same(token: str) -> str:
+    return token
+
+
+def _fold_umlaut(token: str) -> str:
+    """'poeltl' and 'poltl' (from 'Pöltl') both become 'poltl'. Used only as a last resort,
+    and a match must still leave exactly one candidate."""
+    return token.replace("ae", "a").replace("oe", "o").replace("ue", "u")
 
 
 def game_names(
@@ -302,6 +326,26 @@ def _is_player_action(a: Action, roster: dict[str, set[int]], side: str | None) 
     return side is not None and a.person_id in roster[side]
 
 
+def _carries_score(a: Action) -> bool:
+    """Whether this row's score fields are a real running score.
+
+    - Older feeds (2010-11, at least) write 0-0 on rows with no scoring instead of leaving them
+      blank; a true 0-0 only occurs before the first basket, where it changes nothing.
+    - Period start/end markers only restate the score, sometimes wrongly (a stale halftime
+      score at the end of the 3rd); the scoring plays carry it."""
+    if a.score_home is None or a.score_away is None or a.action_type == "period":
+        return False
+    return not (a.score_home == 0 and a.score_away == 0)
+
+
+def _off_floor_possible(a: Action) -> bool:
+    """Actions that can involve a player who is not on the floor."""
+    text = f"{a.sub_type} {a.description}".lower()
+    return (
+        a.action_type == "Ejection" or "technical" in text or "t.foul" in text or "ejection" in text
+    )
+
+
 def infer_starters(
     actions: Sequence[Action],
     period: int,
@@ -324,6 +368,8 @@ def infer_starters(
             if incoming is not None:
                 seen[side].add(incoming)  # first appearance is coming on: not a starter
             continue
+        if _off_floor_possible(a):
+            continue  # bench players can draw technicals and ejections
         if _is_player_action(a, roster, side) and side and a.person_id not in seen[side]:
             seen[side].add(a.person_id)
             starters[side].add(a.person_id)
@@ -368,6 +414,20 @@ def build_stints(
             if len(starters[s]) != 5:
                 raise StintError(f"period {period}: {len(starters[s])} starters for side {s}")
         on = {s: set(starters[s]) for s in ("h", "v")}
+        # Players each substitution batch names (same side, same instant). When one sub in a
+        # mass substitution can't be named, rotation timing alone sees several players
+        # checking in at once; excluding the ones the batch names leaves the unnamed one.
+        named_at: dict[tuple[str, float], set[int]] = {}
+        unnamed_at: dict[tuple[str, float], int] = {}  # unnamed subs left in each batch
+        for x in actions:
+            if x.period != period or x.action_type != "Substitution":
+                continue
+            sd, mm = _side(x, side_of), _SUB.match(x.description)
+            pid = names[sd].resolve(mm.group("incoming")) if sd and mm else None
+            if sd and pid is not None:
+                named_at.setdefault((sd, x.elapsed_sec), set()).add(pid)
+            elif sd:
+                unnamed_at[(sd, x.elapsed_sec)] = unnamed_at.get((sd, x.elapsed_sec), 0) + 1
         t0 = period_start(period)
         cur = Stint(period, t0, t0, frozenset(on["h"]), frozenset(on["v"]))
         last_miss_side = None
@@ -378,15 +438,22 @@ def build_stints(
                 if side is None:
                     raise StintError(f"action {a.action_id}: substitution without a team")
                 m = _SUB.match(a.description)
-                if not m:
-                    raise StintError(f"action {a.action_id}: unparsed {a.description!r}")
-                incoming = names[side].resolve(m.group("incoming"))
+                # Blank or unreadable text names no one; gamerotation timing may still say.
+                incoming = names[side].resolve(m.group("incoming")) if m else None
                 if incoming is None and shifts is not None:
-                    incoming = _incoming_from_rotation(shifts, side_of, side, on[side], t)
+                    batch = (side, t)
+                    taken = on[side] | named_at.get(batch, set())
+                    cands = _rotation_candidates(shifts, side_of, side, taken, t)
+                    # k unnamed subs in a batch and exactly k unclaimed players checking in:
+                    # the lineup after the batch is the same however they pair, so assign
+                    # them in a fixed order.
+                    if cands and len(cands) in (1, unnamed_at.get(batch, 0)):
+                        incoming = min(cands)
+                        named_at.setdefault(batch, set()).add(incoming)
+                        unnamed_at[batch] = unnamed_at.get(batch, 1) - 1
                 if incoming is None:
-                    raise StintError(
-                        f"action {a.action_id}: cannot resolve {m.group('incoming')!r}"
-                    )
+                    what = repr(m.group("incoming")) if m else f"unparsed {a.description!r}"
+                    raise StintError(f"action {a.action_id}: cannot resolve {what}")
                 if a.person_id not in on[side] or incoming in on[side]:
                     raise StintError(f"action {a.action_id}: substitution contradicts lineup")
                 cur.end_sec = t
@@ -397,7 +464,7 @@ def build_stints(
                 cur = Stint(period, t, t, frozenset(on["h"]), frozenset(on["v"]))
                 continue
             cur.end_sec = max(cur.end_sec, t)
-            if a.score_home is not None and a.score_away is not None:
+            if _carries_score(a) and a.score_home is not None and a.score_away is not None:
                 cur.pts["h"] += a.score_home - score["h"]
                 cur.pts["v"] += a.score_away - score["v"]
                 score = {"h": a.score_home, "v": a.score_away}
@@ -424,18 +491,25 @@ def build_stints(
     return StintResult(stints, "rotation" if shifts is not None else "pbp", score)
 
 
-def _incoming_from_rotation(
+def _rotation_candidates(
     shifts: Sequence[RotationShift],
     side_of: dict[int, str],
     side: str,
-    on: set[int],
+    taken: set[int],
     t: float,
-) -> int | None:
-    cands = {
-        sh.person_id
+) -> set[int]:
+    """Players of ``side`` whose gamerotation shift starts at ``t`` and who are not already on
+    the floor or named by another substitution at the same instant. Only the shifts nearest
+    to ``t`` count: in late-game free-throw substitutions two players can check in within a
+    second of each other."""
+    near = {
+        sh.person_id: abs(sh.in_sec - t)
         for sh in shifts
         if side_of.get(sh.team_id) == side
         and abs(sh.in_sec - t) <= ROTATION_TOLERANCE_SEC
-        and sh.person_id not in on
+        and sh.person_id not in taken
     }
-    return next(iter(cands)) if len(cands) == 1 else None
+    if not near:
+        return set()
+    best = min(near.values())
+    return {p for p, d in near.items() if d - best < 0.05}

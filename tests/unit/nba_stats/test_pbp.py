@@ -194,3 +194,110 @@ def test_rotation_parse_converts_tenths() -> None:
         ]
     }
     assert pbp.parse_rotation(doc) == [pbp.RotationShift(HOME, 11, 0.0, 720.0)]
+
+
+def test_feed_surname_matches_last_word_of_multiword_last_name() -> None:
+    tn = pbp.TeamNames()
+    tn.add_person(1, "Yanic", "Konan Niederhäuser")
+    tn.add_person(2, "Jalen", "Johnson")
+    assert tn.resolve("Niederhauser") == 1
+    tn.add_person(3, "Somebody", "Van Niederhauser")
+    assert tn.resolve("Niederhauser") is None  # two candidates: stays unresolved
+
+
+def test_bench_technical_is_not_evidence_of_starting() -> None:
+    f = Feed()
+    # A bench player draws a technical before the period starts...
+    f.add(1, "PT12M00.00S", "h", BENCH_H, "Foul", description=f"{NAMES[BENCH_H]} T.FOUL (P1.T1)")
+    rest = one_period_game().actions
+    f.actions += [{**a, "actionId": len(f.actions) + i + 1} for i, a in enumerate(rest)]
+    acts = f.parsed()
+    # ...and still enters later by substitution, so he was not a starter.
+    starters = pbp.infer_starters(acts, 1, SIDE_OF, ROSTER, names(acts))
+    assert starters["h"] == set(H)
+
+
+def test_period_marker_scores_are_ignored() -> None:
+    f = one_period_game()
+    end = f.actions[-1]
+    assert end["actionType"] == "period"
+    end["scoreHome"], end["scoreAway"] = "0", "0"  # the feed restating a stale score
+    res = pbp.build_stints(f.parsed(), SIDE_OF, ROSTER, names(f.parsed()))
+    assert res.final_score == {"h": 2, "v": 4}
+
+
+def test_blank_substitution_text_resolves_from_rotation() -> None:
+    f = one_period_game()
+    sub = next(a for a in f.actions if a["actionType"] == "Substitution")
+    sub["description"] = " "
+    acts = f.parsed()
+    # Feed alone can't say who came on (starter inference also breaks), so rotation is needed.
+    with pytest.raises(pbp.StintError):
+        pbp.build_stints(acts, SIDE_OF, ROSTER, names(acts))
+    shifts = [pbp.RotationShift(HOME, p, 0, 720) for p in (11, 13, 14, 15)]
+    shifts += [pbp.RotationShift(HOME, 12, 0, 360), pbp.RotationShift(HOME, BENCH_H, 360, 720)]
+    shifts += [pbp.RotationShift(AWAY, p, 0, 720) for p in V]
+    res = pbp.build_stints(acts, SIDE_OF, ROSTER, names(acts), shifts=shifts)
+    assert res.stints[1].home == frozenset({11, 13, 14, 15, BENCH_H})
+
+
+def test_umlaut_spelling_folds_as_last_resort() -> None:
+    tn = pbp.TeamNames()
+    tn.add_person(1, "Jakob", "Poeltl")
+    tn.add_person(2, "Joel", "Embiid")
+    assert tn.resolve("Pöltl") == 1
+    assert tn.resolve("Embiid") == 2
+
+
+def test_mass_substitution_rotation_excludes_players_the_batch_names() -> None:
+    f = one_period_game()
+    # At 6:00 two home subs happen together: one named, one unreadable.
+    sub = next(a for a in f.actions if a["actionType"] == "Substitution")
+    blank = {**sub, "personId": 13, "description": "SUB: Unknown Person FOR Player13"}
+    f.actions.insert(f.actions.index(sub) + 1, blank)
+    for i, a in enumerate(f.actions, start=1):
+        a["actionId"] = i
+    extra = 17
+    roster = {"h": {*ROSTER["h"], extra}, "v": ROSTER["v"]}
+    box = {"h": [*BOX["h"], (extra, "First", "Player17")], "v": BOX["v"]}
+    acts = f.parsed()
+    nm = pbp.game_names(acts, SIDE_OF, box)
+    shifts = [pbp.RotationShift(HOME, p, 0, 720) for p in (11, 14, 15)]
+    shifts += [pbp.RotationShift(HOME, 12, 0, 360), pbp.RotationShift(HOME, 13, 0, 360)]
+    # Both bench players check in at 360s: timing alone is ambiguous.
+    shifts += [pbp.RotationShift(HOME, BENCH_H, 360, 720), pbp.RotationShift(HOME, extra, 360, 720)]
+    shifts += [pbp.RotationShift(AWAY, p, 0, 720) for p in V]
+    res = pbp.build_stints(acts, SIDE_OF, roster, nm, shifts=shifts)
+    assert res.stints[-1].home == frozenset({11, 14, 15, BENCH_H, extra})
+
+
+def test_all_blank_batch_assigned_when_rotation_count_matches() -> None:
+    f = one_period_game()
+    sub = next(a for a in f.actions if a["actionType"] == "Substitution")
+    sub["description"] = " "
+    second = {**sub, "personId": 13, "description": " "}  # two blank subs at one instant
+    f.actions.insert(f.actions.index(sub) + 1, second)
+    for i, a in enumerate(f.actions, start=1):
+        a["actionId"] = i
+    extra = 17
+    roster = {"h": {*ROSTER["h"], extra}, "v": ROSTER["v"]}
+    box = {"h": [*BOX["h"], (extra, "First", "Player17")], "v": BOX["v"]}
+    acts = f.parsed()
+    shifts = [pbp.RotationShift(HOME, p, 0, 720) for p in (11, 14, 15)]
+    shifts += [pbp.RotationShift(HOME, p, 0, 360) for p in (12, 13)]
+    shifts += [pbp.RotationShift(HOME, p, 360, 720) for p in (BENCH_H, extra)]
+    shifts += [pbp.RotationShift(AWAY, p, 0, 720) for p in V]
+    res = pbp.build_stints(acts, SIDE_OF, roster, pbp.game_names(acts, SIDE_OF, box), shifts=shifts)
+    assert res.stints[-1].home == frozenset({11, 14, 15, BENCH_H, extra})
+
+
+def test_zero_filled_scores_on_non_scoring_rows_are_ignored() -> None:
+    # Older feeds write 0-0 on rows with no scoring instead of leaving them blank.
+    f = one_period_game()
+    for a in f.actions:
+        if a["scoreHome"] == "" and a["actionType"] != "period":
+            a["scoreHome"], a["scoreAway"] = "0", "0"
+    res = pbp.build_stints(f.parsed(), SIDE_OF, ROSTER, names(f.parsed()))
+    first, second = res.stints
+    assert (first.pts, second.pts) == ({"h": 2, "v": 3}, {"h": 0, "v": 1})
+    assert all(v >= 0 for st in res.stints for v in st.pts.values())

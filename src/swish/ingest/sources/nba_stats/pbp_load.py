@@ -225,7 +225,10 @@ def load_game(
                     "fga": st.fga[side], "fta": st.fta[side], "oreb": st.oreb[side],
                     "tov": st.tov[side], "opp_fga": st.fga[opp], "opp_fta": st.fta[opp],
                     "opp_oreb": st.oreb[opp], "opp_tov": st.tov[opp], "possessions": poss,
-                    "lineup_source": result.lineup_source, **prov, "quality_flag": flag,
+                    "lineup_source": result.lineup_source, **prov,
+                    # A negative stint total means the feed took back points scored earlier (an
+                    # official correction); totals stay right, but the stint split is suspect.
+                    "quality_flag": "suspect" if min(st.pts.values()) < 0 else flag,
                 }
             )  # fmt: skip
     upsert(

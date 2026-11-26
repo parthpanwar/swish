@@ -624,6 +624,10 @@ def ingest_pbp(
     limit: Annotated[int | None, typer.Option(help="Stop after this many games")] = None,
     oldest_first: Annotated[bool, typer.Option(help="Oldest games first")] = False,
     game: Annotated[list[str] | None, typer.Option(help="Only these game ids")] = None,
+    rebuild: Annotated[
+        bool,
+        typer.Option(help="Re-run games already loaded (finished ones too), from cached responses"),
+    ] = False,
 ) -> None:
     """Play-by-play -> stats.pbp_events, and lineup stints -> stats.lineup_stints.
 
@@ -650,14 +654,22 @@ def ingest_pbp(
                 WHERE g.was_played AND g.season_id = ANY(:seasons)
                   AND g.season_type = ANY(:types)
                   AND (CAST(:games AS text[]) IS NULL OR g.game_id = ANY(:games))
-                  AND NOT EXISTS (
+                  AND (NOT :rebuild OR EXISTS (
+                      SELECT 1 FROM stats.pbp_events e WHERE e.game_id = g.game_id))
+                  AND (:rebuild OR NOT EXISTS (
                       SELECT 1 FROM raw_meta.watermarks w
                       WHERE w.source_id = :src AND w.endpoint = 'pbp'
-                        AND w.partition_key = g.game_id AND w.finalized)
+                        AND w.partition_key = g.game_id AND w.finalized))
                 ORDER BY g.game_date {"ASC" if oldest_first else "DESC"}, g.game_id
                 """
             ),
-            {"seasons": seasons, "types": types, "games": game, "src": source_id},
+            {
+                "seasons": seasons,
+                "types": types,
+                "games": game,
+                "src": source_id,
+                "rebuild": rebuild,
+            },
         ).all()
     if limit is not None:
         rows = rows[:limit]
