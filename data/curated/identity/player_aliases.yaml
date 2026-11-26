@@ -1,0 +1,21 @@
+# Reviewed aliases: extra provider ids that point to an existing SWISH player.
+#
+# Some NBA Stats endpoints (Synergy play types) use their own player id instead of the NBA
+# person id. An alias is added only after review, with evidence that identifies the player
+# exactly. Evidence cites stored raw responses by sha256 (raw_meta.raw_payloads), not memory.
+# Loaded by `swish curated load` into ref.player_id_map (match_method 'reviewed_alias').
+
+aliases:
+  - provider: nba_stats
+    provider_key: "267634"
+    nba_person_id: 1628462        # the anchor id of the player this alias belongs to
+    name: Milos Teodosic
+    seen_in: synergyplaytypes 2017-18 and 2018-19 (regular season), team LAC
+    evidence:
+      - sha256: 84e16755923631b02e1c0cb54d1cda2418ac3768df141c214b275bf54ddb56e4
+        what: "synergyplaytypes 2017-18 PRBallHandler offensive: PLAYER_ID 267634, PLAYER_NAME 'Milos Teodosic', TEAM_ID 1610612746 (LAC)"
+      - sha256: 1e461839843f68cb296d61b718011d93da1150e32fa6fa44d51ad76f3b133f46
+        what: "commonallplayers: PERSON_ID 1628462 'Milos Teodosic', FROM_YEAR 2017, TO_YEAR 2018 (only player with this name)"
+      - what: "stats.player_game_logs: person 1628462 played only for the LA Clippers"
+    approved_by: project owner (in chat)
+    approved_on: 2026-11-26

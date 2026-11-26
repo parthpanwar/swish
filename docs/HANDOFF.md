@@ -48,7 +48,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 
 **Rules file:** `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it).
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 152 pytest tests (unit plus DB integration) all pass. Migrations are at **0013**.
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 154 pytest tests (unit plus DB integration) all pass. Migrations are at **0013**.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
@@ -73,7 +73,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 - Player points equal team points in **41,436 of 41,436** team-games. All IDs resolve. Every blocking check passes in all 33 season partitions.
 - Known source quirks are handled and documented in `docs/04-ingestion-strategy.md` §4.8: neutral-site games (11), the cancelled BOS-IND game (2013-04-16), zero-filled pre-coverage seasons, a one-point totals-vs-logs mismatch (2022-23), a zero-minute game-log row (2021-22 playoffs), the partial 2015-16 hustle sample and the partial 2016-17 matchups.
 - **`swish health`** writes `reports/data-health.html` (gitignored) with coverage per season, failed checks (explained or not), latest runs and the Phase 2 exit criteria. On 2026-11-26: points reconcile 100%, 0 unresolved IDs, all flags explained; the play-by-play criteria wait on the backfill.
-- **Identity review queue:** 1 pending. Synergy ID `267634` = "Milos Teodosic" (LAC 2017-19), candidate ref player 4518 (NBA person 1628462). Exact name/team match but not mapped; review, then add a `ref.player_id_map` row and rerun `swish ingest playtypes --first 2017 --last 2018`.
+- **Identity review queue:** 0 pending. Reviewed aliases live in `data/curated/identity/player_aliases.yaml` (evidence cites raw payloads by sha256; loaded by `swish curated load`, `match_method = 'reviewed_alias'`). First alias: Synergy ID `267634` → Milos Teodosic (NBA person 1628462), approved by the owner in chat 2026-11-26; his 16 play-type rows (2017-18, 2018-19) are loaded.
 - Unexplained (documented, not a failed check): play-type playoff rows drop from ~2,300-2,900 to ~810-860 per postseason from 2023-24.
 
 ### Payroll across all 30 NBA teams (`swish payroll --team X`)
@@ -179,7 +179,6 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
    - Let the play-by-play backfill finish (`data/logs/pbp-backfill.log`). If it stops (block, reboot), rerun `PYTHONUNBUFFERED=1 nohup uv run swish ingest pbp --first 2010 > data/logs/pbp-backfill.log 2>&1 &`; finished games are skipped. The current run's log is buffered, so check progress with `SELECT count(DISTINCT game_id) FROM stats.pbp_events` or `swish health` (rate ≈ 24 games/min, ~14 h total). Don't run other NBA Stats ingests at the same time (it doubles the request rate).
    - Then run `swish health` and check stint coverage ≥ 99% of games; look at `pbp_stints` failures (`swish quality`) and fix the builder where the cause is ours.
    - Then the playoffs coverage probe: `swish ingest probe-coverage --first 1996 --playoffs` (~1,000 requests), after the backfill.
-   - Review the identity queue item above.
 4. Then **Phase 3: Player DNA** (`docs/05-ml-research-plan.md`): feature sets v1 → SWISH-RAPM (input: `stats.lineup_stints`) → GMM archetypes → similarity → projections, each with a model card that beats its baseline on the held-out 2024-25 and 2025-26 seasons.
 
 ## 7. Lessons learned (avoid repeating)
