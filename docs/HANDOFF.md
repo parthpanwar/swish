@@ -124,6 +124,7 @@ Ahead of the roadmap's Phase 3 order, at the owner's request: a read-only **Fast
 - Spotrac **rejected**: it's paid and a licence isn't an option. Contracts come only from the cited curated ledger.
 - Work autonomously; don't ask for approvals.
 - 2026-11-26: approved mapping Synergy ID 267634 to Milos Teodosic; asked for the first web slice before Phase 3.
+- 2026-11-26: approved SportsDataverse as a source (`docs/sources/sportsdataverse.md`). Its `nba_stats_pbp` release has bulk NBA Stats play-by-play per season.
 - 2026-11-26: approved the 7 archetype labels (Primary Creator, Pass-First Guard, Off-Ball Scoring Wing, Spot-Up Corner Shooter, Low-Usage Defensive Forward, Two-Way Scoring Big, Rim-Running Center).
 - 2026-11-26: rejected the scrapbook UI; new direction "Volt Grid" (neo-brutalist, volt accent) from a supplied reference image, colours not copied.
 
