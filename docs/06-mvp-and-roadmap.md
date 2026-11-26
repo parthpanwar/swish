@@ -33,7 +33,7 @@ The MVP proves the hardest claims (reliable data, a validated model, a legal tra
 | **4. Trade Lab** | Valuation (§5.6). CBA engine (§5.10). Evaluator. Discovery. CP-SAT optimiser. Backtesting (§5.11). | Rules regression suite passes. Every optimiser output passes the full rules engine. Backtest report published, including where the model loses to its baselines. |
 | **5. Front Office** | Payroll and exceptions engine. Rotation manager. Draft and lottery sim. Free-agent market model. Multi-season Monte Carlo. Scenario comparison. | Simulation coverage tests pass on historical starting points. A 10-season, 10k-iteration run finishes in under 60 s. |
 | **6. AI General Manager** | Tool schemas. Agent loop. Grounding validator. Notebook-style UI. Evaluation set. | Grounding failure rate < 1% on the evaluation set. Each answer cites tool outputs. |
-| **7. Product polish** | Full scrapbook UI. Performance. Accessibility. Deployment. Docs. | Lighthouse ≥ 90 on performance and accessibility. Deployed. Public methodology pages. |
+| **7. Product polish** | Full "Volt Grid" UI. Performance. Accessibility. Deployment. Docs. | Lighthouse ≥ 90 on performance and accessibility. Deployed. Public methodology pages. |
 
 ## 6.3 Phase 1 and 2 task breakdown (to start after approval)
 

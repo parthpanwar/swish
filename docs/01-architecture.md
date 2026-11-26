@@ -63,7 +63,7 @@
 | **Simulation** (`sim`) | Scenario definitions, run parameters, aggregated outcome distributions. | We store scenario inputs and seeds, so any run can be reproduced. |
 | **Services** | Inference, trade evaluation, optimisation, simulation, CBA checks. | Stateless. They read from Postgres and cache in Redis. |
 | **Agent** | An LLM that plans and calls service tools, then writes the answer. | Any number in the answer must appear in a tool result. A validator enforces this. |
-| **Web** | The scrapbook UI. | It shows each number's type: observed, predicted, simulated or assumed. |
+| **Web** | The "Volt Grid" UI (docs/08). | It shows each number's type: observed, predicted, simulated or assumed. |
 
 ## 1.3 Technology decisions
 
