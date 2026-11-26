@@ -25,6 +25,7 @@ def alembic_config(url: str) -> Config:
 
 def reset(engine: Engine) -> None:
     with engine.begin() as c:
+        c.execute(text("DROP SCHEMA IF EXISTS sim CASCADE"))
         c.execute(text("DROP SCHEMA IF EXISTS ml CASCADE"))
         c.execute(text("DROP SCHEMA IF EXISTS features CASCADE"))
         c.execute(text("DROP SCHEMA IF EXISTS raw_meta CASCADE"))

@@ -42,7 +42,7 @@ def test_models_match_migrations(engine: Engine) -> None:
 
 
 def _only_ours(name: str | None, type_: str, parent: object) -> bool:
-    schemas = ("ref", "raw_meta", "stats", "finance", "assets", "features", "ml")
+    schemas = ("ref", "raw_meta", "stats", "finance", "assets", "features", "ml", "sim")
     return name in schemas if type_ == "schema" else True
 
 
