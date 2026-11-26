@@ -644,7 +644,7 @@ def ingest_pbp(
 
     from swish.db.models.raw_meta import DataQualityResult
     from swish.ingest.sources.nba_stats import pbp
-    from swish.ingest.sources.nba_stats.pbp_load import game_context, load_game
+    from swish.ingest.sources.nba_stats.pbp_load import load_and_record
 
     current = default_current_season()
     seasons = season_range(first, last if last is not None else current)
@@ -662,11 +662,12 @@ def ingest_pbp(
                   AND g.season_type = ANY(:types)
                   AND (CAST(:games AS text[]) IS NULL OR g.game_id = ANY(:games))
                   AND (NOT :rebuild OR EXISTS (
-                      SELECT 1 FROM stats.pbp_events e WHERE e.game_id = g.game_id))
+                      SELECT 1 FROM stats.pbp_events e
+                      WHERE e.game_id = g.game_id AND e.source_id = :src))
                   AND (:rebuild OR NOT EXISTS (
                       SELECT 1 FROM raw_meta.watermarks w
-                      WHERE w.source_id = :src AND w.endpoint = 'pbp'
-                        AND w.partition_key = g.game_id AND w.finalized))
+                      WHERE w.endpoint = 'pbp' AND w.partition_key = g.game_id
+                        AND w.finalized))
                 ORDER BY g.game_date {"ASC" if oldest_first else "DESC"}, g.game_id
                 """
             ),
@@ -674,8 +675,8 @@ def ingest_pbp(
                 "seasons": seasons,
                 "types": types,
                 "games": game,
-                "src": source_id,
                 "rebuild": rebuild,
+                "src": source_id,
             },
         ).all()
     if limit is not None:
@@ -701,45 +702,14 @@ def ingest_pbp(
                             h.fetch(pbp.rotation_request(gid, finalized=fin)).json()
                         )
 
-                    prov = {
-                        "source_id": source_id,
-                        "ingestion_run_id": h.run_id,
-                        "quality_flag": "ok",
-                    }
                     with sessions.begin() as s:
-                        gctx = game_context(s, game_id, actions)
-                        if gctx is None:
-                            rep = None
-                        else:
-                            rep = load_game(s, gctx, actions, rotation, players, franchises, prov)
-                        ok = rep is not None and rep.ok
-                        if not ok:
-                            s.add(
-                                DataQualityResult(
-                                    run_id=h.run_id,
-                                    check_name="pbp_stints",
-                                    table_name="stats.lineup_stints",
-                                    severity="flag",
-                                    passed=False,
-                                    details={
-                                        "season_id": season_id,
-                                        "season_type": stype,
-                                        "game_id": game_id,
-                                        "error": (
-                                            "no game context (team logs)"
-                                            if rep is None
-                                            else rep.stint_error
-                                            or (
-                                                "final score differs from box"
-                                                if rep.score_matches_box is False
-                                                else None
-                                            )
-                                        ),
-                                        "pbp_error": rep.pbp_error if rep else None,
-                                    },
-                                )
-                            )
-                        _watermark(s, source_id, "pbp", game_id, final and ok)
+                        rep = load_and_record(
+                            s, game_id=game_id, season_id=season_id, season_type=stype,
+                            actions=actions, rotation=rotation, players=players,
+                            franchises=franchises, source_id=source_id, run_id=h.run_id,
+                            finalize=final,
+                        )  # fmt: skip
+                    ok = rep is not None and rep.ok
                 except (RetryableError, FetchError, SchemaDriftError) as exc:
                     skipped += 1
                     why = f"{type(exc).__name__}: {exc}"
@@ -771,6 +741,117 @@ def ingest_pbp(
         f"done: {done} games, {failed} with stint problems, {fallback} via gamerotation, "
         f"{skipped} skipped after server errors (retried next run)"
     )
+
+
+@ingest_app.command("pbp-bulk")
+def ingest_pbp_bulk(
+    first: Annotated[int, typer.Option(help="First season start year")] = 2010,
+    last: Annotated[int, typer.Option(help="Last season start year")] = 2022,
+    playoffs: Annotated[bool, typer.Option(help="Also load playoffs")] = True,
+    playin: Annotated[bool, typer.Option(help="Also load play-in games")] = True,
+    rebuild: Annotated[
+        bool, typer.Option(help="Re-run every game in the files, finished ones too")
+    ] = False,
+) -> None:
+    """Play-by-play from downloaded SportsDataverse ``nba_stats_pbp`` files (one per season,
+    in data/raw/sportsdataverse/nba_stats_pbp/), through the same stint builder and checks as
+    ``ingest pbp``. Games already finished are skipped; gamerotation fallbacks still come from
+    NBA Stats (rate-limited)."""
+    import pandas as pd
+
+    from swish.ingest.sources.nba_stats import pbp
+    from swish.ingest.sources.nba_stats.pbp_load import load_and_record
+    from swish.ingest.sources.sportsdataverse import pbp as sdv
+
+    settings = get_settings()
+    load_policy(sdv.SOURCE, settings.sources_dir).require_approved()
+    sdv_source = _source_id(sdv.SOURCE)
+    players, franchises = _id_maps()
+    types = list(season_types(playoffs=playoffs, playin=playin))
+    sessions = session_factory()
+    recorder = SqlRunRecorder(sessions)
+    totals = {"games": 0, "problems": 0, "rotation": 0, "skipped": 0, "not_in_file": 0}
+    try:
+        nba, _ = _context("nba_stats", dry_run=False)
+        with nba.run("pbp_rotation", f"bulk {first}-{last}") as hr:
+            for season_id in season_range(first, last):
+                path = sdv.LOCAL_DIR / sdv.file_name(season_id)
+                if not path.exists():
+                    typer.echo(f"{season_id}: {path} not downloaded, skipped")
+                    continue
+                with sessions.begin() as s:
+                    wanted = {
+                        g
+                        for (g,) in s.execute(
+                            text(
+                                """
+                                SELECT g.game_id FROM stats.games g
+                                WHERE g.was_played AND g.season_id = :s
+                                  AND g.season_type = ANY(:t)
+                                  AND (:rebuild OR NOT EXISTS (
+                                      SELECT 1 FROM raw_meta.watermarks w
+                                      WHERE w.endpoint = 'pbp'
+                                        AND w.partition_key = g.game_id AND w.finalized))
+                                  -- a rebuild leaves games fetched from NBA Stats to `ingest pbp`
+                                  AND NOT (:rebuild AND EXISTS (
+                                      SELECT 1 FROM stats.pbp_events e
+                                      WHERE e.game_id = g.game_id AND e.source_id <> :sdv))
+                                """
+                            ),
+                            {"s": season_id, "t": types, "rebuild": rebuild, "sdv": sdv_source},
+                        )
+                    }
+                run_id = recorder.start_run(
+                    sdv.SOURCE, "pbp_bulk", str(season_id), {"file": path.name}
+                )
+                recorder.record_payload(run_id, sdv.SOURCE, sdv.payload(path, season_id))
+                cols = [*sdv.COLUMNS, "game_id", "order_index"]
+                df = pd.read_parquet(path, columns=cols)
+                seen = set()
+                done = problems = rotation_used = skipped = 0
+                status, error = "success", None
+                try:
+                    for game_id, actions in sdv.games(df, wanted):
+                        seen.add(game_id)
+                        stype = sdv.SEASON_TYPE_PREFIX.get(game_id[:3], "regular")
+
+                        def rotation(gid: str = game_id) -> list[pbp.RotationShift]:
+                            req = pbp.rotation_request(gid, finalized=True)
+                            return pbp.parse_rotation(hr.fetch(req).json())
+
+                        try:
+                            with sessions.begin() as s:
+                                rep = load_and_record(
+                                    s, game_id=game_id, season_id=season_id, season_type=stype,
+                                    actions=actions, rotation=rotation, players=players,
+                                    franchises=franchises, source_id=sdv_source, run_id=run_id,
+                                    finalize=True,
+                                )  # fmt: skip
+                        except (RetryableError, FetchError, SchemaDriftError) as exc:
+                            skipped += 1
+                            typer.echo(f"skipped {game_id}: {type(exc).__name__}: {exc}", err=True)
+                            continue
+                        done += 1
+                        problems += not (rep is not None and rep.ok)
+                        rotation_used += bool(rep and rep.lineup_source == "rotation")
+                except BaseException as exc:
+                    status, error = "failed", f"{type(exc).__name__}: {exc}"
+                    raise
+                finally:
+                    recorder.finish_run(run_id, status, 0, done, error)
+                missing = len(wanted - seen)
+                for k, v in (("games", done), ("problems", problems), ("rotation", rotation_used),
+                             ("skipped", skipped), ("not_in_file", missing)):  # fmt: skip
+                    totals[k] += v
+                typer.echo(
+                    f"{season_id}: {done} games loaded, {problems} with stint problems, "
+                    f"{rotation_used} via gamerotation, {skipped} skipped, "
+                    f"{missing} not in the file (left for `ingest pbp`)"
+                )
+    except Exception as exc:
+        _guard(exc)
+        return
+    typer.echo(f"done: {totals}")
 
 
 def _curated_check(load: bool) -> None:

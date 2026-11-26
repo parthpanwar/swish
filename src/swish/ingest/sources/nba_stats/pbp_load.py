@@ -239,3 +239,53 @@ def load_game(
     if rep.unresolved_players:
         rep.stint_error = f"unresolved players {sorted(rep.unresolved_players)}"
     return rep
+
+
+def load_and_record(
+    session: Session,
+    *,
+    game_id: str,
+    season_id: int,
+    season_type: str,
+    actions: list[Action],
+    rotation: Callable[[], list[RotationShift]],
+    players: dict[str, int],
+    franchises: dict[int, int],
+    source_id: int,
+    run_id: int,
+    finalize: bool,
+) -> GameLoadReport | None:
+    """Load one game's feed (whatever source it came from), record a quality result when its
+    stints fail, and set the ``pbp`` watermark (final only if the game is old and passed)."""
+    from datetime import UTC, datetime
+
+    from swish.db.models.raw_meta import DataQualityResult, Watermark
+
+    prov = {"source_id": source_id, "ingestion_run_id": run_id, "quality_flag": "ok"}
+    gctx = game_context(session, game_id, actions)
+    rep = None if gctx is None else load_game(
+        session, gctx, actions, rotation, players, franchises, prov
+    )  # fmt: skip
+    ok = rep is not None and rep.ok
+    if not ok:
+        error = (
+            "no game context (team logs)"
+            if rep is None
+            else rep.stint_error
+            or ("final score differs from box" if rep.score_matches_box is False else None)
+        )
+        session.add(
+            DataQualityResult(
+                run_id=run_id, check_name="pbp_stints", table_name="stats.lineup_stints",
+                severity="flag", passed=False,
+                details={"season_id": season_id, "season_type": season_type, "game_id": game_id,
+                         "error": error, "pbp_error": rep.pbp_error if rep else None},
+            )
+        )  # fmt: skip
+    session.merge(
+        Watermark(
+            source_id=source_id, endpoint="pbp", partition_key=game_id,
+            last_success_at=datetime.now(UTC), finalized=finalize and ok,
+        )
+    )  # fmt: skip
+    return rep

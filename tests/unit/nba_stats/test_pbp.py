@@ -301,3 +301,16 @@ def test_zero_filled_scores_on_non_scoring_rows_are_ignored() -> None:
     first, second = res.stints
     assert (first.pts, second.pts) == ({"h": 2, "v": 3}, {"h": 0, "v": 1})
     assert all(v >= 0 for st in res.stints for v in st.pts.values())
+
+
+def test_suffix_variant_makes_shared_base_name_ambiguous() -> None:
+    # Twins on one team: the feed calls one "Morris" and the other "Morris Sr.", but its
+    # substitution text says "Morris" for both. That must not resolve to either twin.
+    tn = pbp.TeamNames()
+    tn.add("Morris", 1)
+    tn.add("Morris Sr.", 2)
+    assert tn.resolve("Morris") is None
+    assert tn.resolve("Morris Sr.") == 2
+    solo = pbp.TeamNames()
+    solo.add("Jackson Jr.", 3)
+    assert solo.resolve("Jackson") == 3  # no clash: the base name still resolves

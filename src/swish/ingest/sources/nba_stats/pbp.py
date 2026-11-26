@@ -209,8 +209,15 @@ class TeamNames:
 
     def add(self, name: str, person_id: int) -> None:
         key = norm_name(name)
-        if key:
-            self.names.setdefault(key, set()).add(person_id)
+        if not key:
+            return
+        self.names.setdefault(key, set()).add(person_id)
+        # Also register the name without a suffix: feeds sometimes drop it ("SUB: Morris FOR
+        # Scola" for Marcus Morris Sr.), and if a teammate shares the base name ("Morris" =
+        # Markieff) the name must count as ambiguous rather than resolve to the wrong twin.
+        base = " ".join(_strip_suffix(key.split()))
+        if base != key:
+            self.names.setdefault(base, set()).add(person_id)
 
     def add_person(self, person_id: int, first: str, last: str) -> None:
         last_tokens = _strip_suffix(norm_name(last).split())
