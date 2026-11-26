@@ -38,6 +38,12 @@ EXPLAINED: dict[tuple[str, int, str], str] = {
     ),
 }
 RECONCILE_TARGET = 0.999
+PBP_GAME_EXPLANATION = (
+    "This game's feed can't be rebuilt into consistent lineups (substitutions contradict the "
+    "lineup and gamerotation disagrees), or its stint points differ from the box score; its "
+    "events are kept, its stints are absent or flagged suspect. Counted in the stint-coverage "
+    "criterion (target >= 99% of games)."
+)
 STINT_TARGET = 0.99  # SWISH target, not a blueprint criterion: some feeds cannot be rebuilt
 
 
@@ -109,7 +115,12 @@ LATEST_FAILURES_SQL = """
 SELECT DISTINCT ON (check_name, details->>'season_id', details->>'season_type',
                     details->>'game_id', details->>'family')
        check_name, severity, passed, table_name, details, created_at
-FROM raw_meta.data_quality_results
+FROM raw_meta.data_quality_results q
+-- Game-level play-by-play results are only written on failure; a game that later loaded
+-- cleanly (finished watermark) no longer has an open failure.
+WHERE NOT (q.check_name IN ('pbp_stints', 'pbp_fetch') AND EXISTS (
+    SELECT 1 FROM raw_meta.watermarks w
+    WHERE w.endpoint = 'pbp' AND w.partition_key = q.details->>'game_id' AND w.finalized))
 ORDER BY check_name, details->>'season_id', details->>'season_type', details->>'game_id',
          details->>'family', created_at DESC
 """
@@ -132,7 +143,9 @@ def collect(session: Session, now: datetime | None = None) -> HealthReport:
             continue
         d = r["details"] or {}
         key = (r["check_name"], int(d.get("season_id", -1)), str(d.get("season_type", "")))
-        r["explained"] = EXPLAINED.get(key)
+        r["explained"] = EXPLAINED.get(key) or (
+            PBP_GAME_EXPLANATION if r["check_name"] == "pbp_stints" else None
+        )
         rep.failures.append(r)
     rep.runs = _rows(
         session,
