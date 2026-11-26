@@ -870,6 +870,8 @@ export interface components {
             receive: components["schemas"]["SearchAsset"][];
             /** Value Change */
             value_change: number;
+            /** Partner Value Change */
+            partner_value_change: number;
             /** Legal Us */
             legal_us: boolean;
             /** Legal Them */
@@ -915,6 +917,10 @@ export interface components {
             packages: components["schemas"]["TradePackage"][];
             /** Skipped Unpriced */
             skipped_unpriced: string[];
+            /** Alphas */
+            alphas: {
+                [key: string]: number;
+            };
             /** Objective */
             objective: string;
         };
