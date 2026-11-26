@@ -7,6 +7,7 @@ from typing import Any
 
 from sqlalchemy import (
     BigInteger,
+    CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
@@ -182,3 +183,23 @@ class MetricCoverage(Base):
     ingestion_run_id: Mapped[int | None] = mapped_column(
         ForeignKey("raw_meta.ingestion_runs.run_id")
     )
+
+
+class TeamSeason(ProvenanceMixin, Base):
+    """A franchise's conference and division in a season (NBA ``leaguestandingsv3``)."""
+
+    __tablename__ = "team_seasons"
+    __table_args__ = (
+        CheckConstraint("conference IN ('East', 'West')", name="conference"),
+        quality_check(),
+        {"schema": "ref"},
+    )
+
+    season_id: Mapped[int] = mapped_column(
+        SmallInteger, ForeignKey("ref.seasons.season_id"), primary_key=True
+    )
+    franchise_id: Mapped[int] = mapped_column(
+        ForeignKey("ref.franchises.franchise_id"), primary_key=True
+    )
+    conference: Mapped[str] = mapped_column(Text)
+    division: Mapped[str | None] = mapped_column(Text)

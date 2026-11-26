@@ -887,6 +887,68 @@ def ingest_transactions() -> None:
     )
 
 
+@ingest_app.command("standings")
+def ingest_standings(
+    first: Annotated[int, typer.Option(help="first season_id")] = 2012,
+    last: Annotated[int, typer.Option(help="last season_id")] = 2026,
+) -> None:
+    """NBA standings -> ref.team_seasons (conference and division per season)."""
+    from swish.ingest.sources.nba_stats import standings as st
+    from swish.ingest.sources.nba_stats.transport import NbaApiTransport
+
+    settings = get_settings()
+    policy = load_policy("nba_stats", settings.sources_dir)
+    sessions = session_factory()
+    ctx = IngestionContext.build(
+        policy, NbaApiTransport(), RawStore(settings.raw_store), SqlRunRecorder(sessions),
+        cache=SqlPayloadCache(sessions),
+    )  # fmt: skip
+    _, franchises = _id_maps()
+    source_id = _source_id("nba_stats")
+    total = 0
+    for season in range(first, last + 1):
+        try:
+            with ctx.run("standings", str(season)) as h:
+                rows = st.parse(h.fetch(st.request(season)).json())
+                with sessions.begin() as s:
+                    n = st.load(s, rows, season, franchises, source_id, h.run_id)
+                h.add_rows(n)
+                total += n
+        except Exception as exc:
+            _guard(exc)
+            return
+    typer.echo(f"{total} team-seasons written ({first}-{last})")
+
+
+@ingest_app.command("schedule")
+def ingest_schedule(
+    season: Annotated[int, typer.Option(help="season_id (start year)")] = 2026,
+) -> None:
+    """NBA league schedule -> unplayed regular-season games in stats.games (for simulation)."""
+    from swish.ingest.sources.nba_stats import schedule as sc
+    from swish.ingest.sources.nba_stats.transport import NbaApiTransport
+
+    settings = get_settings()
+    policy = load_policy("nba_stats", settings.sources_dir)
+    sessions = session_factory()
+    ctx = IngestionContext.build(
+        policy, NbaApiTransport(), RawStore(settings.raw_store), SqlRunRecorder(sessions),
+        cache=SqlPayloadCache(sessions),
+    )  # fmt: skip
+    _, franchises = _id_maps()
+    source_id = _source_id("nba_stats")
+    try:
+        with ctx.run("schedule", str(season)) as h:
+            games = sc.parse(h.fetch(sc.request(season)).json())
+            with sessions.begin() as s:
+                n = sc.load(s, games, season, franchises, source_id, h.run_id)
+            h.add_rows(n)
+    except Exception as exc:
+        _guard(exc)
+        return
+    typer.echo(f"{len(games)} regular-season games in the schedule; {n} unplayed games added")
+
+
 def _curated_check(load: bool) -> None:
     from swish.ingest.sources.curated import (
         cba,
