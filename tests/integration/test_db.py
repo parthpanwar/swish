@@ -42,7 +42,8 @@ def test_models_match_migrations(engine: Engine) -> None:
 
 
 def _only_ours(name: str | None, type_: str, parent: object) -> bool:
-    return name in ("ref", "raw_meta", "stats", "finance", "assets") if type_ == "schema" else True
+    schemas = ("ref", "raw_meta", "stats", "finance", "assets", "features", "ml")
+    return name in schemas if type_ == "schema" else True
 
 
 def test_downgrade_and_upgrade_roundtrip(db_url: str) -> None:

@@ -13,7 +13,7 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 target_metadata = Base.metadata
-SCHEMAS = ("ref", "raw_meta", "stats", "finance", "assets")
+SCHEMAS = ("ref", "raw_meta", "stats", "finance", "assets", "features", "ml")
 
 
 def include_name(name: str | None, type_: str, parent_names: object) -> bool:

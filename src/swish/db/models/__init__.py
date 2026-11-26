@@ -2,6 +2,7 @@ from swish.db.models import (  # noqa: F401
     assets,
     finance,
     matchups,
+    ml,
     pbp,
     raw_meta,
     ref,

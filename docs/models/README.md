@@ -1,0 +1,14 @@
+# Model cards
+
+One card per model, with the fields from `docs/05-ml-research-plan.md`: target, baseline, features, split, metrics, error analysis, interpretability, limitations and reproducibility. A model stays `candidate` in `ml.models.status` until its card is complete, it beats its baseline on the held-out seasons (2024-25, 2025-26), and any human-written labels are approved.
+
+| Model | Card | Status |
+|---|---|---|
+| Player archetypes (GMM, K = 7) | [archetypes.md](archetypes.md) | candidate; labels proposed |
+| SWISH-RAPM | not yet | waits for the play-by-play backfill (lineup stints) |
+| Similarity | not yet | next |
+| Projections | not yet | needs RAPM |
+
+## Run tracking (deviation from the blueprint)
+
+The blueprint names MLflow. SWISH currently records every fitted model in **`ml.models`**: name, version, parameters, seed, feature-set version, training cutoff, code version (git commit) and metrics, with outputs in the `ml.*` tables. Experiments write JSON reports to `research/reports/`. This covers reproducibility without adding MLflow's server and dependencies. MLflow can be added later if experiment volume calls for it.

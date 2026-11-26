@@ -990,6 +990,103 @@ def quality(
         typer.echo(f"{mark} {sid} {stype:<8} {name:<36} {extra}")
 
 
+features_app = typer.Typer(help="Versioned feature sets (docs/05 §5.1)", no_args_is_help=True)
+app.add_typer(features_app, name="features")
+ml_app = typer.Typer(help="Model fitting (Player DNA)", no_args_is_help=True)
+app.add_typer(ml_app, name="ml")
+
+
+@features_app.command("build")
+def features_build(
+    first: Annotated[int, typer.Option(help="First season start year")] = 2010,
+    last: Annotated[int | None, typer.Option(help="Last season start year")] = None,
+    train_through: Annotated[
+        int, typer.Option(help="Last season used to fit shrinkage priors")
+    ] = 2023,
+) -> None:
+    """Player-season feature set v1 -> features.player_season_features (replaces the version)."""
+    from sqlalchemy import delete
+
+    from swish.db.models.ml import FeatureSet, PlayerSeasonFeatures
+    from swish.db.upsert import upsert
+    from swish.features import player_season as ps
+    from swish.ingest.framework import code_version
+
+    last = last if last is not None else default_current_season()
+    with session_factory().begin() as s:
+        built = ps.compute(ps.load_inputs(s, first, last), train_through)
+        s.execute(
+            delete(PlayerSeasonFeatures).where(
+                PlayerSeasonFeatures.feature_set_version == ps.VERSION
+            )
+        )
+        s.merge(
+            FeatureSet(
+                version=ps.VERSION,
+                description="Player-season rates, shares and EB-shrunk percentages; "
+                "within-season z-scores vs qualified players (docs/05 §5.1).",
+                spec=ps.spec(),
+                params={**built.params, "seasons": [first, last]},
+                code_version=code_version(),
+            )
+        )
+        s.flush()
+        rows = ps.to_rows(built)
+        upsert(
+            s, PlayerSeasonFeatures.__table__, rows,
+            ["feature_set_version", "player_id", "season_id"], ["raw", "z"],
+        )  # fmt: skip
+    f = built.frame
+    typer.echo(
+        f"{ps.VERSION}: {len(rows)} player-seasons ({int(f.qualified.sum())} qualified), "
+        f"tiers {f.tier.value_counts().to_dict()}; TS% prior k={built.params['ts_prior_k']:.1f}, "
+        f"rim FG% prior k={built.params['rim_dfg_prior_k']:.1f}"
+    )
+
+
+@ml_app.command("archetypes")
+def ml_archetypes(
+    k: Annotated[int, typer.Option(help="Number of archetypes (from the K-selection report)")] = 7,
+    train_through: Annotated[int, typer.Option(help="Last training season")] = 2023,
+    seed: Annotated[int, typer.Option(help="Random seed")] = 20261126,
+) -> None:
+    """Fit the GMM archetype model, store memberships and centroid profiles (labels: proposed)."""
+    import json
+
+    from swish.ingest.framework import code_version
+    from swish.models.archetypes import labels
+    from swish.models.archetypes.run import run
+
+    with session_factory().begin() as s:
+        fitted = run(s, k, train_through, seed, code_version())
+        s.flush()
+        label_file = labels.HERE / f"labels_gmm_full_k{k}_v1.yaml"
+        problems = labels.apply(s, fitted.model_id) if label_file.exists() else ["no label file"]
+    m = fitted.metrics
+    typer.echo(
+        f"model_id {fitted.model_id}: K={fitted.k}, trained on {m['n_train']} player-seasons"
+    )
+    typer.echo(json.dumps({key: v for key, v in m.items() if "shares" not in key}, indent=2))
+    for a in range(fitted.k):
+        top = sorted(fitted.centroids[a].items(), key=lambda kv: -abs(kv[1]))[:6]
+        ex = ", ".join(f"{e['name']} {e['season_id']}" for e in fitted.exemplars[a][:4])
+        typer.echo(f"\n[{a}] n={fitted.sizes[a]}  " + "  ".join(f"{f} {v:+.2f}" for f, v in top))
+        typer.echo(f"    {ex}")
+    typer.echo("labels: " + ("applied (proposed)" if not problems else "; ".join(problems)))
+
+
+@ml_app.command("label-archetypes")
+def ml_label_archetypes(
+    model_id: Annotated[int, typer.Option(help="ml.models.model_id")],
+) -> None:
+    """Re-apply the label file for an archetype model (after editing or approving labels)."""
+    from swish.models.archetypes import labels
+
+    with session_factory().begin() as s:
+        problems = labels.apply(s, model_id)
+    typer.echo("labels applied" if not problems else "\n".join(problems))
+
+
 @app.command()
 def health(
     out: Annotated[Path, typer.Option(help="Where to write the HTML page")] = Path(
