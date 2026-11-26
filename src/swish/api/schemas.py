@@ -144,6 +144,16 @@ class Rating(BaseModel):
     possessions: float
 
 
+class Undervaluation(BaseModel):
+    season_id: int
+    season_label: str
+    value: float
+    conventional: float
+    undervaluation: float
+    percentile: float
+    drivers: list[dict[str, object]]
+
+
 class Player(BaseModel):
     player_id: int
     name: str
@@ -168,6 +178,7 @@ class Player(BaseModel):
     similar_season: int | None = None
     similar: list[Comparable] = []  # nearest player-seasons of other players
     ratings: list[Rating] = []  # SWISH-RAPM windows (production model), newest first
+    undervaluation: list[Undervaluation] = []  # production model, newest first
     profile_season: int | None = None
     profile: dict[str, float] = {}  # latest qualified season's within-season feature z-scores
 

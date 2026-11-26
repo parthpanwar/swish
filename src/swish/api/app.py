@@ -319,6 +319,7 @@ def player(player_id: int, session: SessionDep) -> schemas.Player:
         similar=similar,
         ratings=_ratings(session, player_id),
         **_profile(session, player_id),
+        undervaluation=_undervaluation(session, player_id),
         team=roster["team"],
         roster_status=roster["roster_status"],
         seasons=seasons,
@@ -523,3 +524,22 @@ def archetype_map(session: SessionDep, season: int | None = None) -> schemas.Arc
             for r, p in zip(sel, xy, strict=True)
         ],
     )
+
+
+def _undervaluation(session: Session, player_id: int) -> list[schemas.Undervaluation]:
+    rows = session.execute(
+        text(
+            """
+            SELECT season_id, value::float AS value, conventional::float AS conventional,
+                   undervaluation::float AS undervaluation, percentile::float AS percentile,
+                   drivers
+            FROM ml.player_undervaluation
+            WHERE player_id = :p AND model_id = (
+                SELECT model_id FROM ml.models WHERE name = 'undervaluation'
+                AND status = 'production' ORDER BY model_id DESC LIMIT 1)
+            ORDER BY season_id DESC
+            """
+        ),
+        {"p": player_id},
+    ).mappings()
+    return [schemas.Undervaluation(season_label=season_label(r["season_id"]), **r) for r in rows]

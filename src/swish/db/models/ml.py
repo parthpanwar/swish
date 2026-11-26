@@ -170,3 +170,22 @@ class PlayerSimilarity(Base):
     neighbor_season_id: Mapped[int] = mapped_column(SmallInteger)
     distance: Mapped[float] = mapped_column(Numeric(7, 4))
     explanation: Mapped[dict[str, Any]] = mapped_column(JSONB)
+
+
+class PlayerUndervaluation(Base):
+    """Basketball undervaluation (docs/05 §5.7): impact value vs a conventional-stats estimate.
+    ``drivers``: the three largest per-feature contributions to the conventional estimate."""
+
+    __tablename__ = "player_undervaluation"
+    __table_args__ = ({"schema": "ml"},)
+
+    model_id: Mapped[int] = mapped_column(ForeignKey("ml.models.model_id"), primary_key=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("ref.players.player_id"), primary_key=True)
+    season_id: Mapped[int] = mapped_column(
+        SmallInteger, ForeignKey("ref.seasons.season_id"), primary_key=True
+    )
+    value: Mapped[float] = mapped_column(Numeric(7, 2))  # impact points added (RAPM x poss)
+    conventional: Mapped[float] = mapped_column(Numeric(7, 2))
+    undervaluation: Mapped[float] = mapped_column(Numeric(7, 2))
+    percentile: Mapped[float] = mapped_column(Numeric(5, 4))  # within the season
+    drivers: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)

@@ -354,6 +354,11 @@ export interface components {
              * @default []
              */
             ratings: components["schemas"]["Rating"][];
+            /**
+             * Undervaluation
+             * @default []
+             */
+            undervaluation: components["schemas"]["Undervaluation"][];
             /** Profile Season */
             profile_season?: number | null;
             /**
@@ -471,6 +476,25 @@ export interface components {
              * @enum {string}
              */
             status: "below" | "above" | "uncertain" | "unknown";
+        };
+        /** Undervaluation */
+        Undervaluation: {
+            /** Season Id */
+            season_id: number;
+            /** Season Label */
+            season_label: string;
+            /** Value */
+            value: number;
+            /** Conventional */
+            conventional: number;
+            /** Undervaluation */
+            undervaluation: number;
+            /** Percentile */
+            percentile: number;
+            /** Drivers */
+            drivers: {
+                [key: string]: unknown;
+            }[];
         };
         /** ValidationError */
         ValidationError: {

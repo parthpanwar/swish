@@ -7,6 +7,7 @@ One card per model, with the fields from `docs/05-ml-research-plan.md`: target, 
 | Player archetypes (GMM, K = 7) | [archetypes.md](archetypes.md) | production; labels approved 2026-11-26 |
 | SWISH-RAPM | [rapm.md](rapm.md) | production; beats league average, on/off and plain RAPM on both test seasons |
 | Player similarity (weighted Euclidean) | [similarity.md](similarity.md) | production; beats the age baseline on test, served on player pages |
+| Basketball undervaluation | [undervaluation.md](undervaluation.md) | production; +0.11 R² for value 3 seasons ahead on test |
 | Projections v1 (stack) | [projections.md](projections.md) | partial: minutes and P(in league) beat baselines on test; the rating ties Marcel (MVP criterion not met yet) |
 
 ## Run tracking (deviation from the blueprint)

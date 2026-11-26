@@ -385,6 +385,7 @@ function Impact({ p }: { p: Player }) {
         {latest.season_label} window (that season and the two before it, older seasons weighted less) ·{" "}
         {Math.round(latest.possessions).toLocaleString()} possessions that season
       </p>
+      {p.undervaluation[0] && <UnderLine u={p.undervaluation[0]} />}
       <ul className="mt-5 space-y-1.5" aria-label="Net rating by season">
         {p.ratings.map((r) => {
           const e = se(r.se_o, r.se_d) ?? 0;
@@ -410,5 +411,44 @@ function Impact({ p }: { p: Player }) {
         })}
       </ul>
     </section>
+  );
+}
+
+const CONV_LABEL: Record<string, string> = {
+  ppg: "points/game",
+  rpg: "rebounds/game",
+  apg: "assists/game",
+  mpg: "minutes/game",
+  gp: "games",
+  team_win_pct: "team win %",
+  age: "age",
+};
+
+function UnderLine({ u }: { u: Player["undervaluation"][number] }) {
+  const up = u.undervaluation >= 0;
+  return (
+    <div className="mt-4 border-2 border-line bg-surface-2 p-3 text-sm">
+      <p>
+        <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-ink-soft">
+          Undervaluation · {u.season_label}
+        </span>
+      </p>
+      <p className="mt-1">
+        <span className={`num font-display text-2xl font-semibold ${up ? "text-orange" : "text-red"}`}>
+          {up ? "+" : ""}
+          {u.undervaluation.toFixed(0)}
+        </span>{" "}
+        impact points vs what the box score suggests ({Math.round(u.percentile * 100)}th percentile that season)
+      </p>
+      <p className="mt-1 text-xs text-ink-soft">
+        Impact {u.value.toFixed(0)} vs conventional estimate {u.conventional.toFixed(0)} · conventional estimate driven by{" "}
+        {u.drivers
+          .map((d) => {
+            const c = Number(d.contribution);
+            return `${CONV_LABEL[String(d.feature)] ?? String(d.feature)} ${c > 0 ? "+" : ""}${c.toFixed(0)}`;
+          })
+          .join(", ")}
+      </p>
+    </div>
   );
 }

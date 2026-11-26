@@ -1219,6 +1219,17 @@ def ml_similarity(
     typer.echo(f"model_id {model_id}: {n} neighbour rows stored")
 
 
+@ml_app.command("undervaluation")
+def ml_undervaluation() -> None:
+    """Store basketball-undervaluation scores (impact vs conventional stats) for rated seasons."""
+    from swish.ingest.framework import code_version
+    from swish.models.undervaluation.run import run
+
+    with session_factory().begin() as s:
+        model_id, n = run(s, code_version())
+    typer.echo(f"model_id {model_id}: {n} player-season scores stored")
+
+
 @ml_app.command("label-archetypes")
 def ml_label_archetypes(
     model_id: Annotated[int, typer.Option(help="ml.models.model_id")],
