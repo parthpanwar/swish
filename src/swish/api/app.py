@@ -612,3 +612,28 @@ def season_sim(session: SessionDep, season: int | None = None) -> schemas.Season
         as_of=str(run["as_of"])[:16], iterations=run["iterations"], notes=list(run["notes"]),
         teams=teams,
     )  # fmt: skip
+
+
+@app.get("/trades/search", response_model=schemas.TradeSearch)
+def search_trades(
+    session: SessionDep,
+    us: str,
+    them: str,
+    max_players: int = 3,
+    tolerance_m: float = 0.0,
+    solutions: int = 5,
+    season: int | None = None,
+) -> schemas.TradeSearch:
+    """CP-SAT search for salary-legal packages that raise our surplus. Every package returned is
+    re-checked by the rules engine."""
+    from swish.trade.evaluate import search_trades as run_search
+
+    season_id = season or default_current_season()
+    current = {a for a, _ in _season_teams(session, season_id)}
+    if us.upper() not in current or them.upper() not in current or us.upper() == them.upper():
+        raise HTTPException(422, "two different, current teams are required")
+    res = run_search(
+        session, us.upper(), them.upper(), season_id, max(1, min(max_players, 4)),
+        int(tolerance_m * 1e6), max(1, min(solutions, 10)),
+    )  # fmt: skip
+    return schemas.TradeSearch.model_validate(res)

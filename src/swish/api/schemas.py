@@ -333,3 +333,30 @@ class SeasonSim(BaseModel):
     iterations: int
     notes: list[str]
     teams: list[SimTeam]
+
+
+class SearchAsset(BaseModel):
+    player_id: int
+    name: str
+    salary: int
+    value: int
+
+
+class TradePackage(BaseModel):
+    send: list[SearchAsset]
+    receive: list[SearchAsset]
+    value_change: int
+    legal_us: bool
+    legal_them: bool
+    covered_by: dict[str, str | None]
+    status: str
+
+
+class TradeSearch(BaseModel):
+    kind: Literal["predicted"] = "predicted"
+    us: str
+    them: str
+    season_id: int
+    packages: list[TradePackage]
+    skipped_unpriced: list[str]
+    objective: str

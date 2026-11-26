@@ -22,6 +22,7 @@ dependencies = [
   "uvicorn[standard]>=0.54.0",
   "scikit-learn>=1.9.1",
   "pyarrow>=26.0.1",
+  "ortools>=9.15.6755",
 ]
 
 [project.scripts]

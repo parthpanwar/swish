@@ -199,3 +199,44 @@ def evaluate(session: Session, a: Side, b_: Side, season: int) -> dict[str, Any]
             "pick protections",
         ],
     }
+
+
+def search_trades(
+    session: Session,
+    us: str,
+    them: str,
+    season: int,
+    max_players: int = 3,
+    tolerance: int = 0,
+    solutions: int = 5,
+    untouchable: set[int] | None = None,
+) -> dict[str, Any]:
+    """CP-SAT search over two real rosters. Players without a salary estimate or a surplus
+    value can't be priced, so they're left out (and listed)."""
+    from swish.trade.optimize import Asset, Team, search
+
+    levels = levels_for(session, season)
+    sp = _surplus(session)
+    teams = []
+    skipped: list[str] = []
+    for abbr in (us, them):
+        p = team_payroll(session, abbr, season)
+        assets = []
+        for ln in p.lines:
+            if ln.player_id is None or ln.roster_status == "two_way":
+                continue
+            if ln.estimate is None or ln.player_id not in sp:
+                skipped.append(f"{abbr} {ln.player}")
+                continue
+            assets.append(Asset(ln.player_id, ln.player, int(ln.estimate),
+                                int(sp[ln.player_id]["surplus"])))  # fmt: skip
+        teams.append(Team(abbr, p.total(), assets, untouchable or set()))
+    found = search(teams[0], teams[1], levels, max_players, tolerance, solutions)
+    return {
+        "us": us,
+        "them": them,
+        "season_id": season,
+        "packages": found,
+        "skipped_unpriced": skipped,
+        "objective": "maximise our 2026-27 surplus change; partner may lose at most `tolerance`",
+    }
