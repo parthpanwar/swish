@@ -60,7 +60,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 | Tracking (8 families), hustle, shot zones | Tracking 2013-14 →, hustle 2015-16 → (2015-16 regular flagged `suspect`), shot zones 2010-11 → | `leaguedashptstats` etc. |
 | Play types (Synergy) | 2012-13 → 2026-27, offence (11 types) and defence (7), per player-team, regular and playoffs: 104,946 rows. Probed: 2010-11 and 2011-12 empty. Source lists only rows above its possession threshold. | `synergyplaytypes` |
 | Defensive matchups | 2016-17 → 2026-27 regular and playoffs: 1,310,742 offence-defence pairs. 2016-17 is a partial sample (flagged `suspect`). Playoffs need `PORound=0`. | `leagueseasonmatchups` |
-| Play-by-play and lineup stints | **Backfill in progress** (started 2026-11-26 ~14:10 IST, 20,735 games, newest first, ~19 h). Progress: `data/logs/pbp-backfill.log` or `swish health`. | `playbyplayv3` (+ `gamerotation` fallback), ADR 0001 |
+| Play-by-play and lineup stints | **Backfill in progress** (started 2026-11-26 14:12 IST, 20,735 games, newest first, ~14 h at 2.5 s/game). Progress: `data/logs/pbp-backfill.log` or `swish health`. | `playbyplayv3` (+ `gamerotation` fallback), ADR 0001 |
 | Metric coverage | Every metric's first/last season with **non-zero** data, 1996-97 → | coverage probe |
 | Rosters | All 30 teams, snapshot dated 2026-11-26 (525 players, two-way status) | `commonteamroster` |
 | CBA parameters | 2023-24 → 2026-27: cap, tax, aprons, minimum team salary, mid-level exceptions, bi-annual exception (36 values, each cited) | `data/curated/cba/parameters.yaml` |
@@ -176,7 +176,7 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
    - **Dead money and cap holds modelled (✅ done 2026-11-26):** Tables `finance.dead_money` and `finance.cap_holds` added in migration `0012`, with curated loader in `data/curated/cba/dead_money.yaml` and integrated into `swish payroll`.
 2. **Phase 2 built (✅ 2026-11-26):** play-in games, play types, defensive matchups, play-by-play + lineup stints (NBA Stats, ADR 0001, not SportsDataverse, which is still `pending_review` and ESPN-derived), Dagster assets and schedules, data-health page.
 3. **Finish Phase 2:**
-   - Let the play-by-play backfill finish (`data/logs/pbp-backfill.log`). If it stops (block, reboot), rerun `nohup uv run swish ingest pbp --first 2010 > data/logs/pbp-backfill.log 2>&1 &`; finished games are skipped. Don't run other NBA Stats ingests at the same time (it doubles the request rate).
+   - Let the play-by-play backfill finish (`data/logs/pbp-backfill.log`). If it stops (block, reboot), rerun `PYTHONUNBUFFERED=1 nohup uv run swish ingest pbp --first 2010 > data/logs/pbp-backfill.log 2>&1 &`; finished games are skipped. The current run's log is buffered, so check progress with `SELECT count(DISTINCT game_id) FROM stats.pbp_events` or `swish health` (rate ≈ 24 games/min, ~14 h total). Don't run other NBA Stats ingests at the same time (it doubles the request rate).
    - Then run `swish health` and check stint coverage ≥ 99% of games; look at `pbp_stints` failures (`swish quality`) and fix the builder where the cause is ours.
    - Then the playoffs coverage probe: `swish ingest probe-coverage --first 1996 --playoffs` (~1,000 requests), after the backfill.
    - Review the identity queue item above.
