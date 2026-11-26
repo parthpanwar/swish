@@ -16,7 +16,7 @@
 |---|---|
 | `ref` | `sources`, `seasons`, `franchises`, `teams`, `players`, `player_id_map`, `team_id_map`, `metric_catalog`, `metric_coverage` |
 | `raw_meta` | `ingestion_runs`, `raw_payloads`, `watermarks`, `data_quality_results` |
-| `stats` | **Built:** `games`, `team_game_logs`, `player_game_logs`, `player_season_stats`, `player_advanced_metrics`, one table per tracking family (`player_tracking_drives`, `_passing`, `_possessions`, `_catch_shoot`, `_pull_up`, `_rebounding`, `_rim_defense`, `_speed_distance`), `player_hustle`, `player_shot_zones`. **Planned:** `team_season_stats`, `lineup_stints`, `lineup_season_stats`, defensive matchups, play types |
+| `stats` | **Built:** `games` (regular, playoffs, play-in), `team_game_logs`, `player_game_logs`, `player_season_stats`, `player_advanced_metrics`, one table per tracking family (`player_tracking_drives`, `_passing`, `_possessions`, `_catch_shoot`, `_pull_up`, `_rebounding`, `_rim_defense`, `_speed_distance`), `player_hustle`, `player_shot_zones`, `pbp_events` (NBA Stats `playbyplayv3`), `lineup_stints` (built by SWISH from play-by-play; see ADR 0001), `player_play_types` (Synergy, per player-team), `defensive_matchups`. **Planned:** `team_season_stats`, `lineup_season_stats`, defensive matchups, play types |
 | `finance` | **Built:** `cba_parameters` (one cited row per season × parameter), view `cba_seasons`, `player_contracts`, `contract_years` (observed terms only; salaries optional with precision), `rookie_scale`, `salary_estimates` (the labelled assumption layer). **Planned:** `team_salary_snapshots`, `cap_holds`, `exceptions_available`, dead money, salary-matching bands, max/min salary scales |
 | `assets` | **Built:** `roster_snapshots` (who was on which team on each fetch date; two-way status from NBA). **Planned:** `team_rosters` (validity ranges derived from snapshots), `draft_picks`, `pick_protections`, `pick_ownership`, `draft_selections`, `transactions`, `transaction_assets`, `historical_trades` (view) |
 | `features` | `player_season_features`, `team_season_features`, `feature_sets` |
@@ -114,7 +114,7 @@ stats.lineup_stints (game_id FK, stint_id int, team_id, period smallint,
                      possessions numeric, pts_for int, pts_against int, …prov)
 ```
 
-`lineup_stints` is the input to our RAPM. It is built from play-by-play by `pbpstats`.
+`lineup_stints` is the input to our RAPM. It is built from NBA Stats play-by-play by SWISH's own stint builder (`swish.ingest.sources.nba_stats.pbp`, ADR 0001), not `pbpstats`, which expects the older v2 feed. As built, each stint is stored once per team (`franchise_id`, `opp_franchise_id`, `player_ids`, `opp_player_ids`), with FGA/FTA/OREB/TOV per side and an Oliver possession **estimate**; `lineup_source` records whether period starters came from the feed or from `gamerotation`.
 
 ### finance
 

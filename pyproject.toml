@@ -17,6 +17,7 @@ dependencies = [
   "typer>=0.15",
   "pyyaml>=6.0",
   "nba_api>=1.10",
+  "dagster>=1.13.31",
 ]
 
 [project.scripts]
@@ -30,6 +31,7 @@ dev = [
   "types-PyYAML",
   "types-requests",
   "pandas-stubs",
+  "dagster-webserver>=1.13.31",
 ]
 
 [build-system]

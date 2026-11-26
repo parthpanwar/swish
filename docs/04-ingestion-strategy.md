@@ -98,6 +98,7 @@ Each of these turned up in real data, and each is handled explicitly and covered
 | Pre-coverage seasons return **0, not null** | Catch-and-shoot FGA = 0 for every player before 2013-14 | Coverage counts non-zero values (`n_nonzero`). Loaders treat pre-coverage zeros as missing. |
 | **Neutral-site games** list both teams as visitors (`@`) | Mexico City, Paris, and NBA Cup semifinals in Las Vegas (11 games, 2010–2026) | `games.is_neutral_site = true`, with no home/away team recorded rather than a guess. |
 | **Cancelled game** still listed, with no result and 0 minutes | BOS–IND, 2013-04-16 (cancelled after the Boston Marathon bombing) | `games.was_played = false`. `games_per_team` counts only played games. |
+| **Zero-minute game-log row** counted in logs but not in season GP | Markieff Morris, 2021-22 playoffs, game 0042100105 (0 min); season total GP = 1, logs = 2 | Kept as the source gives it; the reconciliation flag is listed as explained on the data-health page. |
 | Season totals and game logs **disagree by a point** | 2022-23: one point attributed to Brandon Clarke in totals but to Tyus Jones in logs | Stored as reported. Flagged by `season_totals_equal_game_log_sums` (warning, not blocking). |
 | A **0-minute appearance** counts as a game in logs but not in totals | 2021-22 playoffs: Markieff Morris, 2 log games vs 1 in totals | Same warning. |
 | League-year eras overlap in franchise history | Charlotte "Hornets 1988–2026" overlaps "Bobcats 2004–2013" | Eras are built from game-log names, not from franchise-history year ranges. |

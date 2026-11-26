@@ -68,7 +68,7 @@ class Fetcher:
         self.limiter.acquire()
         self.requests_sent += 1
         try:
-            resp = self.transport.send(spec, self.timeout)
+            resp = self.transport.send(spec, spec.timeout or self.timeout)
         except TransportError as exc:
             self.breaker.record_failure()
             if exc.retryable:

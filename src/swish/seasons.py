@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import re
 
-SEASON_TYPES = {"regular": "Regular Season", "playoffs": "Playoffs"}
+SEASON_TYPES = {"regular": "Regular Season", "playoffs": "Playoffs", "playin": "PlayIn"}
+PLAYIN_FIRST_SEASON = 2020  # the play-in tournament started in 2020-21
 _LABEL = re.compile(r"^(\d{4})-(\d{2})$")
 
 

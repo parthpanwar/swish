@@ -18,6 +18,8 @@ class RequestSpec:
     # Serve from the raw store if this exact request was fetched before. Only for data that
     # can no longer change (finalised seasons).
     reuse_cache: bool = False
+    # Per-request timeout override (seconds) for unusually large responses.
+    timeout: float | None = None
 
 
 @dataclass(frozen=True)

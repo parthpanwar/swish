@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 from sqlalchemy import select, text
@@ -23,7 +23,7 @@ from swish.ingest.framework import (
 )
 from swish.ingest.policy import load_policy
 from swish.ingest.rawstore import RawStore
-from swish.seasons import season_range
+from swish.seasons import PLAYIN_FIRST_SEASON, season_range
 
 app = typer.Typer(help="SWISH data platform", no_args_is_help=True)
 ingest_app = typer.Typer(help="Fetch data from approved sources", no_args_is_help=True)
@@ -37,6 +37,10 @@ def default_current_season(today: date | None = None) -> int:
     """The season in progress (or the one just finished, before October)."""
     today = today or date.today()
     return today.year if today.month >= 10 else today.year - 1
+
+
+def season_types(*, playoffs: bool, playin: bool = False) -> tuple[str, ...]:
+    return ("regular",) + (("playoffs",) if playoffs else ()) + (("playin",) if playin else ())
 
 
 def _context(source_key: str, dry_run: bool) -> tuple[IngestionContext, RunRecorder]:
@@ -195,6 +199,7 @@ def ingest_seasons(
     first: Annotated[int, typer.Option(help="First season start year")] = 2010,
     last: Annotated[int | None, typer.Option(help="Last season start year")] = None,
     playoffs: Annotated[bool, typer.Option(help="Also load playoffs")] = True,
+    playin: Annotated[bool, typer.Option(help="Also load play-in games (2020-21 on)")] = True,
     force: Annotated[bool, typer.Option(help="Reload finalised seasons from the network")] = False,
 ) -> None:
     """Games, game logs and season box/advanced stats -> stats.*, with reconciliation checks.
@@ -207,7 +212,7 @@ def ingest_seasons(
 
     current = default_current_season()
     seasons = season_range(first, last if last is not None else current)
-    types = ("regular", "playoffs") if playoffs else ("regular",)
+    types = season_types(playoffs=playoffs, playin=playin)
     sessions = session_factory()
     source_id = _source_id("nba_stats")
     try:
@@ -224,6 +229,8 @@ def ingest_seasons(
 
         for season_id in seasons:
             for stype in types:
+                if stype == "playin" and season_id < PLAYIN_FIRST_SEASON:
+                    continue
                 part = f"{season_id}_{stype}"
                 with sessions.begin() as s:
                     wm = s.get(Watermark, (source_id, "season", part))
@@ -409,6 +416,309 @@ def ingest_tracking(
         _guard(exc)
         return
     typer.echo(f"done ({ctx.fetcher.requests_sent} network requests, {ctx.cache_hits} from cache)")
+
+
+def _id_maps() -> tuple[dict[str, int], dict[int, int]]:
+    from swish.ingest.sources.nba_stats.season import _maps
+
+    with session_factory().begin() as s:
+        return _maps(s)
+
+
+def _record_load(
+    s: Any,
+    run_id: int,
+    check: str,
+    table: str,
+    season_id: int,
+    stype: str,
+    unresolved: set[str],
+    unknown_teams: set[int],
+    **details: Any,
+) -> bool:
+    from swish.db.models.raw_meta import DataQualityResult
+
+    ok = not unresolved and not unknown_teams
+    s.add(
+        DataQualityResult(
+            run_id=run_id,
+            check_name=check,
+            table_name=table,
+            severity="block",
+            passed=ok,
+            details={
+                "season_id": season_id,
+                "season_type": stype,
+                "unresolved_players": sorted(unresolved),
+                "unknown_teams": sorted(unknown_teams),
+                **details,
+            },
+        )
+    )
+    return ok
+
+
+def _watermark(s: Any, source_id: int, endpoint: str, part: str, finalized: bool) -> None:
+    from swish.db.models.raw_meta import Watermark
+
+    s.merge(
+        Watermark(
+            source_id=source_id,
+            endpoint=endpoint,
+            partition_key=part,
+            last_success_at=datetime.now(UTC),
+            finalized=finalized,
+        )
+    )
+
+
+def _finalised(source_id: int, endpoint: str, part: str) -> bool:
+    from swish.db.models.raw_meta import Watermark
+
+    with session_factory().begin() as s:
+        wm = s.get(Watermark, (source_id, endpoint, part))
+    return wm is not None and wm.finalized
+
+
+@ingest_app.command("playtypes")
+def ingest_playtypes(
+    first: Annotated[int, typer.Option(help="First season start year")] = 2015,
+    last: Annotated[int | None, typer.Option(help="Last season start year")] = None,
+    playoffs: Annotated[bool, typer.Option(help="Also load playoffs")] = True,
+    force: Annotated[bool, typer.Option(help="Reload finalised seasons from the network")] = False,
+) -> None:
+    """Synergy play types (offence and defence, per player-team) -> stats.player_play_types."""
+    from swish.ingest.sources.nba_stats import playtypes as pt
+
+    current = default_current_season()
+    seasons = season_range(first, last if last is not None else current)
+    source_id = _source_id("nba_stats")
+    players, franchises = _id_maps()
+    try:
+        ctx, _ = _context("nba_stats", dry_run=False)
+        for season_id in seasons:
+            for stype in season_types(playoffs=playoffs):
+                part = f"{season_id}_{stype}"
+                if _finalised(source_id, "playtypes", part) and not force:
+                    continue
+                finalisable = season_id < current
+                total, unresolved, unknown, empty = 0, set[str](), set[int](), 0
+                with ctx.run("playtypes", part) as h:
+                    for play_type, grouping in pt.play_type_combos():
+                        req = pt.play_type_request(
+                            season_id, stype, play_type, grouping,
+                            finalized=finalisable and not force,
+                        )  # fmt: skip
+                        df = pt.parse_play_types(h.fetch(req).json())
+                        if df.empty:
+                            empty += 1
+                            continue
+                        with session_factory().begin() as s:
+                            rep = pt.load_play_types(
+                                s, df, season_id, stype, play_type, grouping,
+                                players, franchises, source_id, h.run_id,
+                            )  # fmt: skip
+                        total += rep.rows.inserted + rep.rows.updated
+                        unresolved |= rep.unresolved_players
+                        unknown |= rep.unknown_teams
+                    combos = len(pt.play_type_combos())
+                    if empty == combos:
+                        typer.echo(f"playtypes {part}: no data (not covered)")
+                        continue
+                    with session_factory().begin() as s:
+                        ok = _record_load(
+                            s, h.run_id, "playtypes_load", "stats.player_play_types",
+                            season_id, stype, unresolved, unknown,
+                            empty_combos=empty, rows_written=total,
+                        )  # fmt: skip
+                        _watermark(s, source_id, "playtypes", part, finalisable and ok)
+                    h.add_rows(total)
+                warn = f"  UNRESOLVED {sorted(unresolved)} {sorted(unknown)}" if not ok else ""
+                typer.echo(f"playtypes {part}: {total} rows written, {empty}/{combos} empty{warn}")
+    except Exception as exc:
+        _guard(exc)
+        return
+    typer.echo(f"done ({ctx.fetcher.requests_sent} network requests, {ctx.cache_hits} from cache)")
+
+
+@ingest_app.command("matchups")
+def ingest_matchups(
+    first: Annotated[int, typer.Option(help="First season start year")] = 2017,
+    last: Annotated[int | None, typer.Option(help="Last season start year")] = None,
+    playoffs: Annotated[bool, typer.Option(help="Also load playoffs")] = True,
+    force: Annotated[bool, typer.Option(help="Reload finalised seasons from the network")] = False,
+) -> None:
+    """Season defensive matchups (offensive player x defender) -> stats.defensive_matchups."""
+    from swish.db.models.raw_meta import DataQualityResult
+    from swish.ingest.sources.nba_stats import playtypes as pt
+
+    current = default_current_season()
+    seasons = season_range(first, last if last is not None else current)
+    source_id = _source_id("nba_stats")
+    players, _ = _id_maps()
+    try:
+        ctx, _ = _context("nba_stats", dry_run=False)
+        for season_id in seasons:
+            for stype in season_types(playoffs=playoffs):
+                part = f"{season_id}_{stype}"
+                if _finalised(source_id, "matchups", part) and not force:
+                    continue
+                finalisable = season_id < current
+                req = pt.matchup_request(season_id, stype, finalized=finalisable and not force)
+                with ctx.run("matchups", part) as h:
+                    df = pt.parse_matchups(h.fetch(req).json())
+                    if df.empty:
+                        typer.echo(f"matchups {part}: no data (not covered)")
+                        continue
+                    with session_factory().begin() as s:
+                        partial = pt.matchups_partial(stype, finalisable, len(df))
+                        rep = pt.load_matchups(
+                            s, df, season_id, stype, players, source_id, h.run_id,
+                            partial=partial,
+                        )  # fmt: skip
+                        ok = _record_load(
+                            s, h.run_id, "matchups_load", "stats.defensive_matchups",
+                            season_id, stype, rep.unresolved_players, set(),
+                            source_rows=rep.source_rows,
+                        )  # fmt: skip
+                        if partial:
+                            s.add(
+                                DataQualityResult(
+                                    run_id=h.run_id, check_name="matchups_completeness",
+                                    table_name="stats.defensive_matchups", severity="flag",
+                                    passed=False,
+                                    details={
+                                        "season_id": season_id, "season_type": stype,
+                                        "pairs": len(df),
+                                        "threshold": pt.MATCHUP_MIN_PAIRS_REGULAR,
+                                    },
+                                )
+                            )  # fmt: skip
+                        _watermark(s, source_id, "matchups", part, finalisable and ok)
+                    h.add_rows(rep.rows.inserted + rep.rows.updated)
+                warn = f"  UNRESOLVED {sorted(rep.unresolved_players)}" if not ok else ""
+                typer.echo(
+                    f"matchups {part}: {rep.source_rows} pairs, {rep.rows.inserted} new, "
+                    f"{rep.rows.updated} revised{warn}"
+                )
+    except Exception as exc:
+        _guard(exc)
+        return
+    typer.echo(f"done ({ctx.fetcher.requests_sent} network requests, {ctx.cache_hits} from cache)")
+
+
+@ingest_app.command("pbp")
+def ingest_pbp(
+    first: Annotated[int, typer.Option(help="First season start year")] = 2010,
+    last: Annotated[int | None, typer.Option(help="Last season start year")] = None,
+    playoffs: Annotated[bool, typer.Option(help="Also load playoffs")] = True,
+    playin: Annotated[bool, typer.Option(help="Also load play-in games")] = True,
+    limit: Annotated[int | None, typer.Option(help="Stop after this many games")] = None,
+    oldest_first: Annotated[bool, typer.Option(help="Oldest games first")] = False,
+    game: Annotated[list[str] | None, typer.Option(help="Only these game ids")] = None,
+) -> None:
+    """Play-by-play -> stats.pbp_events, and lineup stints -> stats.lineup_stints.
+
+    One request per game (plus ``gamerotation`` when starters can't be inferred). Resumable:
+    games already loaded and checked are skipped. Newest games first by default."""
+    from datetime import timedelta
+
+    from swish.db.models.raw_meta import DataQualityResult
+    from swish.ingest.sources.nba_stats import pbp
+    from swish.ingest.sources.nba_stats.pbp_load import game_context, load_game
+
+    current = default_current_season()
+    seasons = season_range(first, last if last is not None else current)
+    types = list(season_types(playoffs=playoffs, playin=playin))
+    source_id = _source_id("nba_stats")
+    players, franchises = _id_maps()
+    sessions = session_factory()
+    with sessions.begin() as s:
+        rows = s.execute(
+            text(
+                f"""
+                SELECT g.game_id, g.game_date, g.season_id, g.season_type
+                FROM stats.games g
+                WHERE g.was_played AND g.season_id = ANY(:seasons)
+                  AND g.season_type = ANY(:types)
+                  AND (CAST(:games AS text[]) IS NULL OR g.game_id = ANY(:games))
+                  AND NOT EXISTS (
+                      SELECT 1 FROM raw_meta.watermarks w
+                      WHERE w.source_id = :src AND w.endpoint = 'pbp'
+                        AND w.partition_key = g.game_id AND w.finalized)
+                ORDER BY g.game_date {"ASC" if oldest_first else "DESC"}, g.game_id
+                """
+            ),
+            {"seasons": seasons, "types": types, "games": game, "src": source_id},
+        ).all()
+    if limit is not None:
+        rows = rows[:limit]
+    typer.echo(f"{len(rows)} games to load")
+    stale_before = date.today() - timedelta(days=2)
+    done = failed = fallback = 0
+    try:
+        ctx, _ = _context("nba_stats", dry_run=False)
+        with ctx.run("pbp", f"{seasons[0]}-{seasons[-1]}", {"games": len(rows)}) as h:
+            for game_id, game_date, season_id, stype in rows:
+                final = game_date < stale_before
+                actions = pbp.parse_actions(
+                    h.fetch(pbp.pbp_request(game_id, finalized=final)).json()
+                )
+
+                def rotation(gid: str = game_id, fin: bool = final) -> list[pbp.RotationShift]:
+                    return pbp.parse_rotation(
+                        h.fetch(pbp.rotation_request(gid, finalized=fin)).json()
+                    )
+
+                prov = {"source_id": source_id, "ingestion_run_id": h.run_id, "quality_flag": "ok"}
+                with sessions.begin() as s:
+                    gctx = game_context(s, game_id, actions)
+                    if gctx is None:
+                        rep = None
+                    else:
+                        rep = load_game(s, gctx, actions, rotation, players, franchises, prov)
+                    ok = rep is not None and rep.ok
+                    if not ok:
+                        s.add(
+                            DataQualityResult(
+                                run_id=h.run_id,
+                                check_name="pbp_stints",
+                                table_name="stats.lineup_stints",
+                                severity="flag",
+                                passed=False,
+                                details={
+                                    "season_id": season_id,
+                                    "season_type": stype,
+                                    "game_id": game_id,
+                                    "error": (
+                                        "no game context (team logs)"
+                                        if rep is None
+                                        else rep.stint_error
+                                        or (
+                                            "final score differs from box"
+                                            if rep.score_matches_box is False
+                                            else None
+                                        )
+                                    ),
+                                    "pbp_error": rep.pbp_error if rep else None,
+                                },
+                            )
+                        )
+                    _watermark(s, source_id, "pbp", game_id, final and ok)
+                done += 1
+                failed += not ok
+                fallback += bool(rep and rep.lineup_source == "rotation")
+                h.add_rows(rep.events if rep else 0)
+                if done % 50 == 0 or done == len(rows):
+                    typer.echo(
+                        f"{done}/{len(rows)} games (latest {game_id} {game_date}); "
+                        f"{fallback} via gamerotation, {failed} with stint problems; "
+                        f"{ctx.fetcher.requests_sent} requests",
+                    )
+    except Exception as exc:
+        _guard(exc)
+        return
+    typer.echo(f"done: {done} games, {failed} with stint problems, {fallback} via gamerotation")
 
 
 def _curated_check(load: bool) -> None:
@@ -644,6 +954,25 @@ def quality(
         mark = "ok  " if ok else ("FAIL" if sev == "block" else "warn")
         extra = {k: v for k, v in details.items() if k not in ("season_id", "season_type")}
         typer.echo(f"{mark} {sid} {stype:<8} {name:<36} {extra}")
+
+
+@app.command()
+def health(
+    out: Annotated[Path, typer.Option(help="Where to write the HTML page")] = Path(
+        "reports/data-health.html"
+    ),
+) -> None:
+    """Data-health page: coverage, reconciliation, failed checks, runs, Phase 2 criteria."""
+    from swish.quality.health import collect, render_html
+
+    with session_factory().begin() as s:
+        rep = collect(s)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(render_html(rep), encoding="utf-8")
+    for c in rep.criteria:
+        typer.echo(f"{'met    ' if c.passed else 'NOT MET'}  {c.name}: {c.detail}")
+    unexplained = [f for f in rep.failures if not f["explained"]]
+    typer.echo(f"{len(rep.failures)} failed checks ({len(unexplained)} unexplained); wrote {out}")
 
 
 @app.command()

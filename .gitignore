@@ -9,3 +9,4 @@ data/*
 !data/curated/
 mlruns/
 .DS_Store
+reports/

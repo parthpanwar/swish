@@ -34,8 +34,7 @@ Antigravity reads project rules from `AGENTS.md` in the workspace folder (offici
 **Switching back to Claude later:** nothing to convert. `CLAUDE.md` imports `AGENTS.md`, and both tools update the same `docs/HANDOFF.md`.
 **Different machine?** See §4 to rebuild. Ingestion is reproducible and takes about an hour.
 
-> ⚠️ **Nothing has been committed to git yet.** Everything is untracked on branch `main`. To make a safety snapshot, run in the `swish` folder:
-> `git add -A && git commit -m "SWISH Phases 1-2: ingestion, stats, tracking, CBA, contracts, assumption layer"`
+> Work is committed to git on branch `main` (local only, never pushed). Commit after each finished piece.
 > (`data/raw` and `.env` are gitignored. `data/curated` *is* tracked, as it should be.)
 
 ---
@@ -49,7 +48,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 
 **Rules file:** `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it).
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 137 pytest tests (unit plus DB integration) all pass. Migrations are at **0011**.
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 140 pytest tests (unit plus DB integration) all pass. Migrations are at **0012**.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
@@ -107,7 +106,7 @@ All 30 teams have **0 missing players** on their 2026-27 roster snapshot:
 | UTA | $185.95M | $157.64M-$200.91M | 0 |
 | WAS | $230.39M | $189.59M-$247.68M | 0 |
 
-Excludes dead money, cap holds and incentive bonuses (not modelled).
+Excludes incentive bonuses (not modelled). Dead money and cap holds are wired into `swish payroll` (tables `finance.dead_money`, `finance.cap_holds`), but no entries are curated yet (`data/curated/cba/dead_money.yaml` is empty), so these totals are unchanged.
 
 ### Owner decisions (from chat)
 - NBA Stats **approved** (personal, non-commercial research; raw caching OK).

@@ -3,8 +3,8 @@
 One season partition = (season_id, season_type) = four requests:
 ``leaguegamelog`` (T and P), ``leaguedashplayerstats`` (Base and Advanced, totals).
 
-Known gaps: play-in games (SeasonType 'PlayIn', from 2020-21) are not loaded yet; games started
-is not in leaguedashplayerstats and comes from box scores later.
+Play-in games (SeasonType 'PlayIn', from 2020-21) load as season type 'playin'.
+Known gap: games started is not in leaguedashplayerstats and comes from box scores later.
 """
 
 from __future__ import annotations

@@ -22,7 +22,8 @@ from sqlalchemy.orm import Mapped, declared_attr, mapped_column
 from swish.db.models.base import Base
 from swish.db.models.mixins import ProvenanceMixin, quality_check
 
-SEASON_TYPE_CHECK = "season_type IN ('regular', 'playoffs')"
+# Play-in games (from 2020-21) are their own season type, as NBA Stats lists them.
+SEASON_TYPE_CHECK = "season_type IN ('regular', 'playoffs', 'playin')"
 
 
 class BoxMixin:
