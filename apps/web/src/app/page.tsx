@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Ball } from "@/components/Ball";
+import { IntroSplash } from "@/components/IntroSplash";
 import { KindLegend } from "@/components/Money";
 import { PayrollGauge } from "@/components/PayrollGauge";
 import { Ribbon } from "@/components/Ribbon";
@@ -39,7 +40,10 @@ export default async function Home() {
   const teams = await api.teams();
   const withPayroll = teams.filter((t) => t.payroll_estimate !== null);
   return (
-    <div className="page-in">
+    <>
+      {/* Outside .page-in: its transform animation would trap position:fixed. */}
+      <IntroSplash />
+      <div className="page-in">
       <section className="grid gap-8 pb-4 lg:grid-cols-[1.4fr_1fr] lg:items-end">
         <div>
           <p className="font-mono text-xs font-semibold uppercase tracking-widest text-ink-soft">
@@ -47,7 +51,7 @@ export default async function Home() {
           </p>
           <h1 className="mt-3 font-display text-[clamp(2.9rem,8vw,6.2rem)] font-normal leading-[0.95] tracking-[-0.035em]">
             Every payr
-            <Ball />
+            <Ball id="hero-ball" />
             ll
             <br />
             in the league.
@@ -115,6 +119,7 @@ export default async function Home() {
         Totals mix observed salaries and labelled assumptions, so each is an estimate with a range. Gauge: volt band =
         range, black bar = estimate, solid line = salary cap, dashed orange lines = tax and aprons.
       </p>
-    </div>
+      </div>
+    </>
   );
 }

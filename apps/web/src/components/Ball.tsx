@@ -1,11 +1,21 @@
 /** A basketball set into a word, like the reference's circled photos: an orange ball inside a
- *  volt ring with an ink outline. Sized in em so it sits on the text's x-height. */
-export function Ball({ className = "" }: { className?: string }) {
+ *  volt ring with an ink outline. Sized in em so it sits on the text's x-height, unless `fill`
+ *  (the intro splash sizes its box). */
+export function Ball({
+  id,
+  fill = false,
+  className = "",
+}: {
+  id?: string;
+  fill?: boolean; // fill the parent box instead of sitting in a line of text
+  className?: string;
+}) {
   return (
     <svg
+      id={id}
       viewBox="0 0 100 100"
       aria-hidden
-      className={`inline-block h-[0.82em] w-[0.82em] align-[-0.06em] ${className}`}
+      className={`${fill ? "block h-full w-full" : "inline-block h-[0.82em] w-[0.82em] align-[-0.06em]"} ${className}`}
     >
       <circle cx="50" cy="50" r="47" fill="var(--volt)" stroke="var(--line)" strokeWidth="5" />
       <circle cx="50" cy="50" r="33" fill="var(--orange)" stroke="#0e0e0e" strokeWidth="4" />

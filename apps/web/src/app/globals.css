@@ -215,3 +215,26 @@ input:focus-visible {
   background: var(--volt);
   color: var(--on-volt);
 }
+
+/* Intro splash (components/IntroSplash.tsx). Hidden unless the pre-paint script chose to play
+   it, so there is no flash on repeat visits, with reduced motion, or without JavaScript. */
+#intro {
+  display: none;
+}
+html[data-intro="play"] #intro {
+  display: block;
+}
+html[data-intro="play"] #hero-ball {
+  visibility: hidden;
+}
+html[data-intro="play"] body {
+  overflow: hidden;
+}
+.intro-bg {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 120px 120px;
+  background-position: -1px -1px;
+}

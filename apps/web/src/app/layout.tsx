@@ -15,7 +15,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const fonts = [bricolage, spaceGrotesk, jetbrains].map((f) => f.variable).join(" ");
   return (
-    <html lang="en">
+    // suppressHydrationWarning: the intro splash sets data-intro on <html> before hydration.
+    <html lang="en" suppressHydrationWarning>
       <body className={`${fonts} min-h-screen antialiased`}>
         <header className="sticky top-0 z-20 border-b-2 border-line bg-volt text-on-volt">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">

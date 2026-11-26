@@ -52,9 +52,14 @@ Defined in `apps/web/src/app/globals.css`.
 - The ribbon scrolls continuously (38 s loop).
 - `prefers-reduced-motion` turns all of it off, ribbon included.
 
-## 8.5 The Swish loader
+## 8.5 Loading
 
-Shown only if loading takes longer than **300 ms**; it never holds a page that is ready. Current version: an outlined backboard and rim with an orange ball dropping through the net, captioned "Pulling the file…". The fuller version (a Verlet mass-spring net reacting to the ball, about 6 KB of JS, no physics library) is Phase 7. Reduced motion shows a static frame.
+**Intro splash** (`apps/web/src/components/IntroSplash.tsx`, home page): on the first hard load of a session, a full-screen hoop on grid paper. The ball drops from off-screen *through* the rim (the hoop is drawn in two layers, back and front, so the ball passes behind the front of the rim and the net), the net stretches and snaps back, then the hoop fades and the same ball spins up and shrinks into the "o" of "payroll" (`#hero-ball`). About 2 s.
+- Plays once per browser session (`sessionStorage`); any click or key skips it.
+- Never plays with `prefers-reduced-motion`, and never shows without JavaScript: an inline script decides before first paint and sets `html[data-intro="play"]`; the splash is `display:none` otherwise, so repeat visits don't flash it.
+- If the "o" is off-screen (page reloaded while scrolled), the ball fades out instead of flying.
+
+**Route loading** (`app/loading.tsx`): shown only if a page takes longer than **300 ms**; never holds a page that is ready. An outlined backboard and rim with the ball dropping through, captioned "Pulling the file…". Reduced motion shows a static frame.
 
 ## 8.6 Imagery
 
