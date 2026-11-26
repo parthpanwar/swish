@@ -36,3 +36,20 @@ class NbaApiTransport:
             raise TransportError(f"{type(exc).__name__}: {exc}", retryable=False) from exc
         status = resp._status_code if resp._status_code is not None else 0
         return TransportResponse(int(status), resp.get_response().encode("utf-8"), resp.get_url())
+
+
+class NbaStaticTransport:
+    """Static JSON files on stats.nba.com outside the ``/stats`` API (e.g. the player-movement
+    feed), fetched with nba_api's own default headers. Endpoint = the path after the host."""
+
+    BASE = "https://stats.nba.com/"
+
+    def send(self, spec: RequestSpec, timeout: float) -> TransportResponse:
+        url = self.BASE + spec.endpoint.lstrip("/")
+        try:
+            resp = requests.get(url, headers=NBAStatsHTTP.headers, timeout=timeout)
+        except (requests.Timeout, requests.ConnectionError) as exc:
+            raise TransportError(f"{type(exc).__name__}: {exc}", retryable=True) from exc
+        except requests.RequestException as exc:
+            raise TransportError(f"{type(exc).__name__}: {exc}", retryable=False) from exc
+        return TransportResponse(resp.status_code, resp.content, url)

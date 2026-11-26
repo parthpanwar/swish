@@ -854,6 +854,39 @@ def ingest_pbp_bulk(
     typer.echo(f"done: {totals}")
 
 
+@ingest_app.command("transactions")
+def ingest_transactions() -> None:
+    """NBA.com player-movement feed (July 2015 on) -> assets.transactions / transaction_assets."""
+    from swish.ingest.sources.nba_stats import transactions as tx
+    from swish.ingest.sources.nba_stats.transport import NbaStaticTransport
+
+    settings = get_settings()
+    policy = load_policy("nba_stats", settings.sources_dir)
+    sessions = session_factory()
+    ctx = IngestionContext.build(
+        policy, NbaStaticTransport(), RawStore(settings.raw_store), SqlRunRecorder(sessions),
+        cache=SqlPayloadCache(sessions),
+    )  # fmt: skip
+    players, franchises = _id_maps()
+    source_id = _source_id("nba_stats")
+    try:
+        with ctx.run("transactions", "all") as h:
+            movements = tx.parse(h.fetch(tx.request()).json())
+            with sessions.begin() as s:
+                # People missing from ref.players here never played an NBA game (camp and
+                # Exhibit 10 signings): kept by NBA person id, not queued for identity review.
+                rep = tx.load(s, movements, players, franchises, source_id, h.run_id)
+            h.add_rows(rep.assets)
+    except Exception as exc:
+        _guard(exc)
+        return
+    typer.echo(
+        f"{rep.transactions} transactions, {rep.assets} movements; "
+        f"{len(rep.unresolved_players)} people not in ref.players (never played; kept by NBA id), "
+        f"{rep.unparsed_from} trade rows without a recognised sending team"
+    )
+
+
 def _curated_check(load: bool) -> None:
     from swish.ingest.sources.curated import (
         cba,

@@ -36,3 +36,53 @@ class RosterSnapshot(ProvenanceMixin, Base):
         Text
     )  # NBA's text, e.g. "Traded from MIN on 07/10/26"
     jersey: Mapped[str | None] = mapped_column(Text)
+
+
+TRANSACTION_TYPES = ("trade", "signing", "waive", "conversion", "waiver_claim")
+
+
+class Transaction(ProvenanceMixin, Base):
+    """One NBA transaction (NBA.com player-movement feed). Trades group several movements under
+    one ``source_key`` (NBA's GroupSort)."""
+
+    __tablename__ = "transactions"
+    __table_args__ = (
+        CheckConstraint(
+            "transaction_type IN ('trade', 'signing', 'waive', 'conversion', 'waiver_claim')",
+            name="transaction_type",
+        ),
+        Index("ix_transactions_date", "transaction_date"),
+        quality_check(),
+        {"schema": "assets"},
+    )
+
+    transaction_id: Mapped[int] = mapped_column(primary_key=True)
+    source_key: Mapped[str] = mapped_column(Text, unique=True)
+    transaction_date: Mapped[date] = mapped_column(Date)
+    transaction_type: Mapped[str] = mapped_column(Text)
+    source_url: Mapped[str] = mapped_column(Text)
+
+
+class TransactionAsset(ProvenanceMixin, Base):
+    """One movement within a transaction, as NBA.com describes it. ``asset_type`` 'player' has
+    a player; 'consideration' is NBA's "draft/cash consideration" text with no pick details
+    (those come from the curated pick ledger)."""
+
+    __tablename__ = "transaction_assets"
+    __table_args__ = (
+        CheckConstraint("asset_type IN ('player', 'consideration')", name="asset_type"),
+        Index("ix_transaction_assets_player", "player_id"),
+        quality_check(),
+        {"schema": "assets"},
+    )
+
+    transaction_id: Mapped[int] = mapped_column(
+        ForeignKey("assets.transactions.transaction_id"), primary_key=True
+    )
+    seq: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    to_franchise_id: Mapped[int | None] = mapped_column(ForeignKey("ref.franchises.franchise_id"))
+    from_franchise_id: Mapped[int | None] = mapped_column(ForeignKey("ref.franchises.franchise_id"))
+    asset_type: Mapped[str] = mapped_column(Text)
+    nba_person_id: Mapped[int | None] = mapped_column()
+    player_id: Mapped[int | None] = mapped_column(ForeignKey("ref.players.player_id"))
+    description: Mapped[str] = mapped_column(Text)
