@@ -192,6 +192,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/gm/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gm Ask
+         * @description AI GM: answers only through SWISH tools; every number and player name is checked against
+         *     the tool results before the answer is returned.
+         */
+        post: operations["gm_ask_gm_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -369,6 +390,43 @@ export interface components {
             notes: string[];
             /** Rows */
             rows: components["schemas"]["FranchiseSeason"][];
+        };
+        /** GmAnswer */
+        GmAnswer: {
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
+            /** Grounded */
+            grounded: boolean;
+            /** Repaired */
+            repaired: boolean;
+            /** Removed Sentences */
+            removed_sentences: number;
+            /** Ungrounded */
+            ungrounded: string[];
+            /** Tool Calls */
+            tool_calls: components["schemas"]["GmToolCall"][];
+            /** Model */
+            model: string;
+            /** Seconds */
+            seconds: number;
+        };
+        /** GmQuestion */
+        GmQuestion: {
+            /** Question */
+            question: string;
+        };
+        /** GmToolCall */
+        GmToolCall: {
+            /** Tool */
+            tool: string;
+            /** Args */
+            args: {
+                [key: string]: unknown;
+            };
+            /** Result Preview */
+            result_preview: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1221,6 +1279,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FranchiseSim"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gm_ask_gm_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GmQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GmAnswer"];
                 };
             };
             /** @description Validation Error */

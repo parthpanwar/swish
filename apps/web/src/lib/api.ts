@@ -15,6 +15,7 @@ export type Matchup = components["schemas"]["Matchup"];
 export type ArchetypeMap = components["schemas"]["ArchetypeMap"];
 export type SeasonSim = components["schemas"]["SeasonSim"];
 export type FranchiseSim = components["schemas"]["FranchiseSim"];
+export type GmAnswer = components["schemas"]["GmAnswer"];
 export type SimTeam = components["schemas"]["SimTeam"];
 export type TradeRequest = components["schemas"]["TradeRequest"];
 export type TradeEvaluation = components["schemas"]["TradeEvaluation"];
@@ -30,6 +31,8 @@ async function get<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+export class Unavailable extends Error {}
+
 async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     method: "POST",
@@ -38,6 +41,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
   if (res.status === 404 || res.status === 422) throw new NotFound(path);
+  if (res.status === 503) throw new Unavailable(((await res.json()) as { detail: string }).detail);
   if (!res.ok) throw new Error(`SWISH API ${res.status} for ${path}`);
   return (await res.json()) as T;
 }
@@ -52,4 +56,5 @@ export const api = {
   seasonSim: () => get<SeasonSim>("/sim/season"),
   franchiseSim: (abbr: string) => get<FranchiseSim>(`/sim/franchise?team=${encodeURIComponent(abbr)}`),
   evaluateTrade: (req: TradeRequest) => post<TradeEvaluation>("/trades/evaluate", req),
+  askGm: (question: string) => post<GmAnswer>("/gm/ask", { question }),
 };

@@ -23,6 +23,7 @@ dependencies = [
   "scikit-learn>=1.9.1",
   "pyarrow>=26.0.1",
   "ortools>=9.15.6755",
+  "google-genai>=3.6.1",
 ]
 
 [project.scripts]

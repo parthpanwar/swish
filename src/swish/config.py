@@ -5,6 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +16,11 @@ class Settings(BaseSettings):
     raw_store: Path = Path("data/raw")
     sources_dir: Path = Path("docs/sources")
     redis_url: str = "redis://localhost:6379/0"
+    # AI GM (Phase 6). The key is read from the environment or .env (git-ignored), never code.
+    gemini_api_key: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("SWISH_GEMINI_API_KEY", "GEMINI_API_KEY")
+    )
+    gemini_model: str = "gemini-2.5-flash"
 
 
 @lru_cache

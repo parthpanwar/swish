@@ -1,0 +1,336 @@
+"""AI GM tools (docs/05 §5.12). Each one wraps an existing SWISH function and returns compact
+JSON. Every number in a tool result is what the API serves, with its kind (observed / assumed /
+predicted / simulated) where the API labels it. The model may only state numbers that appear in
+these results (``grounding.py`` enforces that)."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from swish.api import app as api
+from swish.api import schemas
+
+
+@dataclass(frozen=True)
+class Tool:
+    name: str
+    description: str
+    parameters: dict[str, Any]  # JSON schema (OpenAPI subset, as Gemini function declarations)
+    fn: Callable[..., Any]
+
+
+def _obj(props: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
+    return {"type": "object", "properties": props, "required": required or []}
+
+
+S = {"type": "string"}
+I = {"type": "integer"}  # noqa: E741
+
+
+def list_teams(session: Session) -> list[dict[str, Any]]:
+    out = []
+    for t in api.teams(session):
+        th = {x.name: x.value for x in t.thresholds}
+        out.append(
+            {
+                "team": t.abbreviation,
+                "name": t.name,
+                "payroll_estimate": t.payroll_estimate,
+                "payroll_kind": "assumed (estimate; range low-high)",
+                "payroll_low": t.payroll_low,
+                "payroll_high": t.payroll_high,
+                "cap_space_estimate": (th["salary_cap"] - t.payroll_estimate)
+                if t.payroll_estimate is not None and "salary_cap" in th
+                else None,
+                "roster_size": t.roster_size,
+                "missing_salaries": t.missing_salaries,
+            }
+        )
+    return out
+
+
+def team_payroll(session: Session, team: str) -> dict[str, Any]:
+    p = api.payroll(team.upper(), session)
+    return {
+        "team": p.abbreviation,
+        "season": p.season_label,
+        "total_estimate": p.total_estimate,
+        "total_low": p.total_low,
+        "total_high": p.total_high,
+        "observed_total": p.observed_total,
+        "thresholds": [t.model_dump() for t in p.thresholds],
+        "players": [
+            {
+                "player_id": ln.player_id,
+                "player": ln.player,
+                "salary": ln.estimate,
+                "kind": ln.kind,
+                "status": ln.roster_status,
+            }
+            for ln in p.lines
+        ],
+    }
+
+
+def search_players(session: Session, query: str) -> list[dict[str, Any]]:
+    return [h.model_dump() for h in api.search_players(session, query)][:8]
+
+
+def player_profile(session: Session, player_id: int) -> dict[str, Any]:
+    p = api.player(int(player_id), session)
+    reg = [s for s in p.seasons if s.season_type == "regular"][:2]
+    return {
+        "player_id": p.player_id,
+        "name": p.name,
+        "team": p.team,
+        "draft": {"year": p.draft_year, "number": p.draft_number},
+        "recent_seasons": [s.model_dump() for s in reg],
+        "archetypes": [
+            {"label": a.label, "membership": round(a.membership, 3)} for a in p.archetypes[:3]
+        ],
+        "swish_rapm_predicted": [r.model_dump() for r in p.ratings[:2]],
+        "undervaluation_latest": p.undervaluation[0].model_dump() if p.undervaluation else None,
+        "similar": [
+            {"name": c.name, "season": c.season_label, "rank": c.rank} for c in p.similar[:5]
+        ],
+    }
+
+
+def most_undervalued(session: Session, season: int, n: int = 10) -> list[dict[str, Any]]:
+    rows = session.execute(
+        text(
+            "SELECT p.full_name, u.player_id, u.value::float, u.conventional::float,"
+            " u.undervaluation::float, u.percentile::float FROM ml.player_undervaluation u"
+            " JOIN ref.players p USING (player_id)"
+            " WHERE u.model_id = (SELECT max(model_id) FROM ml.models"
+            "  WHERE name = 'undervaluation' AND status = 'production')"
+            " AND u.season_id = :s ORDER BY u.undervaluation DESC LIMIT :n"
+        ),
+        {"s": int(season), "n": max(1, min(int(n), 25))},
+    ).all()
+    return [
+        {
+            "player": r[0],
+            "player_id": r[1],
+            "impact_value": r[2],
+            "conventional_value": r[3],
+            "undervaluation": r[4],
+            "percentile": r[5],
+            "kind": "predicted",
+        }
+        for r in rows
+    ]
+
+
+def contract_surplus(session: Session, order: str = "best", n: int = 10) -> list[dict[str, Any]]:
+    direction = "DESC" if order != "worst" else "ASC"
+    rows = session.execute(
+        text(
+            "SELECT p.full_name, cs.player_id, cs.salary_usd, cs.market_value_usd, cs.surplus_usd,"
+            " cs.par::float FROM ml.contract_surplus cs JOIN ref.players p USING (player_id)"
+            " WHERE cs.model_id = (SELECT max(model_id) FROM ml.models"
+            "  WHERE name = 'contract_surplus') AND cs.season_id = 2026"
+            f" ORDER BY cs.surplus_usd {direction} LIMIT :n"
+        ),
+        {"n": max(1, min(int(n), 25))},
+    ).all()
+    return [
+        {
+            "player": r[0],
+            "player_id": r[1],
+            "salary_2026": r[2],
+            "market_value_2026": r[3],
+            "surplus_2026": r[4],
+            "par": r[5],
+            "kind": "predicted",
+        }
+        for r in rows
+    ]
+
+
+def season_outlook(session: Session) -> dict[str, Any]:
+    s = api.season_sim(session)
+    return {
+        "kind": "simulated",
+        "season": s.season_label,
+        "iterations": s.iterations,
+        "teams": [
+            {
+                "team": t.abbreviation,
+                "conference": t.conference,
+                "wins_mean": t.wins_mean,
+                "wins_p10": t.wins_p10,
+                "wins_p90": t.wins_p90,
+                "p_playoffs": t.p_playoffs,
+                "p_title": t.p_title,
+                "pick_2027_p_first": t.pick_dist[0],
+                "pick_2027_expected_slot": t.pick_expected_slot,
+            }
+            for t in s.teams
+        ],
+    }
+
+
+def franchise_outlook(session: Session, team: str, seasons: int = 5) -> dict[str, Any]:
+    f = api.franchise_sim(session, team.upper(), max(1, min(int(seasons), 10)), 5000, 0.6)
+    return {
+        "kind": "simulated",
+        "team": f.team,
+        "assumptions": f.notes,
+        "rows": [r.model_dump() for r in f.rows],
+    }
+
+
+def _pick_list(picks: list[str] | None) -> list[schemas.TradePick]:
+    out = []
+    for s in picks or []:
+        a, y, r = str(s).upper().split("-")
+        out.append(schemas.TradePick(original=a, year=int(y), round=int(r)))
+    return out
+
+
+def evaluate_trade(
+    session: Session,
+    team_a: str,
+    team_b: str,
+    a_sends: list[int] | None = None,
+    b_sends: list[int] | None = None,
+    a_picks: list[str] | None = None,
+    b_picks: list[str] | None = None,
+) -> dict[str, Any]:
+    req = schemas.TradeRequest(
+        sides=[
+            schemas.TradeSide(
+                team=team_a, players=[int(x) for x in a_sends or []], picks=_pick_list(a_picks)
+            ),
+            schemas.TradeSide(
+                team=team_b, players=[int(x) for x in b_sends or []], picks=_pick_list(b_picks)
+            ),
+        ]
+    )
+    r = api.evaluate_trade(req, session)
+    return {
+        "issues": r.issues,
+        "not_checked": r.not_checked,
+        "legality": {
+            k: {
+                "status": v.status,
+                "covered_by": v.covered_by,
+                "outgoing": v.outgoing,
+                "incoming": v.incoming,
+                "post_salary": v.post_salary,
+            }
+            for k, v in r.legality.items()
+        },
+        "value": {
+            k: {
+                "surplus_change_2026": v.surplus_change_2026,
+                "par_change": v.par_change,
+                "pick_par4_change": v.pick_par4_change,
+            }
+            for k, v in r.value.items()
+        },
+        "kinds": "legality uses assumed salaries; surplus/PAR predicted; 2027 picks simulated",
+    }
+
+
+def search_trades(session: Session, us: str, them: str, max_players: int = 2) -> dict[str, Any]:
+    r = api.search_trades(session, us, them, max(1, min(int(max_players), 3)), 0.0, 3)
+    return {
+        "kind": "predicted",
+        "objective": r.objective,
+        "packages": [
+            {
+                "send": [a.name for a in p.send],
+                "receive": [a.name for a in p.receive],
+                "value_change": p.value_change,
+                "legal_us": p.legal_us,
+                "legal_them": p.legal_them,
+            }
+            for p in r.packages
+        ],
+    }
+
+
+TOOLS: list[Tool] = [
+    Tool(
+        "list_teams",
+        "All 30 teams' 2026-27 payroll estimate, cap space estimate, roster size.",
+        _obj({}),
+        list_teams,
+    ),
+    Tool(
+        "team_payroll",
+        "One team's payroll lines (salary per player, kind) and cap/tax/apron thresholds.",
+        _obj({"team": S}, ["team"]),
+        team_payroll,
+    ),
+    Tool(
+        "search_players",
+        "Find players by name; returns player_id, name, team.",
+        _obj({"query": S}, ["query"]),
+        search_players,
+    ),
+    Tool(
+        "player_profile",
+        "A player's recent box score, archetypes, SWISH-RAPM impact rating, "
+        "undervaluation and most similar players.",
+        _obj({"player_id": I}, ["player_id"]),
+        player_profile,
+    ),
+    Tool(
+        "most_undervalued",
+        "Players whose impact most exceeds their box-score reputation in a "
+        "season (season_id = start year, e.g. 2025 for 2025-26).",
+        _obj({"season": I, "n": I}, ["season"]),
+        most_undervalued,
+    ),
+    Tool(
+        "contract_surplus",
+        "2026-27 contract surplus leaders: order 'best' (bargains) or 'worst' (overpaid).",
+        _obj({"order": S, "n": I}),
+        contract_surplus,
+    ),
+    Tool(
+        "season_outlook",
+        "Simulated 2026-27 wins, playoff and title odds, 2027 pick odds for every team.",
+        _obj({}),
+        season_outlook,
+    ),
+    Tool(
+        "franchise_outlook",
+        "Simulated multi-season wins outlook for one team (labelled assumptions).",
+        _obj({"team": S, "seasons": I}, ["team"]),
+        franchise_outlook,
+    ),
+    Tool(
+        "evaluate_trade",
+        "Check a two-team trade: CBA salary matching and each side's value "
+        "change. Players by player_id; picks as 'ORIG-YEAR-ROUND' e.g. 'BOS-2027-1'.",
+        _obj(
+            {
+                "team_a": S,
+                "team_b": S,
+                "a_sends": {"type": "array", "items": I},
+                "b_sends": {"type": "array", "items": I},
+                "a_picks": {"type": "array", "items": S},
+                "b_picks": {"type": "array", "items": S},
+            },
+            ["team_a", "team_b"],
+        ),
+        evaluate_trade,
+    ),
+    Tool(
+        "search_trades",
+        "Search salary-legal player packages between two teams that raise "
+        "the first team's contract surplus.",
+        _obj({"us": S, "them": S, "max_players": I}, ["us", "them"]),
+        search_trades,
+    ),
+]
+BY_NAME = {t.name: t for t in TOOLS}

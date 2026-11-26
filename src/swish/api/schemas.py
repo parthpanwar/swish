@@ -383,3 +383,25 @@ class FranchiseSim(BaseModel):
     resign_p: float
     notes: list[str]
     rows: list[FranchiseSeason]
+
+
+class GmQuestion(BaseModel):
+    question: str
+
+
+class GmToolCall(BaseModel):
+    tool: str
+    args: dict[str, object]
+    result_preview: str
+
+
+class GmAnswer(BaseModel):
+    question: str
+    answer: str
+    grounded: bool
+    repaired: bool
+    removed_sentences: int
+    ungrounded: list[str]
+    tool_calls: list[GmToolCall]
+    model: str
+    seconds: float

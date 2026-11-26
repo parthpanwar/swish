@@ -668,3 +668,25 @@ def franchise_sim(
         team=abbr, iterations=res["iterations"], seasons=res["seasons"],
         resign_p=res["resign_p"], notes=res["notes"], rows=rows,
     )  # fmt: skip
+
+
+@app.post("/gm/ask", response_model=schemas.GmAnswer)
+def gm_ask(req: schemas.GmQuestion, session: SessionDep) -> schemas.GmAnswer:
+    """AI GM: answers only through SWISH tools; every number and player name is checked against
+    the tool results before the answer is returned."""
+    from swish.gm import agent
+
+    q = req.question.strip()
+    if not 3 <= len(q) <= 500:
+        raise HTTPException(422, "question must be 3-500 characters")
+    try:
+        client, model = agent.gemini_from_settings()
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc)) from exc
+    a = agent.ask(session, q, client, model_name=model)
+    return schemas.GmAnswer(
+        question=a.question, answer=a.answer, grounded=a.grounded, repaired=a.repaired,
+        removed_sentences=a.removed_sentences,
+        ungrounded=a.report.ungrounded_numbers + a.report.ungrounded_names,
+        tool_calls=[schemas.GmToolCall(**t) for t in a.trace], model=a.model, seconds=a.seconds,
+    )  # fmt: skip

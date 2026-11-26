@@ -1211,6 +1211,8 @@ ml_app = typer.Typer(help="Model fitting (Player DNA)", no_args_is_help=True)
 app.add_typer(ml_app, name="ml")
 sim_app = typer.Typer(help="Simulation (Front Office)", no_args_is_help=True)
 app.add_typer(sim_app, name="sim")
+gm_app = typer.Typer(help="AI General Manager", no_args_is_help=True)
+app.add_typer(gm_app, name="gm")
 
 
 @features_app.command("build")
@@ -1363,6 +1365,20 @@ def sim_season(
     with session_factory().begin() as s:
         run_id, lg = run(s, season, iters, seed, code_version())
     typer.echo(f"sim run {run_id}: {iters} iterations; " + "; ".join(lg.notes))
+
+
+@gm_app.command("ask")
+def gm_ask(question: Annotated[str, typer.Argument(help="question for the AI GM")]) -> None:
+    """Ask the AI GM (needs SWISH_GEMINI_API_KEY or GEMINI_API_KEY)."""
+    from swish.gm import agent
+
+    client, model = agent.gemini_from_settings()
+    with session_factory()() as s:
+        a = agent.ask(s, question, client, model_name=model)
+    typer.echo(a.answer)
+    bad = a.report.ungrounded_numbers + a.report.ungrounded_names
+    status = "grounded" if a.grounded else f"NOT grounded: {bad}"
+    typer.echo(f"\n[{model} · {a.seconds}s · {len(a.trace)} tool calls · {status}]")
 
 
 @ml_app.command("label-archetypes")
