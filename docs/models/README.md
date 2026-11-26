@@ -5,9 +5,9 @@ One card per model, with the fields from `docs/05-ml-research-plan.md`: target, 
 | Model | Card | Status |
 |---|---|---|
 | Player archetypes (GMM, K = 7) | [archetypes.md](archetypes.md) | production; labels approved 2026-11-26 |
-| SWISH-RAPM | not yet | waits for the play-by-play backfill (lineup stints) |
-| Player similarity (weighted Euclidean) | [similarity.md](similarity.md) | candidate; beats the age baseline on test |
-| Projections | not yet | needs RAPM |
+| SWISH-RAPM | [rapm.md](rapm.md) | production; beats league average, on/off and plain RAPM on both test seasons |
+| Player similarity (weighted Euclidean) | [similarity.md](similarity.md) | production; beats the age baseline on test, served on player pages |
+| Projections | not yet | next (target: SWISH-RAPM) |
 
 ## Run tracking (deviation from the blueprint)
 

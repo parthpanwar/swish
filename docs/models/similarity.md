@@ -1,6 +1,6 @@
 # Model card: Player similarity (`weighted_euclidean_v1`)
 
-**Status:** `candidate`, `ml.models.model_id = 2`. It beats its baseline on the held-out seasons (below). It hasn't been promoted yet because nothing serves it in the UI.
+**Status:** `production` (promoted 2026-11-26), `ml.models.model_id = 2`. It beats its baseline on the held-out seasons (below) and is served on player pages.
 
 ## Target
 

@@ -133,6 +133,17 @@ class Comparable(BaseModel):
     most_different: list[dict[str, object]]
 
 
+class Rating(BaseModel):
+    season_id: int
+    season_label: str
+    o: float
+    d: float
+    net: float
+    se_o: float | None
+    se_d: float | None
+    possessions: float
+
+
 class Player(BaseModel):
     player_id: int
     name: str
@@ -156,3 +167,4 @@ class Player(BaseModel):
     archetypes: list[ArchetypeShare] = []  # soft memberships, highest first
     similar_season: int | None = None
     similar: list[Comparable] = []  # nearest player-seasons of other players
+    ratings: list[Rating] = []  # SWISH-RAPM windows (production model), newest first

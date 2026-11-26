@@ -28,6 +28,11 @@ from swish.models.rapm import prior as pr
 
 VALIDATION_ORIGINS = list(range(2013, 2023))  # predict 2014-15 .. 2023-24
 TEST_ORIGINS = [2023, 2024]  # predict 2024-25, 2025-26
+# Grid 1 (lam 1000-8000, alpha 1/10/100) put the best lam at the edge (8000) and showed alpha
+# barely matters (research/reports/rapm_eval_grid1.json); grid 2 extends lam, chosen on
+# validation only.
+SWISH_LAMS = [3000, 5000, 8000, 12000, 20000, 35000, 60000]
+SWISH_ALPHAS = [10.0, 100.0]
 
 
 def score(rt: r.Ratings, st: pd.DataFrame, t: int) -> float:
@@ -68,7 +73,7 @@ def main() -> None:
                 ]
             )
         )
-        for lam, alpha in product([1000, 2000, 3000, 5000, 8000], [1.0, 10.0, 100.0])
+        for lam, alpha in product(SWISH_LAMS, SWISH_ALPHAS)
     }
     s_lam, s_alpha = min(swish_grid, key=lambda k: swish_grid[k])
 

@@ -283,6 +283,11 @@ export interface components {
              * @default []
              */
             similar: components["schemas"]["Comparable"][];
+            /**
+             * Ratings
+             * @default []
+             */
+            ratings: components["schemas"]["Rating"][];
         };
         /** PlayerHit */
         PlayerHit: {
@@ -296,6 +301,25 @@ export interface components {
             to_year: number | null;
             /** Team */
             team: string | null;
+        };
+        /** Rating */
+        Rating: {
+            /** Season Id */
+            season_id: number;
+            /** Season Label */
+            season_label: string;
+            /** O */
+            o: number;
+            /** D */
+            d: number;
+            /** Net */
+            net: number;
+            /** Se O */
+            se_o: number | null;
+            /** Se D */
+            se_d: number | null;
+            /** Possessions */
+            possessions: number;
         };
         /** SeasonLine */
         SeasonLine: {

@@ -125,6 +125,8 @@ export default async function PlayerPage({ params }: Props) {
         </section>
       )}
 
+      {p.ratings.length > 0 && <Impact p={p} />}
+
       {p.archetypes.length > 0 && <Dna p={p} />}
 
       <SeasonTable seasons={p.seasons} />
@@ -339,6 +341,71 @@ function Dna({ p }: { p: Player }) {
           ))}
         </ol>
       </div>
+    </section>
+  );
+}
+
+function signed(v: number): string {
+  return `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
+}
+
+function Impact({ p }: { p: Player }) {
+  const latest = p.ratings[0];
+  const se = (a: number | null | undefined, b: number | null | undefined) =>
+    a != null && b != null ? Math.sqrt(a * a + b * b) : null;
+  const netSe = se(latest.se_o, latest.se_d);
+  const max = Math.max(4, ...p.ratings.map((r) => Math.abs(r.net) + (se(r.se_o, r.se_d) ?? 0)));
+  return (
+    <section className="box box-shadow p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-2xl tracking-tight">Impact · SWISH-RAPM</h2>
+        <span className="font-mono text-xs text-ink-soft">
+          points per 100 possessions vs an average player · predicted, with ±1 SE
+        </span>
+      </div>
+      <div className="mt-4 grid grid-cols-3 gap-4">
+        {[
+          ["Net", latest.net, netSe],
+          ["Offence", latest.o, latest.se_o],
+          ["Defence", latest.d, latest.se_d],
+        ].map(([k, v, e], i) => (
+          <div key={String(k)} className={`border-2 border-line p-3 ${i === 0 ? "bg-orange text-[#0e0e0e]" : "bg-surface-2"}`}>
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-widest">{String(k)}</p>
+            <p className="num mt-1 font-display text-3xl font-semibold tracking-tight">
+              {signed(Number(v))}
+              {e != null && <span className="ml-1.5 align-middle font-mono text-xs font-normal">±{Number(e).toFixed(1)}</span>}
+            </p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-ink-soft">
+        {latest.season_label} window (that season and the two before it, older seasons weighted less) ·{" "}
+        {Math.round(latest.possessions).toLocaleString()} possessions that season
+      </p>
+      <ul className="mt-5 space-y-1.5" aria-label="Net rating by season">
+        {p.ratings.map((r) => {
+          const e = se(r.se_o, r.se_d) ?? 0;
+          const left = 50 + ((Math.min(r.net, 0) - 0) / max) * 50;
+          const width = (Math.abs(r.net) / max) * 50;
+          return (
+            <li key={r.season_id} className="grid grid-cols-[5.5rem_1fr_4.5rem] items-center gap-3 text-xs">
+              <span className="num font-mono text-ink-soft">{r.season_label}</span>
+              <span className="relative h-3 border-2 border-line bg-surface-2" aria-hidden>
+                <span className="absolute inset-y-0 left-1/2 w-px bg-ink-soft" />
+                <span
+                  className={`absolute inset-y-0 ${r.net >= 0 ? "bg-orange" : "bg-red"}`}
+                  style={{ left: `${left}%`, width: `${width}%` }}
+                />
+                <span
+                  className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-ink"
+                  style={{ left: `${50 + ((r.net - e) / max) * 50}%`, width: `${((2 * e) / max) * 50}%` }}
+                />
+              </span>
+              <span className="num text-right font-mono">{signed(r.net)}</span>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

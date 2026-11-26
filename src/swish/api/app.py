@@ -317,6 +317,7 @@ def player(player_id: int, session: SessionDep) -> schemas.Player:
         archetypes=archetypes,
         similar_season=sim_season,
         similar=similar,
+        ratings=_ratings(session, player_id),
         team=roster["team"],
         roster_status=roster["roster_status"],
         seasons=seasons,
@@ -393,3 +394,22 @@ def _similar(session: Session, player_id: int) -> tuple[int | None, list[schemas
         )
         for r in out
     ]  # fmt: skip
+
+
+def _ratings(session: Session, player_id: int) -> list[schemas.Rating]:
+    rows = session.execute(
+        text(
+            """
+            SELECT r.season_id, r.o::float AS o, r.d::float AS d, r.net::float AS net,
+                   r.se_o::float AS se_o, r.se_d::float AS se_d,
+                   r.possessions::float AS possessions
+            FROM ml.player_ratings r
+            WHERE r.player_id = :p AND r.model_id = (
+                SELECT model_id FROM ml.models WHERE name = 'rapm' AND status = 'production'
+                ORDER BY model_id DESC LIMIT 1)
+            ORDER BY r.season_id DESC
+            """
+        ),
+        {"p": player_id},
+    ).mappings()
+    return [schemas.Rating(season_label=season_label(r["season_id"]), **r) for r in rows]
