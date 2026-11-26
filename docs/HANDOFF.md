@@ -48,16 +48,19 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 
 **Rules file:** `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it).
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 140 pytest tests (unit plus DB integration) all pass. Migrations are at **0012**.
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 152 pytest tests (unit plus DB integration) all pass. Migrations are at **0013**.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
 |---|---|---|
 | Players | 5,200 (NBA person ID is the identity anchor), with draft year/round/pick | NBA Stats `commonallplayers`, `drafthistory` |
 | Franchises, team eras | 30 franchises; 34 eras from game-log names (e.g. NJN→BKN, Bobcats→Hornets, NOH→NOP) | NBA Stats |
-| Games, team/player game logs | **2010-11 → 2026-27** regular season and playoffs: 20,719 games, 438,687 player-games | `leaguegamelog` |
+| Games, team/player game logs | **2010-11 → 2026-27** regular season, playoffs and play-in (2020-21 →): 20,764 games (19,389 regular, 1,339 playoffs, 36 play-in), 439,626 player-games | `leaguegamelog` |
 | Player season box and advanced | 12,246 player-seasons (all-teams total row, plus per-team rows derived from logs) | `leaguedashplayerstats` |
 | Tracking (8 families), hustle, shot zones | Tracking 2013-14 →, hustle 2015-16 → (2015-16 regular flagged `suspect`), shot zones 2010-11 → | `leaguedashptstats` etc. |
+| Play types (Synergy) | 2012-13 → 2026-27, offence (11 types) and defence (7), per player-team, regular and playoffs: 104,946 rows. Probed: 2010-11 and 2011-12 empty. Source lists only rows above its possession threshold. | `synergyplaytypes` |
+| Defensive matchups | 2016-17 → 2026-27 regular and playoffs: 1,310,742 offence-defence pairs. 2016-17 is a partial sample (flagged `suspect`). Playoffs need `PORound=0`. | `leagueseasonmatchups` |
+| Play-by-play and lineup stints | **Backfill in progress** (started 2026-11-26 ~14:10 IST, 20,735 games, newest first, ~19 h). Progress: `data/logs/pbp-backfill.log` or `swish health`. | `playbyplayv3` (+ `gamerotation` fallback), ADR 0001 |
 | Metric coverage | Every metric's first/last season with **non-zero** data, 1996-97 → | coverage probe |
 | Rosters | All 30 teams, snapshot dated 2026-11-26 (525 players, two-way status) | `commonteamroster` |
 | CBA parameters | 2023-24 → 2026-27: cap, tax, aprons, minimum team salary, mid-level exceptions, bi-annual exception (36 values, each cited) | `data/curated/cba/parameters.yaml` |
@@ -68,7 +71,10 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 
 ### Data-quality results
 - Player points equal team points in **41,436 of 41,436** team-games. All IDs resolve. Every blocking check passes in all 33 season partitions.
-- Known source quirks are handled and documented in `docs/04-ingestion-strategy.md` §4.8: neutral-site games (11), the cancelled BOS-IND game (2013-04-16), zero-filled pre-coverage seasons, a one-point totals-vs-logs mismatch (2022-23), and the partial 2015-16 hustle sample.
+- Known source quirks are handled and documented in `docs/04-ingestion-strategy.md` §4.8: neutral-site games (11), the cancelled BOS-IND game (2013-04-16), zero-filled pre-coverage seasons, a one-point totals-vs-logs mismatch (2022-23), a zero-minute game-log row (2021-22 playoffs), the partial 2015-16 hustle sample and the partial 2016-17 matchups.
+- **`swish health`** writes `reports/data-health.html` (gitignored) with coverage per season, failed checks (explained or not), latest runs and the Phase 2 exit criteria. On 2026-11-26: points reconcile 100%, 0 unresolved IDs, all flags explained; the play-by-play criteria wait on the backfill.
+- **Identity review queue:** 1 pending. Synergy ID `267634` = "Milos Teodosic" (LAC 2017-19), candidate ref player 4518 (NBA person 1628462). Exact name/team match but not mapped; review, then add a `ref.player_id_map` row and rerun `swish ingest playtypes --first 2017 --last 2018`.
+- Unexplained (documented, not a failed check): play-type playoff rows drop from ~2,300-2,900 to ~810-860 per postseason from 2023-24.
 
 ### Payroll across all 30 NBA teams (`swish payroll --team X`)
 All 30 teams have **0 missing players** on their 2026-27 roster snapshot:
@@ -153,7 +159,13 @@ NBA Stats blocks cloud and datacentre IPs, so run ingestion from a home machine.
 | `docs/sources/*.md` | terms-review record for each source (adapters check `status`) |
 | `docs/02-data-sources.md` §2.2-2.3.1 | probed coverage, the contract-data problem, the assumption layer |
 
-CLI: `swish sources | coverage | quality | payroll --team X | curated validate|load | estimates build | ingest players|probe-coverage|replay-coverage|seasons|tracking|rosters|draft`
+| `src/swish/ingest/sources/nba_stats/pbp.py`, `pbp_load.py` | play-by-play parser and SWISH's own stint builder (ADR 0001) |
+| `src/swish/ingest/sources/nba_stats/playtypes.py` | play types and defensive matchups |
+| `src/swish/orchestration/definitions.py` | Dagster assets (season partitions), daily schedules. `uv run dagster dev -m swish.orchestration.definitions` |
+| `src/swish/quality/health.py` | data-health page and Phase 2 exit criteria |
+| `docs/adr/` | decision records (0001: play-by-play from NBA Stats) |
+
+CLI: `swish sources | coverage | quality | health | payroll --team X | curated validate|load | estimates build | ingest players|probe-coverage|replay-coverage|seasons|tracking|rosters|draft|playtypes|matchups|pbp`
 
 ## 6. Next steps (in priority order)
 1. **Rule-based assumption methods implemented (✅ done 2026-11-26):**
@@ -162,8 +174,13 @@ CLI: `swish sources | coverage | quality | payroll --team X | curated validate|l
    - **Incentive-split method:** bounds base compensation under CBA 15% incentive limit and 8% raise rules.
    - **All 30 teams curated and loaded (✅ done 2026-11-26):** All 30 NBA teams now have 100% contract ledger coverage for 2026-27 with **0 missing players**.
    - **Dead money and cap holds modelled (✅ done 2026-11-26):** Tables `finance.dead_money` and `finance.cap_holds` added in migration `0012`, with curated loader in `data/curated/cba/dead_money.yaml` and integrated into `swish payroll`.
-2. **Remaining Phase 2 items** (`docs/06-mvp-and-roadmap.md`): play-by-play backfill via SportsDataverse (review `docs/sources/sportsdataverse.md` first, with the owner's approval in chat), lineup stints via the `pbpstats` package, Dagster assets and schedule, data-health page, playoffs coverage probe, play types, defensive matchups, play-in games.
-3. Then **Phase 3: Player DNA** (`docs/05-ml-research-plan.md`): feature sets v1 → SWISH-RAPM → GMM archetypes → similarity → projections, each with a model card that beats its baseline on the held-out 2024-25 and 2025-26 seasons.
+2. **Phase 2 built (✅ 2026-11-26):** play-in games, play types, defensive matchups, play-by-play + lineup stints (NBA Stats, ADR 0001, not SportsDataverse, which is still `pending_review` and ESPN-derived), Dagster assets and schedules, data-health page.
+3. **Finish Phase 2:**
+   - Let the play-by-play backfill finish (`data/logs/pbp-backfill.log`). If it stops (block, reboot), rerun `nohup uv run swish ingest pbp --first 2010 > data/logs/pbp-backfill.log 2>&1 &`; finished games are skipped. Don't run other NBA Stats ingests at the same time (it doubles the request rate).
+   - Then run `swish health` and check stint coverage ≥ 99% of games; look at `pbp_stints` failures (`swish quality`) and fix the builder where the cause is ours.
+   - Then the playoffs coverage probe: `swish ingest probe-coverage --first 1996 --playoffs` (~1,000 requests), after the backfill.
+   - Review the identity queue item above.
+4. Then **Phase 3: Player DNA** (`docs/05-ml-research-plan.md`): feature sets v1 → SWISH-RAPM (input: `stats.lineup_stints`) → GMM archetypes → similarity → projections, each with a model card that beats its baseline on the held-out 2024-25 and 2025-26 seasons.
 
 ## 7. Lessons learned (avoid repeating)
 - Search summaries mislabel estimates as facts. Verified page reads caught about 10 such errors. Always read the page.
@@ -171,3 +188,5 @@ CLI: `swish sources | coverage | quality | payroll --team X | curated validate|l
 - A split-salary range assuming equal raises collapsed the middle seasons. Bounds now use "tent" profiles (unequal raises allowed).
 - `ILIKE '%DEN%'` matched "Golden State". Exact abbreviation now comes first.
 - Large single-statement inserts exceed Postgres's 65,535-parameter limit. `db/upsert.py` batches them.
+- Probe coverage starts instead of trusting the blueprint: play types start in 2012-13, not ~2015-16. Empty responses can also be a missing parameter (matchup playoffs needed `PORound=0`), so check the echoed `parameters` before calling a season "not covered".
+- `playbyplayv3` substitutions name the incoming player only in text, with suffixes dropped ("Butler" = Jimmy Butler III) and multi-letter abbreviations for shared surnames ("Shel. Williams").
