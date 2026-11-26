@@ -2,6 +2,12 @@
 
 **Status:** `production` (promoted 2026-11-26). The labels were drafted by Claude from the centroid profiles below and **approved by the owner** in chat on 2026-11-26. `ml.models.model_id = 1`.
 
+**Promotion basis:** archetypes are unsupervised, so there is no baseline to beat in the supervised sense. Promotion rested on:
+1. The stability bar: median bootstrap ARI ≥ 0.6. Met, at 0.658.
+2. Held-out behaviour: 2024-25 and 2025-26 are assigned about as confidently as training (mean max membership 0.829 vs 0.843), and archetype shares stay close to training.
+3. Year-over-year changes track real feature change (82% retention when features are stable, 64% when they move).
+4. Owner approval of the labels.
+
 ## Target
 
 Unsupervised. Each qualified player-season gets a **soft membership** over 7 playing-style archetypes: the probability that their style profile belongs to each Gaussian mixture component. Memberships above 0.05 are stored in `ml.player_archetypes` (1.74 per player-season on average, at most 5).
