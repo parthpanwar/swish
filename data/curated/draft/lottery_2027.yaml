@@ -1,0 +1,33 @@
+# 2027 NBA Draft Lottery ("3-2-1 Lottery"), from NBA official releases read in full 2026-11-27.
+# The odds PDF linked from the release (ak-static.cms.nba.com/.../NBA-3-2-1-Draft-Lottery.pdf)
+# could not be read: it downloads instead of rendering, and the fetch timed out. So the odds
+# here are SIMULATED from the stated rules, not copied from a table.
+
+source: https://pr.nba.com/nba-board-of-governors-approves-new-draft-lottery-system-to-address-tanking/
+draft_years: [2027, 2028, 2029]
+participants: 16
+balls:
+  quote: "Each team participating in the Draft Lottery will receive three, two or one lottery ball for the drawing."
+  non_play_in: 3            # "Teams that do not qualify for the NBA Playoffs or NBA Play-In Tournament will receive three lottery balls each"
+  relegated_worst: 3        # "the teams with the three worst records will be “draft relegated” and lose one of their lottery balls"
+  relegated: 2
+  play_in_9_10: 2           # "The No. 9 and No. 10 Play-In seeds in each conference will receive two lottery balls each"
+  play_in_7v8_loser: 1      # "the losers of the No. 7 vs. No. 8 Play-In games in each conference will receive one lottery ball each"
+drawing:
+  quote: "Lottery balls allocated to all 16 participating teams will be drawn to determine the order of selection for the first 16 picks"
+floors:
+  quote: "Each draft-relegated team will receive, at worst, the No. 12 pick in the NBA Draft.  All other lottery teams can fall as far as the No. 16 pick."
+  relegated_worst_pick: 12
+restrictions:
+  quote: "No team’s pick will be permitted to be the first pick in two consecutive NBA Drafts or a top-five pick in three consecutive NBA Drafts."
+  applies_to: original team's own pick, whoever holds it
+  # 2026 lottery: https://pr.nba.com/2026-nba-draft-lottery-results/  (1. Washington ... 5. LA Clippers (from Indiana))
+  # 2025 lottery: https://pr.nba.com/2025-nba-draft-lottery-results/  (1. Dallas, 2. San Antonio, 3. Philadelphia, 4. Charlotte, 5. Utah)
+  no_first_pick_2027: [WAS]          # own pick was No. 1 in 2026
+  no_top_five_2027: [UTA]            # own pick top-5 in 2025 (5) and 2026 (2)
+assumptions:  # not stated in the releases; labelled as SWISH assumptions
+  - Draws are weighted by balls, without replacement (a team leaves the drum once it has a pick).
+  - A floor binds when the remaining picks up to No. 12 equal the number of undrawn relegated teams; those picks then go to relegated teams, drawn by balls.
+  - A restricted team is skipped for the picks it can't take.
+  - Picks 17-30 go to the non-lottery teams in reverse order of regular-season record.
+  - Ties in record are broken at random.
