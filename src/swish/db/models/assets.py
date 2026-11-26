@@ -86,3 +86,37 @@ class TransactionAsset(ProvenanceMixin, Base):
     nba_person_id: Mapped[int | None] = mapped_column()
     player_id: Mapped[int | None] = mapped_column(ForeignKey("ref.players.player_id"))
     description: Mapped[str] = mapped_column(Text)
+
+
+class PickMovement(ProvenanceMixin, Base):
+    """One draft pick (or swap right) moved in an official trade, as the cited page states it
+    (``data/curated/picks/pick_movements.yaml``). Observed terms only: anything the page doesn't
+    say (draft year, original team, protection, sending team in a multi-team deal) stays NULL.
+    Current pick ownership is derived from these movements once coverage is complete."""
+
+    __tablename__ = "pick_movements"
+    __table_args__ = (
+        CheckConstraint("round IN (1, 2)", name="round"),
+        CheckConstraint("quantity >= 1", name="quantity"),
+        CheckConstraint(
+            "draft_year IS NULL OR draft_year BETWEEN 2000 AND 2040", name="draft_year"
+        ),
+        Index("ix_pick_movements_draft", "draft_year", "round"),
+        quality_check(),
+        {"schema": "assets"},
+    )
+
+    movement_id: Mapped[int] = mapped_column(primary_key=True)
+    transaction_date: Mapped[date] = mapped_column(Date)
+    draft_year: Mapped[int | None] = mapped_column(SmallInteger)
+    round: Mapped[int] = mapped_column(SmallInteger)
+    quantity: Mapped[int] = mapped_column(SmallInteger, server_default="1")
+    is_swap: Mapped[bool] = mapped_column(server_default="false")
+    original_franchise_id: Mapped[int | None] = mapped_column(
+        ForeignKey("ref.franchises.franchise_id")
+    )
+    from_franchise_id: Mapped[int | None] = mapped_column(ForeignKey("ref.franchises.franchise_id"))
+    to_franchise_id: Mapped[int] = mapped_column(ForeignKey("ref.franchises.franchise_id"))
+    description: Mapped[str] = mapped_column(Text)  # the page's wording, verbatim
+    protection: Mapped[str | None] = mapped_column(Text)  # verbatim, only if the page states it
+    source_url: Mapped[str] = mapped_column(Text)

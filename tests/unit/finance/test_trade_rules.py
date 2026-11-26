@@ -60,3 +60,13 @@ def test_transition_only_in_2023() -> None:
     # 2023-24: rows F-J did not hard-cap; standard stays allowed above the second apron
     c = check_team(210 * M, [10 * M], [10 * M], l23, RULES)
     assert c.legal and c.covered_by in {"standard", "transition"}
+
+
+def test_cash_limit_and_second_apron() -> None:
+    from swish.finance.trade_rules import check_cash
+
+    assert check_cash(7 * M, 0, True, 180 * M, L, RULES).legal  # limit 7.725M on a 150M cap
+    c = check_cash(5 * M, 3 * M, False, 180 * M, L, RULES)  # received, not netted
+    assert not c.legal and c.limit == 7_725_000
+    assert not check_cash(1 * M, 0, True, 205 * M, L, RULES).legal  # paying above second apron
+    assert check_cash(1 * M, 0, False, 205 * M, L, RULES).legal  # receiving is fine

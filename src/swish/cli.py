@@ -894,6 +894,7 @@ def _curated_check(load: bool) -> None:
         dead_money,
         identity,
         minimum_scale,
+        picks,
         rookie_scale,
     )
     from swish.ingest.sources.curated.common import blocking
@@ -907,6 +908,10 @@ def _curated_check(load: bool) -> None:
         dead_money_rows, dm_issues = dead_money.parse(CURATED / "cba" / "dead_money.yaml")
         issues += dm_issues
     issues += scale_issues + min_scale_issues
+    pick_rows: list[picks.Movement] = []
+    if (CURATED / "picks" / "pick_movements.yaml").exists():
+        pick_rows, pick_issues = picks.parse(CURATED / "picks" / "pick_movements.yaml")
+        issues += pick_issues
     aliases: list[identity.Alias] = []
     if (CURATED / "identity" / "player_aliases.yaml").exists():
         aliases, alias_issues = identity.parse(CURATED / "identity" / "player_aliases.yaml")
@@ -922,6 +927,7 @@ def _curated_check(load: bool) -> None:
             minimum_scale.load(s, min_scale_rows)
             if dead_money_rows:
                 dead_money.load(s, dead_money_rows)
+            picks.load(s, pick_rows)
             n_aliases, alias_load_issues = identity.load(s, aliases)
             typer.echo(f"{n_aliases} player-id alias(es) written")
             issues += alias_load_issues
@@ -932,7 +938,8 @@ def _curated_check(load: bool) -> None:
         typer.echo(
             f"{len(params)} cap parameters, {len(scale_rows)} rookie-scale rows, "
             f"{len(min_scale_rows)} minimum-scale rows, "
-            f"{len(dead_money_rows)} dead money records, {len(aliases)} player-id aliases, "
+            f"{len(dead_money_rows)} dead money records, {len(pick_rows)} pick movements, "
+            f"{len(aliases)} player-id aliases, "
             f"{len(records)} contracts in {len(ledgers)} ledger "
             f"file(s): {len(blocking(issues))} blocking, "
             f"{len(issues) - len(blocking(issues))} warnings"

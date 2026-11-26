@@ -10,7 +10,7 @@ Simplifications, stated so they aren't mistaken for the CBA:
   room in that clause hasn't been checked word for word.
 - Trades are simultaneous. A one-for-one Standard TPE is then not apron-gated: row F of
   2(e)(4) concerns a stored exception used after a later regular season.
-- Not modelled: cash in trades (8(a), not yet verified), aggregation timing (6(j)(4)),
+- Not modelled: aggregation timing (6(j)(4)),
   base-compensation and unprotected-salary adjustments (6(j)(5)-(6)), the post-season timing
   condition on row F, and Second Apron draft-pick freezes.
 """
@@ -162,3 +162,37 @@ def levels_for(session: Session, season_id: int) -> CapLevels:
         v[(season_id, "second_apron")],
         v[(EXPANDED_BASE_SEASON, "salary_cap")],
     )
+
+
+@dataclass
+class CashCheck:
+    limit: int
+    used_after: int
+    legal: bool
+    reason: str = ""
+
+
+def check_cash(
+    cash_this_trade: int,
+    cash_already_this_year: int,
+    paying: bool,
+    post_salary: int,
+    levels: CapLevels,
+    rules: dict[str, Any] | None = None,
+) -> CashCheck:
+    """8(a): cash paid plus received across a team's trades in one Salary Cap Year, not netted,
+    is capped at 5.15% of that year's Salary Cap. A team paying cash may not end above the
+    Second Apron (2(e)(4) row I; not enforced in 2023-24, 2(e)(5))."""
+    rules = rules or load_rules()
+    cash = rules["cash"]
+    limit = round(float(cash["pct_of_cap"]) * levels.salary_cap)
+    used = cash_already_this_year + cash_this_trade
+    if used > limit:
+        return CashCheck(limit, used, False, f"over the 8(a) limit of {limit:,}")
+    ar = rules["apron_restriction"]
+    exempt = (
+        levels.season_id == ar["transition_season"] and "I" in ar["transition_season_exempt_rows"]
+    )
+    if paying and post_salary > levels.second_apron and not exempt:
+        return CashCheck(limit, used, False, "a team above the Second Apron can't pay cash (row I)")
+    return CashCheck(limit, used, True)

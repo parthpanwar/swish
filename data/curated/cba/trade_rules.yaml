@@ -3,8 +3,6 @@
 #
 # Source: a public transcription of the 2023 NBA-NBPA CBA text. Read in full on 2026-11-26.
 # Quotes are exact but partial; `paraphrase` marks wording that isn't quoted.
-# Not here yet, deliberately: the cash-in-trade limit (8(a)). Its sentence hasn't been read
-# verbatim, so the figure is left out until it has.
 
 source: https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html
 source_kind: cba_transcription
@@ -59,3 +57,12 @@ apron_restriction:
     in 2023-24 rows F-J did not trigger this
   transition_season_exempt_rows: [F, G, H, I, J]
   transition_season: 2023
+
+cash:
+  section: "8(a)"
+  quote: "up to an aggregate amount equal to 5.15% of the Salary Cap for such Salary Cap Year in cash across all such trades"
+  pct_of_cap: 0.0515
+  paraphrase: >-
+    one aggregate per team per Salary Cap Year, counting cash paid and cash received (not netted);
+    paying cash is a 2(e)(4) row I transaction (Second Apron)
+  apron: second            # 2(e)(4) row I, for the paying team
