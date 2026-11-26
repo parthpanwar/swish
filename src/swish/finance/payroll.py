@@ -25,6 +25,8 @@ class PayrollLine:
     low: int | None
     high: int | None
     basis: str | None
+    player_id: int | None = None
+    source_url: str | None = None  # the cited page behind the contract, if any
 
 
 @dataclass
@@ -112,11 +114,12 @@ def team_payroll(session: Session, team: str, season_id: int) -> Payroll:
         text(
             """
             SELECT p.full_name, r.roster_status, c.contract_key, e.method, e.estimate_usd,
-                   e.low_usd, e.high_usd, e.basis
+                   e.low_usd, e.high_usd, e.basis, p.player_id, c.source_url
             FROM assets.roster_snapshots r
             JOIN ref.players p USING (player_id)
             LEFT JOIN LATERAL (
-                SELECT c.contract_key, y.contract_year_id FROM finance.player_contracts c
+                SELECT c.contract_key, c.source_url, y.contract_year_id
+                FROM finance.player_contracts c
                 JOIN finance.contract_years y USING (contract_id)
                 WHERE c.player_id = r.player_id AND y.season_id = :s
                 ORDER BY c.signed_date DESC NULLS LAST LIMIT 1

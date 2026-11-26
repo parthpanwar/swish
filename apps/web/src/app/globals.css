@@ -1,0 +1,151 @@
+@import "tailwindcss";
+
+/* "The Scouting Archive" tokens (docs/08-design-system.md §8.1). Ornament frames the data;
+   tables and figures sit on clean raised paper with tabular numerals. */
+:root {
+  --paper: #f3ecdd;
+  --paper-raised: #fbf7ee;
+  --ink: #1f1e1c;
+  --ink-soft: #5b574f;
+  --navy: #1d2b4a;
+  --red: #a8322d;
+  --orange: #c9692c;
+  --green-ink: #3f5f45;
+  --tape: rgba(226, 212, 170, 0.75);
+  --rule: #ddd2bd;
+  --pencil: #6f6a60;
+  --shadow: 0 1px 0 rgba(31, 30, 28, 0.06), 0 6px 18px -8px rgba(31, 30, 28, 0.25);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* "Archive at night": charcoal board, dim kraft sheets, brightened inks. */
+    --paper: #1b1a18;
+    --paper-raised: #26231f;
+    --ink: #ece5d6;
+    --ink-soft: #b2a998;
+    --navy: #9fb4dd;
+    --red: #ec8a82;
+    --orange: #eea56e;
+    --green-ink: #9cc7a3;
+    --tape: rgba(120, 108, 80, 0.55);
+    --rule: #3b362f;
+    --pencil: #a39b8c;
+    --shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 8px 22px -10px rgba(0, 0, 0, 0.7);
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-raised: var(--paper-raised);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-navy: var(--navy);
+  --color-red: var(--red);
+  --color-orange: var(--orange);
+  --color-green-ink: var(--green-ink);
+  --color-rule: var(--rule);
+  --color-pencil: var(--pencil);
+  --font-display: var(--font-anton);
+  --font-sans: var(--font-plex-sans);
+  --font-mono: var(--font-plex-mono);
+  --font-type: var(--font-special-elite);
+  --font-hand: var(--font-caveat);
+}
+
+html {
+  background: var(--paper);
+}
+
+body {
+  background-color: var(--paper);
+  /* faint newsprint grain, behind everything, never under data */
+  background-image: radial-gradient(rgba(120, 100, 60, 0.07) 1px, transparent 1px);
+  background-size: 4px 4px;
+  color: var(--ink);
+  font-family: var(--font-plex-sans), system-ui, sans-serif;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A data sheet: clean raised paper. */
+.sheet {
+  background: var(--paper-raised);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+}
+
+/* Masking tape strip on a sheet's top edge (decoration only). */
+.tape {
+  position: relative;
+}
+.tape::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 28px;
+  width: 92px;
+  height: 20px;
+  background: var(--tape);
+  transform: rotate(-2.5deg);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06);
+  pointer-events: none;
+}
+
+/* Assumed figures: pencil underline (docs/08: "assumed" = handwritten-style annotation). */
+.assumed {
+  text-decoration: underline dashed var(--pencil);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+.stamp {
+  display: inline-block;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+  padding: 0 6px;
+  font-family: var(--font-special-elite), monospace;
+  font-size: 11px;
+  line-height: 18px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-3deg);
+  opacity: 0.9;
+}
+
+.lift {
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.lift:hover {
+  transform: translateY(-2px) rotate(-0.6deg);
+}
+
+.page-in {
+  animation: page-in 260ms ease-out both;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lift,
+  .lift:hover,
+  .page-in {
+    transition: none;
+    animation: none;
+    transform: none;
+  }
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}

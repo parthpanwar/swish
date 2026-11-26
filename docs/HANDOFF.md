@@ -48,7 +48,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 
 **Rules file:** `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it).
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 154 pytest tests (unit plus DB integration) all pass. Migrations are at **0013**.
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 157 pytest tests (unit plus DB integration) all pass. Migrations are at **0013**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
@@ -114,10 +114,14 @@ All 30 teams have **0 missing players** on their 2026-27 roster snapshot:
 
 Excludes incentive bonuses (not modelled). Dead money and cap holds are wired into `swish payroll` (tables `finance.dead_money`, `finance.cap_holds`), but no entries are curated yet (`data/curated/cba/dead_money.yaml` is empty), so these totals are unchanged.
 
+### Web app (first slice, 2026-11-26)
+Ahead of the roadmap's Phase 3 order, at the owner's request: a read-only **FastAPI** (`src/swish/api/`) and a **Next.js 15** app (`apps/web/`, "Scouting Archive" styling from `docs/08`). Pages: payroll board (all 30 teams vs cap, tax and aprons), team payroll ledger (each salary marked observed / assumed with range / missing, with method and cited source), player search, player file (season stats, play types, matchups). No model output yet; the archetype slot says "Phase 3". Checked in the browser (desktop dark, mobile light, 404, no console or server errors). Run instructions: `apps/web/README.md`; `.claude/launch.json` has `swish-api` and `swish-web` preview configs. Not done: the Verlet-net loader (a simple CSS loader stands in), web unit tests, CI. `npm audit` reports 2 issues in the PostCSS copy bundled with Next 15 (build-time only); the fix is Next 16, a major upgrade left for the owner to decide.
+
 ### Owner decisions (from chat)
 - NBA Stats **approved** (personal, non-commercial research; raw caching OK).
 - Spotrac **rejected**: it's paid and a licence isn't an option. Contracts come only from the cited curated ledger.
 - Work autonomously; don't ask for approvals.
+- 2026-11-26: approved mapping Synergy ID 267634 to Milos Teodosic; asked for the first web slice before Phase 3.
 
 ## 3. Daily startup and checks
 ```bash

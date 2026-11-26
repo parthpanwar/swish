@@ -1,0 +1,136 @@
+"""Response models. Every money figure says what kind of number it is (docs/08 §8.1):
+``observed`` (a reported term), ``assumed`` (the labelled assumption layer, with a range) or
+``missing``. Box-score figures are observed; per-game and percentages are derived from them."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel
+
+ValueKind = Literal["observed", "assumed", "missing"]
+
+
+class Threshold(BaseModel):
+    name: str
+    value: int
+    # below: the high end of the range is under it; above: the low end is over it.
+    status: Literal["below", "above", "uncertain", "unknown"]
+
+
+class Team(BaseModel):
+    abbreviation: str
+    name: str
+    payroll_estimate: int | None
+    payroll_low: int | None
+    payroll_high: int | None
+    roster_size: int
+    missing_salaries: int
+    thresholds: list[Threshold]
+
+
+class PayrollLine(BaseModel):
+    player_id: int | None
+    player: str
+    roster_status: str
+    kind: ValueKind
+    method: str | None
+    estimate: int | None
+    low: int | None
+    high: int | None
+    basis: str | None
+    source_url: str | None
+
+
+class Payroll(BaseModel):
+    team: str
+    abbreviation: str
+    season_id: int
+    season_label: str
+    roster_as_of: str
+    lines: list[PayrollLine]
+    total_estimate: int
+    total_low: int
+    total_high: int
+    observed_total: int
+    assumed_total: int
+    dead_money_total: int
+    missing: int
+    thresholds: list[Threshold]
+    excludes: list[str]
+
+
+class PlayerHit(BaseModel):
+    player_id: int
+    name: str
+    from_year: int | None
+    to_year: int | None
+    team: str | None  # current roster team abbreviation, if on a roster
+
+
+class SeasonLine(BaseModel):
+    season_id: int
+    season_label: str
+    season_type: str
+    teams: str  # e.g. "BKN" or "TOT (BKN, NYK)"
+    gp: int | None
+    min: float | None
+    pts: int | None
+    reb: int | None
+    ast: int | None
+    stl: int | None
+    blk: int | None
+    tov: int | None
+    fgm: int | None
+    fga: int | None
+    fg3m: int | None
+    fg3a: int | None
+    ftm: int | None
+    fta: int | None
+    ts_pct: float | None
+    usg_pct: float | None
+    net_rating: float | None
+
+
+class PlayType(BaseModel):
+    play_type: str
+    type_grouping: str
+    team: str
+    poss: int | None
+    poss_pct: float | None
+    ppp: float | None
+    percentile: float | None
+    quality_flag: str
+
+
+class Matchup(BaseModel):
+    opponent_id: int
+    opponent: str
+    gp: int | None
+    partial_poss: float | None
+    matchup_sec: float | None
+    player_pts: int | None
+    fgm: int | None
+    fga: int | None
+    quality_flag: str
+
+
+class Player(BaseModel):
+    player_id: int
+    name: str
+    birth_date: str | None
+    height_in: float | None
+    weight_lb: int | None
+    draft_year: int | None
+    draft_round: int | None
+    draft_number: int | None
+    from_year: int | None
+    to_year: int | None
+    team: str | None
+    roster_status: str | None
+    seasons: list[SeasonLine]
+    play_types_season: int | None
+    play_types: list[PlayType]
+    matchups_season: int | None
+    guarded_by: list[Matchup]  # defenders who guarded this player most
+    guarding: list[Matchup]  # players this player guarded most
