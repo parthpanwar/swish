@@ -82,6 +82,28 @@ A single-season RAPM is mostly measurement noise. Each season's standard error i
 3. Add the similarity "comparables" change (which beat the age baseline for box targets) and minutes-projection interactions.
 4. Fit hierarchical age curves by archetype (§5.5).
 
+## v2 experiments for the rating (2026-11-26): no improvement, v1 kept
+
+`research/experiments/projection_v2_experiments.py`, report `research/reports/projection_v2_experiments.json`. **Validation seasons only** (targets 2015-16 to 2023-24); the test seasons weren't touched, because no variant earned a test run.
+
+Variants of the GBM half of the stack, each re-stacked with Marcel at weight 0.25, 0.5 or 0.75:
+- A: training rows weighted by possessions in the target season
+- B: Marcel's median as a feature
+- C: residual boosting on top of Marcel's median
+- D: a comparables feature (mean rating change of the 30 nearest box-score player-seasons, point in time)
+- and combinations of these
+
+| Validation CRPS (lower is better) | h = 1 (n 3,360) | h = 3 (n 1,926) |
+|---|---|---|
+| Marcel | 1.1823 | 1.4395 |
+| **v1 stack (base)** | **1.1623** | **1.4133** |
+| B, Marcel feature | 1.1634 | 1.4159 |
+| C, residual boosting | 1.1658 | 1.4394 |
+| D, comparables | 1.1626 | 1.4135 |
+| A, possession weights | 1.1818 | 1.4345 |
+
+Possession weighting hurts: it concentrates training on established starters, whose ratings move least. The comparables feature duplicates what the GBM already sees. None beats v1, so v1 stays in place. The remaining lever is the target itself: single-season RAPM is too noisy to be beaten by much. Candidates are a multi-season target or shrinkage of the target toward the prior, chosen on validation.
+
 ## Limitations
 
 - Injuries and trades aren't modelled; role changes show up as error. Rookies with no NBA history aren't in the panel: it needs at least 200 minutes in season t.

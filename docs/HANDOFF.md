@@ -48,7 +48,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 
 **Rules file:** `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it).
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 191 pytest tests (unit plus DB integration) all pass. Migrations are at **0016**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 201 pytest tests (unit plus DB integration) all pass. Migrations are at **0018**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
@@ -197,10 +197,16 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
    - ✅ Similarity, production (`docs/models/similarity.md`); `swish ml similarity`.
    - ✅ SWISH-RAPM, production (`docs/models/rapm.md`); evaluate with `research/experiments/rapm_eval.py`, store with `swish ml rapm --last 2025`.
    - ✅ Player page shows archetype mix, comparables and RAPM (orange = predicted, with ±1 SE).
-   - 🟡 Projections v1 (`docs/models/projections.md`, `research/experiments/projection_eval.py`): Marcel vs quantile GBM vs a validation-weighted stack, h = 1 and 3. **Minutes and P(in league) beat their baselines on both test seasons; the single-season RAPM projection ties Marcel** (wins one test season, loses the other at each horizon), so the MVP criterion isn't met for the rating yet. Next: a less noisy target, possession-weighted training, comparables features, archetype age curves, all chosen on validation.
-   - Then: undervaluation score (§5.7), comparison board and archetype map UIs, Phase 3 exit review.
+   - 🟡 Projections v1 (`docs/models/projections.md`, `research/experiments/projection_eval.py`): Marcel vs quantile GBM vs a validation-weighted stack, h = 1 and 3. **Minutes and P(in league) beat their baselines on both test seasons; the single-season RAPM projection ties Marcel** (wins one test season, loses the other at each horizon), so the MVP criterion isn't met for the rating yet. v2 experiments (2026-11-26, validation only): possession weights, a Marcel feature, residual boosting and comparables all fail to beat v1, so v1 stays and the test seasons were not reopened (card, "v2 experiments"). Next lever: a less noisy target (multi-season or shrunk RAPM), chosen on validation.
+   - ✅ Undervaluation score, production (model_id 5, `docs/models/undervaluation.md`): test incremental R² +0.107 at t+3.
+   - ✅ Comparison board (`/compare`) and archetype map (`/archetypes`) UIs.
+   - Phase 3 exit: everything except the rating projection meets its criterion; the rating ties Marcel.
    - v2 ideas: assisted-shot rates and garbage-time filtering from play-by-play, matchup-based perimeter defence, a box-only archetype tier for 2010-12, SportsDataverse `nba_stats_game_lineups` in place of `gamerotation` requests.
-5. **Phase 4 (Trade Lab) sources, decided by the owner 2026-11-26:** transactions from NBA.com's player-movement feed (under the approved NBA terms), and the draft-pick ownership/protections ledger curated by hand with a cited source per row (team announcements, Hoops Rumors), like contracts. Basketball Reference stays rejected: its data-use policy (read 2026-11-26) forbids building tools or databases from its data and any AI/ML use, and it blocks automated clients.
+5. **Phase 4 (Trade Lab), in progress:**
+   - ✅ Transactions from NBA.com player movement (8,843 transactions, July 2015 on). Picks show only as "draft consideration".
+   - ✅ Trade salary-matching engine `swish.finance.trade_rules`, rules cited in `data/curated/cba/trade_rules.yaml` (CBA 6(j), 2(e); source is a public transcription of the 2023 CBA). Not modelled yet: the cash limit (8(a); its sentence isn't read verbatim yet), aggregation timing, unprotected salary, Second Apron pick freeze. The Apron Team Salary is approximated by Team Salary.
+   - Next: a real-trades regression suite (needs cited trade salaries), the curated draft-pick ledger (blocked: hoopsrumors.com refuses fetches and was denied in the browser pane; the owner can approve it there), valuation, trade desk.
+6. **Phase 4 (Trade Lab) sources, decided by the owner 2026-11-26:** transactions from NBA.com's player-movement feed (under the approved NBA terms), and the draft-pick ownership/protections ledger curated by hand with a cited source per row (team announcements, Hoops Rumors), like contracts. Basketball Reference stays rejected: its data-use policy (read 2026-11-26) forbids building tools or databases from its data and any AI/ML use, and it blocks automated clients.
 
 ## 7. Lessons learned (avoid repeating)
 - Search summaries mislabel estimates as facts. Verified page reads caught about 10 such errors. Always read the page.
