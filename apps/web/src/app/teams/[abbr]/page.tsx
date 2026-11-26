@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { KindLegend, Money } from "@/components/Money";
 import { PayrollGauge } from "@/components/PayrollGauge";
 import { ThresholdStamps } from "@/components/ThresholdStamps";
-import { api, NotFound, type Payroll } from "@/lib/api";
+import { type FranchiseSim, api, NotFound, type Payroll } from "@/lib/api";
 import { usdM } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -100,7 +100,50 @@ export default async function TeamPage({ params }: Props) {
       {twoWay.length > 0 && <LedgerTable title="Two-way contracts" lines={twoWay} />}
 
       <p className="text-xs text-ink-soft">Not included: {p.excludes.join("; ")}.</p>
+
+      <Outlook abbr={p.abbreviation} />
     </div>
+  );
+}
+
+async function Outlook({ abbr }: { abbr: string }) {
+  let sim: FranchiseSim;
+  try {
+    sim = await api.franchiseSim(abbr);
+  } catch {
+    return null;
+  }
+  const max = 82;
+  return (
+    <section className="box box-shadow p-5">
+      <h2 className="font-display text-2xl tracking-tight">Ten-season outlook</h2>
+      <p className="mt-1 max-w-2xl text-xs text-ink-soft">
+        Simulated ({sim.iterations.toLocaleString()} runs). Players age along an empirical curve; when a contract ends the
+        player re-signs with probability {Math.round(sim.resign_p * 100)}% (if above replacement), otherwise a
+        replacement-level player takes his minutes. No trades or free-agent stars: these are labelled assumptions, not a
+        forecast. Bars show the 80% band of wins.
+      </p>
+      <ul className="mt-4 space-y-1.5">
+        {sim.rows.map((r) => (
+          <li key={r.season_id} className="grid grid-cols-[4.5rem_1fr_7rem] items-center gap-3 text-xs">
+            <span className="font-mono">
+              {r.season_id}-{String((r.season_id + 1) % 100).padStart(2, "0")}
+            </span>
+            <span className="relative block h-4 border border-line bg-surface-2">
+              <span className="absolute inset-y-0 left-1/2 w-px bg-ink-soft" />
+              <span
+                className={`absolute inset-y-0 ${r.speculative ? "bg-orange/50" : "bg-volt"}`}
+                style={{ left: `${(r.wins_p10 / max) * 100}%`, width: `${((r.wins_p90 - r.wins_p10) / max) * 100}%` }}
+              />
+              <span className="absolute inset-y-0 w-0.5 bg-ink" style={{ left: `${(r.wins_p50 / max) * 100}%` }} />
+            </span>
+            <span className="num text-right font-mono">
+              {r.wins_p50.toFixed(0)} W {r.speculative && <span className="text-orange">speculative</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

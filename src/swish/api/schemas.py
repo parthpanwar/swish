@@ -360,3 +360,26 @@ class TradeSearch(BaseModel):
     packages: list[TradePackage]
     skipped_unpriced: list[str]
     objective: str
+
+
+class FranchiseSeason(BaseModel):
+    abbr: str
+    season_id: int
+    horizon: int
+    wins_p10: float
+    wins_p50: float
+    wins_p90: float
+    p_winning_record: float
+    strength_mean: float
+    roster_retained: float
+    speculative: bool
+
+
+class FranchiseSim(BaseModel):
+    kind: Literal["simulated"] = "simulated"
+    team: str
+    iterations: int
+    seasons: int
+    resign_p: float
+    notes: list[str]
+    rows: list[FranchiseSeason]

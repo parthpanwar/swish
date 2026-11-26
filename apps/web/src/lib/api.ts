@@ -14,6 +14,7 @@ export type PlayType = components["schemas"]["PlayType"];
 export type Matchup = components["schemas"]["Matchup"];
 export type ArchetypeMap = components["schemas"]["ArchetypeMap"];
 export type SeasonSim = components["schemas"]["SeasonSim"];
+export type FranchiseSim = components["schemas"]["FranchiseSim"];
 export type SimTeam = components["schemas"]["SimTeam"];
 export type TradeRequest = components["schemas"]["TradeRequest"];
 export type TradeEvaluation = components["schemas"]["TradeEvaluation"];
@@ -49,5 +50,6 @@ export const api = {
   archetypeMap: (season?: number) =>
     get<ArchetypeMap>(`/archetypes/map${season ? `?season=${season}` : ""}`),
   seasonSim: () => get<SeasonSim>("/sim/season"),
+  franchiseSim: (abbr: string) => get<FranchiseSim>(`/sim/franchise?team=${encodeURIComponent(abbr)}`),
   evaluateTrade: (req: TradeRequest) => post<TradeEvaluation>("/trades/evaluate", req),
 };

@@ -48,7 +48,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 
 **Rules file:** `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it).
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 206 pytest tests (unit plus DB integration) all pass. Migrations are at **0022**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 207 pytest tests (unit plus DB integration) all pass. Migrations are at **0022**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
@@ -229,6 +229,11 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
      - **Ranking:** Spearman 0.31 vs 0.02 for the PPG baseline.
      - **Picking winners:** ties the "best scorer" heuristic (59.4%).
      - **Calibration:** over-confident by about 2x.
+   - ✅ **Phase 5:** multi-season franchise sim v1 (`src/swish/models/franchise/multiseason.py`, `GET /sim/franchise`, team-page "Ten-season outlook").
+     - **Method:** empirical age curve, contract expiry with labelled re-sign policy (default 0.6), league re-centred each season.
+     - **Speed:** 10 seasons × 10k iterations in about 1 s; the target is < 60 s, tested.
+     - **Validation blocked:** the coverage test on historical starting points needs historical contracts, which the ledger doesn't have.
+   - **Phase 6 (AI GM) needs the owner:** an LLM API key, and a decision on which provider and model.
    - Next:
      - team-specific valuation weights for win-win search
      - shrink and age the valuation (backtest says about 0.5x)

@@ -150,6 +150,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trades/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Trades
+         * @description CP-SAT search for salary-legal packages that raise our surplus. Every package returned is
+         *     re-checked by the rules engine.
+         */
+        get: operations["search_trades_trades_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sim/franchise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Franchise Sim
+         * @description Multi-season outlook for one team. Policies (re-sign probability, replacement-level
+         *     signings, no trades) are labelled assumptions; horizons beyond 3 are speculative.
+         */
+        get: operations["franchise_sim_sim_franchise_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -283,6 +325,50 @@ export interface components {
             most_different: {
                 [key: string]: unknown;
             }[];
+        };
+        /** FranchiseSeason */
+        FranchiseSeason: {
+            /** Abbr */
+            abbr: string;
+            /** Season Id */
+            season_id: number;
+            /** Horizon */
+            horizon: number;
+            /** Wins P10 */
+            wins_p10: number;
+            /** Wins P50 */
+            wins_p50: number;
+            /** Wins P90 */
+            wins_p90: number;
+            /** P Winning Record */
+            p_winning_record: number;
+            /** Strength Mean */
+            strength_mean: number;
+            /** Roster Retained */
+            roster_retained: number;
+            /** Speculative */
+            speculative: boolean;
+        };
+        /** FranchiseSim */
+        FranchiseSim: {
+            /**
+             * Kind
+             * @default simulated
+             * @constant
+             */
+            kind: "simulated";
+            /** Team */
+            team: string;
+            /** Iterations */
+            iterations: number;
+            /** Seasons */
+            seasons: number;
+            /** Resign P */
+            resign_p: number;
+            /** Notes */
+            notes: string[];
+            /** Rows */
+            rows: components["schemas"]["FranchiseSeason"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -507,6 +593,17 @@ export interface components {
             /** Possessions */
             possessions: number;
         };
+        /** SearchAsset */
+        SearchAsset: {
+            /** Player Id */
+            player_id: number;
+            /** Name */
+            name: string;
+            /** Salary */
+            salary: number;
+            /** Value */
+            value: number;
+        };
         /** SeasonLine */
         SeasonLine: {
             /** Season Id */
@@ -707,6 +804,25 @@ export interface components {
             /** Not Checked */
             not_checked: string[];
         };
+        /** TradePackage */
+        TradePackage: {
+            /** Send */
+            send: components["schemas"]["SearchAsset"][];
+            /** Receive */
+            receive: components["schemas"]["SearchAsset"][];
+            /** Value Change */
+            value_change: number;
+            /** Legal Us */
+            legal_us: boolean;
+            /** Legal Them */
+            legal_them: boolean;
+            /** Covered By */
+            covered_by: {
+                [key: string]: string | null;
+            };
+            /** Status */
+            status: string;
+        };
         /** TradePick */
         TradePick: {
             /** Original */
@@ -722,6 +838,27 @@ export interface components {
             season?: number | null;
             /** Sides */
             sides: components["schemas"]["TradeSide"][];
+        };
+        /** TradeSearch */
+        TradeSearch: {
+            /**
+             * Kind
+             * @default predicted
+             * @constant
+             */
+            kind: "predicted";
+            /** Us */
+            us: string;
+            /** Them */
+            them: string;
+            /** Season Id */
+            season_id: number;
+            /** Packages */
+            packages: components["schemas"]["TradePackage"][];
+            /** Skipped Unpriced */
+            skipped_unpriced: string[];
+            /** Objective */
+            objective: string;
         };
         /** TradeSide */
         TradeSide: {
@@ -1014,6 +1151,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeasonSim"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_trades_trades_search_get: {
+        parameters: {
+            query: {
+                us: string;
+                them: string;
+                max_players?: number;
+                tolerance_m?: number;
+                solutions?: number;
+                season?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TradeSearch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    franchise_sim_sim_franchise_get: {
+        parameters: {
+            query: {
+                team: string;
+                seasons?: number;
+                iters?: number;
+                resign_p?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FranchiseSim"];
                 };
             };
             /** @description Validation Error */

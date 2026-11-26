@@ -637,3 +637,34 @@ def search_trades(
         int(tolerance_m * 1e6), max(1, min(solutions, 10)),
     )  # fmt: skip
     return schemas.TradeSearch.model_validate(res)
+
+
+@app.get("/sim/franchise", response_model=schemas.FranchiseSim)
+def franchise_sim(
+    session: SessionDep,
+    team: str,
+    seasons: int = 10,
+    iters: int = 10_000,
+    resign_p: float = 0.6,
+) -> schemas.FranchiseSim:
+    """Multi-season outlook for one team. Policies (re-sign probability, replacement-level
+    signings, no trades) are labelled assumptions; horizons beyond 3 are speculative."""
+    from swish.models.franchise import multiseason as ms
+    from swish.models.valuation import basis as b
+
+    season_id = default_current_season()
+    abbr = team.upper()
+    if abbr not in {a for a, _ in _season_teams(session, season_id)}:
+        raise HTTPException(404, f"unknown team {team!r}")
+    rapm_id = int(session.execute(text(
+        "SELECT model_id FROM ml.models WHERE name = 'rapm' AND status = 'production'"
+        " ORDER BY model_id DESC LIMIT 1")).scalar_one())  # fmt: skip
+    rep = b.replacement_level(session, rapm_id, season_id)
+    roster = ms.build(session, rapm_id, rep.net, season_id)
+    res = ms.simulate(roster, max(1, min(seasons, 10)), max(500, min(iters, 20_000)),
+                      min(max(resign_p, 0.0), 1.0))  # fmt: skip
+    rows = [schemas.FranchiseSeason(**r) for r in res["rows"] if r["abbr"] == abbr]
+    return schemas.FranchiseSim(
+        team=abbr, iterations=res["iterations"], seasons=res["seasons"],
+        resign_p=res["resign_p"], notes=res["notes"], rows=rows,
+    )  # fmt: skip
