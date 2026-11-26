@@ -1,0 +1,61 @@
+# Trade salary-matching rules, 2023 CBA (Article VII, Section 6(j) Traded Player Exception and
+# Section 2(e) Operation of Apron Levels).
+#
+# Source: a public transcription of the 2023 NBA-NBPA CBA text. Read in full on 2026-11-26.
+# Quotes are exact but partial; `paraphrase` marks wording that isn't quoted.
+# Not here yet, deliberately: the cash-in-trade limit (8(a)). Its sentence hasn't been read
+# verbatim, so the figure is left out until it has.
+
+source: https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html
+source_kind: cba_transcription
+verified_on: 2026-11-26
+cba_version: cba_2023
+
+allowance: 250000          # the "+ $250,000" in every 6(j)(1) branch
+expanded_base: 7500000     # scaled by cap(current) / cap(2023-24)
+expanded_base_cap_season: 2023
+
+exceptions:
+  standard:
+    section: "6(j)(1)(i)"
+    quote: "one hundred percent (100%) of the pre-trade Salary of the Traded Player, plus $250,000"
+    pct: 1.00
+    apron: first           # 2(e)(4) row F: a stored TPE used after a later regular season
+  aggregated_standard:
+    section: "6(j)(1)(ii)"
+    paraphrase: "100% of the aggregated pre-trade Salaries of two or more Traded Players, plus $250,000"
+    pct: 1.00
+    apron: second          # 2(e)(4) row H
+  transition:
+    section: "6(j)(1)(iii)"
+    quote: "one hundred ten percent (110%) of the pre-trade Salaries of the Traded Player(s), plus $250,000"
+    pct: 1.10
+    seasons: [2023]        # 2023-24 Salary Cap Year only
+    apron: first           # 2(e)(4) row G
+  expanded:
+    section: "6(j)(1)(iv)"
+    quote: "$7.5 million multiplied by a fraction, the numerator of which is the Salary Cap for the then-current Salary Cap Year"
+    paraphrase: >-
+      greater of (y) the lesser of 200% + $250,000 and 100% + $7.5M x cap(current)/cap(2023-24),
+      and (z) "one hundred twenty-five percent (125%) of the aggregated pre-trade Salaries of the
+      Traded Player(s), plus $250,000"
+    apron: first           # 2(e)(4) row E
+  room:
+    section: "6(j)(1)(v), 6(j)(2)"
+    paraphrase: >-
+      a team with Team Salary below the Salary Cap may take back its room plus $250,000; not
+      combinable with (i)-(iv) in one transaction; it may instead use (iii) or (iv)
+
+first_apron_allowance:
+  section: "6(j)(3)"
+  quote: "then the $250,000 allowance referenced in each of Sections 6(j)(1)(i)-(v) above shall be reduced to $0."
+  paraphrase: applies when post-trade Apron Team Salary would exceed the First Apron Level
+
+apron_restriction:
+  section: "2(e)(2)(i), 2(e)(5)"
+  paraphrase: >-
+    a team may not make a listed transaction if its Apron Team Salary would exceed the
+    applicable apron immediately after it (and is hard-capped there for the rest of the season);
+    in 2023-24 rows F-J did not trigger this
+  transition_season_exempt_rows: [F, G, H, I, J]
+  transition_season: 2023
