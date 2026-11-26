@@ -5,7 +5,7 @@
 - **Run:** `uv run python -m research.experiments.valuation_basis`
 - **Report:** `research/reports/valuation_basis.json`
 
-This is the first piece of `docs/05` §5.6. Items 1 and 6 are partly covered. Contract surplus (item 3) needs the market value curve, which comes next.
+This is the first piece of `docs/05` §5.6. Items 1, 3 and 6 are partly covered.
 
 ## Unit: points above replacement (PAR)
 
@@ -40,6 +40,29 @@ Each uses their most recent rated season.
 - **Few picks dominate:** the distribution is very skewed. The mean comes from a few hits: Jokić at 41 and Green at 35 sit among the top outcomes.
 - **Late firsts vs early seconds:** after the top 10, the late first round and the early second round are close on four-year basketball value.
 - **Rookie-scale surplus:** the slot's cheap contract isn't counted here yet; it widens the late-first vs second-round gap. It needs the market value curve.
+
+## Market value curve and contract surplus (§5.6.3)
+
+**Code:** `src/swish/models/valuation/market.py`. **Store:** `uv run swish ml surplus` writes `ml.contract_surplus` (model_id 6, status `candidate`). **Report:** `research/reports/valuation_market.json`.
+
+**Expected PAR at signing:** the latest RAPM net (rate) × average possessions over the last three rated seasons (availability). Using one season's possessions zeroed out stars who missed most of a season (Tatum, Davis, Embiid), so it was replaced.
+
+**Curve:** first-year salary as a share of that season's cap, against expected PAR. It's fitted on the **109 open-market signings** in the ledger: veteran contracts and offer sheets, excluding minimum deals, rookie scale, extensions and two-way contracts; first seasons 2023-24 to 2026-27. The fit is increasing isotonic regression, clipped at the observed top.
+
+**Fit check (5-fold cross-validation):** MAE 0.044 of cap vs 0.055 for a flat mean (Spearman 0.55).
+
+**Curve values:** 5.6% of cap at 0 PAR, 11% at 100, 24% at 200, 35% (the supermax tier) from about 300.
+
+**Surplus** = curve share × that season's cap − salary estimate. The low/high range carries only the salary estimate's range. For 2026-27, 391 contract-seasons are valued:
+- **Largest surplus:** Wembanyama (+$41M), Knueppel, White, Amen Thompson, Reaves, Gilgeous-Alexander. These are rookie-scale stars and underpaid role players.
+- **Most negative:** max contracts whose impact rating trails the salary: Davis, Embiid, Morant, Brown, Tatum, George.
+
+**Surplus limitations:**
+- **No aging:** PAR is held constant across remaining seasons. Plugging in the multi-season projection is next.
+- **Small, uneven sample:** 109 signings, mostly Bird re-signings. Bird deals include a team's premium for keeping its own player.
+- **Max-contract ceiling:** treated as a flat top, not as censoring.
+- **RAPM coverage:** players without a RAPM rating (about 10% of contract-seasons) get no surplus.
+- **Not validated against outcomes.** It stays `candidate` until a later season's re-signings can test it.
 
 ## Limitations
 

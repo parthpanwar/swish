@@ -48,7 +48,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 
 **Rules file:** `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it).
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 203 pytest tests (unit plus DB integration) all pass. Migrations are at **0019**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 204 pytest tests (unit plus DB integration) all pass. Migrations are at **0020**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
@@ -209,8 +209,10 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
    - 🟡 Pick ledger started: `assets.pick_movements` (migration 0019) from `data/curated/picks/pick_movements.yaml`. It holds the 35 pick movements in NBA.com's 2025-26 trade tracker, observed wording only. Still needed: earlier seasons' trackers and team releases for protection terms. Ownership will be derived once coverage is complete.
    - **Sources:** hoopsrumors.com refuses TCP connections from this network (checked 2026-11-26 after the owner approved it in the browser pane). That's the site's block, not bypassed. RealGM is **rejected**: its terms ban automated access and any non-entertainment use (`docs/sources/realgm.md`).
    - ✅ Valuation basis v1 (`docs/models/valuation.md`, experimental): replacement level −0.58 net, points above replacement, draft value-by-slot curve with band quantiles.
+   - ✅ Market value curve plus contract surplus (`swish ml surplus`, `ml.contract_surplus`, model_id 6, candidate; migration 0020): CV MAE 0.044 vs flat 0.055; PAR held constant, no aging yet.
+   - Who Gets the Pick? reviewed: leads only, not a data source (`docs/sources/whogetsthepick.md`).
    - Next:
-     - market value curve from open-market signings, then contract surplus (§5.6.3)
+     - feed the multi-season projection into surplus (aging)
      - P(slot) for picks
      - real-trades regression suite
      - trade desk API and UI

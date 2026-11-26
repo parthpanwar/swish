@@ -1270,6 +1270,22 @@ def ml_undervaluation() -> None:
     typer.echo(f"model_id {model_id}: {n} player-season scores stored")
 
 
+@ml_app.command("surplus")
+def ml_surplus(
+    contract_season: Annotated[
+        int, typer.Option(help="season whose minimum deals set replacement")
+    ] = 2026,
+    from_season: Annotated[int, typer.Option(help="first contract season to value")] = 2026,
+) -> None:
+    """Fit the open-market value curve and store contract surplus per contract season."""
+    from swish.ingest.framework import code_version
+    from swish.models.valuation.run import run
+
+    with session_factory().begin() as s:
+        model_id, n = run(s, code_version(), contract_season, from_season)
+    typer.echo(f"model_id {model_id}: {n} contract-season surplus rows stored")
+
+
 @ml_app.command("label-archetypes")
 def ml_label_archetypes(
     model_id: Annotated[int, typer.Option(help="ml.models.model_id")],

@@ -12,6 +12,7 @@ from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     Date,
     DateTime,
@@ -189,3 +190,27 @@ class PlayerUndervaluation(Base):
     undervaluation: Mapped[float] = mapped_column(Numeric(7, 2))
     percentile: Mapped[float] = mapped_column(Numeric(5, 4))  # within the season
     drivers: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+
+
+class ContractSurplus(Base):
+    """Contract surplus per contract season (docs/05 §5.6.3): market value of expected points
+    above replacement minus the salary estimate. ``surplus_low``/``surplus_high`` carry the
+    salary estimate's range (market-value uncertainty isn't in them yet)."""
+
+    __tablename__ = "contract_surplus"
+    __table_args__ = ({"schema": "ml"},)
+
+    model_id: Mapped[int] = mapped_column(ForeignKey("ml.models.model_id"), primary_key=True)
+    contract_id: Mapped[int] = mapped_column(
+        ForeignKey("finance.player_contracts.contract_id"), primary_key=True
+    )
+    season_id: Mapped[int] = mapped_column(
+        SmallInteger, ForeignKey("ref.seasons.season_id"), primary_key=True
+    )
+    player_id: Mapped[int] = mapped_column(ForeignKey("ref.players.player_id"))
+    par: Mapped[float] = mapped_column(Numeric(7, 1))
+    market_value_usd: Mapped[int] = mapped_column(BigInteger)
+    salary_usd: Mapped[int] = mapped_column(BigInteger)
+    surplus_usd: Mapped[int] = mapped_column(BigInteger)
+    surplus_low_usd: Mapped[int] = mapped_column(BigInteger)
+    surplus_high_usd: Mapped[int] = mapped_column(BigInteger)
