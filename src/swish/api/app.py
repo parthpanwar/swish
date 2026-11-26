@@ -318,6 +318,7 @@ def player(player_id: int, session: SessionDep) -> schemas.Player:
         similar_season=sim_season,
         similar=similar,
         ratings=_ratings(session, player_id),
+        **_profile(session, player_id),
         team=roster["team"],
         roster_status=roster["roster_status"],
         seasons=seasons,
@@ -413,3 +414,112 @@ def _ratings(session: Session, player_id: int) -> list[schemas.Rating]:
         {"p": player_id},
     ).mappings()
     return [schemas.Rating(season_label=season_label(r["season_id"]), **r) for r in rows]
+
+
+def _profile(session: Session, player_id: int) -> dict[str, Any]:
+    row = session.execute(
+        text(
+            """
+            SELECT season_id, z FROM features.player_season_features
+            WHERE player_id = :p AND qualified AND tier = 'full'
+            ORDER BY season_id DESC LIMIT 1
+            """
+        ),
+        {"p": player_id},
+    ).first()
+    if row is None:
+        return {"profile_season": None, "profile": {}}
+    return {"profile_season": int(row.season_id), "profile": dict(row.z)}
+
+
+_MAP_CACHE: dict[str, Any] = {}
+
+
+@app.get("/archetypes/map", response_model=schemas.ArchetypeMap)
+def archetype_map(session: SessionDep, season: int | None = None) -> schemas.ArchetypeMap:
+    """2-D PCA of the archetype feature space (fitted on the model's training seasons; for
+    display only, clusters were fitted in the full space) with each player's main archetype."""
+    import numpy as np
+    import pandas as pd
+    from sklearn.decomposition import PCA
+
+    from swish.features.player_season import CLUSTER_FEATURES
+    from swish.models.archetypes.fit import group_weights
+
+    model = session.execute(
+        text(
+            "SELECT model_id, trained_through_season FROM ml.models WHERE name = 'archetypes' "
+            "AND status = 'production' ORDER BY model_id DESC LIMIT 1"
+        )
+    ).first()
+    if model is None:
+        raise HTTPException(404, "no production archetype model")
+    key = f"pca-{model.model_id}"
+    rows = session.execute(
+        text(
+            """
+            SELECT f.player_id, f.season_id, f.z, p.full_name,
+                   a.archetype_id, a.membership_prob::float AS prob
+            FROM features.player_season_features f
+            JOIN ref.players p USING (player_id)
+            JOIN LATERAL (
+                SELECT archetype_id, membership_prob FROM ml.player_archetypes x
+                WHERE x.model_id = :m AND x.player_id = f.player_id AND x.season_id = f.season_id
+                ORDER BY membership_prob DESC LIMIT 1
+            ) a ON true
+            WHERE f.qualified AND f.tier = 'full'
+            """
+        ),
+        {"m": model.model_id},
+    ).all()
+    seasons = sorted({int(r.season_id) for r in rows})
+    if not seasons:
+        raise HTTPException(404, "no archetype assignments")
+    counts = {s_: sum(1 for r in rows if r.season_id == s_) for s_ in seasons}
+    full = [s_ for s_ in seasons if counts[s_] >= 200]  # skip a season still in its first weeks
+    season_id = season if season in seasons else (full or seasons)[-1]
+    w = group_weights(CLUSTER_FEATURES)
+    if key not in _MAP_CACHE:
+        train = np.array(
+            [[r.z[f] for f in CLUSTER_FEATURES] for r in rows
+             if r.season_id <= model.trained_through_season]
+        ) * w  # fmt: skip
+        _MAP_CACHE[key] = PCA(n_components=2, random_state=0).fit(train)
+    pca = _MAP_CACHE[key]
+    sel = [r for r in rows if r.season_id == season_id]
+    xy = pca.transform(np.array([[r.z[f] for f in CLUSTER_FEATURES] for r in sel]) * w)
+    defs = session.execute(
+        text(
+            "SELECT archetype_id, label, label_status, size, centroid "
+            "FROM ml.archetype_definitions WHERE model_id = :m ORDER BY archetype_id"
+        ),
+        {"m": model.model_id},
+    ).all()
+    infos = []
+    for d in defs:
+        top = pd.Series(d.centroid).sort_values(key=abs, ascending=False).head(3)
+        infos.append(
+            schemas.ArchetypeInfo(
+                archetype_id=d.archetype_id, label=d.label, label_status=d.label_status,
+                size=d.size,
+                top_features=[{"feature": str(k), "z": round(float(v), 2)} for k, v in top.items()],
+            )
+        )  # fmt: skip
+    return schemas.ArchetypeMap(
+        season_id=season_id,
+        season_label=season_label(season_id),
+        seasons=seasons,
+        projection=f"PCA (2 components, {pca.explained_variance_ratio_.sum():.0%} of variance)",
+        archetypes=infos,
+        points=[
+            schemas.MapPoint(
+                player_id=r.player_id,
+                name=r.full_name,
+                x=round(float(p[0]), 3),
+                y=round(float(p[1]), 3),
+                archetype_id=r.archetype_id,
+                membership=r.prob,
+            )
+            for r, p in zip(sel, xy, strict=True)
+        ],
+    )

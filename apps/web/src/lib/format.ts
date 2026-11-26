@@ -81,3 +81,7 @@ export const FEATURE_LABEL: Record<string, string> = {
 export function seasonLabelOf(id: number): string {
   return `${id}-${String((id + 1) % 100).padStart(2, "0")}`;
 }
+
+// Categorical colours for the 7 archetypes; map points carry an ink outline so light colours
+// stay visible on the light theme.
+export const ARCH_COLORS = ["#cfff2e", "#ff5b1f", "#5b8cff", "#e0479e", "#25c2a0", "#f2c14e", "#9b6bff"];

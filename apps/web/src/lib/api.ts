@@ -12,6 +12,7 @@ export type Player = components["schemas"]["Player"];
 export type SeasonLine = components["schemas"]["SeasonLine"];
 export type PlayType = components["schemas"]["PlayType"];
 export type Matchup = components["schemas"]["Matchup"];
+export type ArchetypeMap = components["schemas"]["ArchetypeMap"];
 
 const BASE = process.env.SWISH_API_URL ?? "http://localhost:8000";
 
@@ -29,4 +30,6 @@ export const api = {
   payroll: (abbr: string) => get<Payroll>(`/teams/${encodeURIComponent(abbr)}/payroll`),
   search: (q: string) => get<PlayerHit[]>(`/players/search?q=${encodeURIComponent(q)}`),
   player: (id: number) => get<Player>(`/players/${id}`),
+  archetypeMap: (season?: number) =>
+    get<ArchetypeMap>(`/archetypes/map${season ? `?season=${season}` : ""}`),
 };

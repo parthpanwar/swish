@@ -97,6 +97,9 @@ export default async function PlayerPage({ params }: Props) {
               <span className="chip chip-plain">no archetype (under 500 min or pre-2013)</span>
             )}
             <span className="text-sm text-ink-soft">{facts.join(" · ") || "No bio details on file"}</span>
+            <Link href={`/compare?a=${p.player_id}`} className="chip chip-plain hover:bg-surface-2">
+              compare ↘
+            </Link>
           </div>
         </div>
       </section>

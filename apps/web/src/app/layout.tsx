@@ -33,6 +33,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <Link href="/players" className="px-2 py-1 hover:bg-[#0e0e0e] hover:text-volt">
                 Players
               </Link>
+              <Link href="/archetypes" className="px-2 py-1 hover:bg-[#0e0e0e] hover:text-volt">
+                Archetypes
+              </Link>
+              <Link href="/compare" className="px-2 py-1 hover:bg-[#0e0e0e] hover:text-volt">
+                Compare
+              </Link>
             </nav>
           </div>
         </header>

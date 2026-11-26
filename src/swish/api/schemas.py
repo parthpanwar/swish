@@ -168,3 +168,31 @@ class Player(BaseModel):
     similar_season: int | None = None
     similar: list[Comparable] = []  # nearest player-seasons of other players
     ratings: list[Rating] = []  # SWISH-RAPM windows (production model), newest first
+    profile_season: int | None = None
+    profile: dict[str, float] = {}  # latest qualified season's within-season feature z-scores
+
+
+class MapPoint(BaseModel):
+    player_id: int
+    name: str
+    x: float
+    y: float
+    archetype_id: int
+    membership: float
+
+
+class ArchetypeInfo(BaseModel):
+    archetype_id: int
+    label: str | None
+    label_status: str
+    size: int
+    top_features: list[dict[str, float | str]]
+
+
+class ArchetypeMap(BaseModel):
+    season_id: int
+    season_label: str
+    seasons: list[int]
+    projection: str
+    archetypes: list[ArchetypeInfo]
+    points: list[MapPoint]

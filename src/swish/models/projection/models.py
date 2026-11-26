@@ -154,16 +154,22 @@ class QuantileGBM:
     seed: int = 0
     models: list[HistGradientBoostingRegressor] = field(default_factory=list)
 
+    weight: str | None = None  # column of training-row weights (e.g. target possessions)
+    offset: str | None = None  # residual mode: model target - offset, add it back at predict
+
     def fit(self, df: pd.DataFrame, target: str) -> QuantileGBM:
         self.features = usable(df, self.features)
         x = df[list(self.features)].to_numpy(dtype=float)
         y = df[target].to_numpy(dtype=float)
+        if self.offset is not None:
+            y = y - df[self.offset].to_numpy(dtype=float)
+        w = None if self.weight is None else df[self.weight].fillna(0).to_numpy(dtype=float)
         self.models = [
             HistGradientBoostingRegressor(
                 loss="quantile", quantile=q, max_iter=self.max_iter,
                 learning_rate=self.learning_rate, max_depth=self.max_depth,
                 min_samples_leaf=self.min_samples_leaf, random_state=self.seed,
-            ).fit(x, y)
+            ).fit(x, y, sample_weight=w)
             for q in QUANTILES
         ]  # fmt: skip
         return self
@@ -171,6 +177,8 @@ class QuantileGBM:
     def predict(self, df: pd.DataFrame) -> np.ndarray:
         x = df[list(self.features)].to_numpy(dtype=float)
         qs = np.column_stack([m.predict(x) for m in self.models])
+        if self.offset is not None:
+            qs = qs + df[self.offset].to_numpy(dtype=float)[:, None]
         out: np.ndarray = np.sort(qs, axis=1)  # no crossing quantiles
         return out
 
