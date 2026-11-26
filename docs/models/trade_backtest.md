@@ -28,9 +28,21 @@ This is the Phase 4 exit requirement "backtest report published, including where
 |---|---|---|---|---|---|
 | Realised Δ (mean) | −68 | −13 | 0 | +14 | +68 |
 
+## v2: age-aware expected PAR (2026-11-27)
+
+The prediction becomes the expected-PAR model (`src/swish/models/valuation/expected.py`). It's refitted for each trade season on player-seasons whose outcome was known before the trade (season ≤ s−3), so there's no leakage.
+
+| Metric | Raw PAR (v1) | **Expected PAR (v2)** | Best-scorer baseline |
+|---|---|---|---|
+| Spearman (183 trades) | 0.31 | 0.31 | — |
+| Picks the winner, clear trades | 59.4% | **63.5%** | 59.4% |
+| Calibration slope (realised on predicted; 1 = calibrated) | 0.48 | **0.63** | — |
+
+SWISH now beats the "got the best scorer" heuristic on clear trades instead of tying it. It's still over-confident, about 1.6x.
+
 ## Where SWISH loses or doesn't win
 
-- **Picking winners:** on clear trades it only **ties** the "team that got the best scorer wins" heuristic.
+- **Picking winners (v1):** on clear trades v1 only **tied** the "team that got the best scorer wins" heuristic. v2 beats it (63.5% vs 59.4%), on a small sample.
 - **Over-confidence:** realised gaps are about half of predicted. Predictions should be shrunk by roughly 0.5: three-season possessions overstate future playing time, and there's no aging yet.
 - **Small sample:** for two-player swaps, Spearman drops to 0.22.
 

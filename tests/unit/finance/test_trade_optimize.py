@@ -21,3 +21,21 @@ def test_search_finds_legal_value_gaining_packages() -> None:
         assert 13 not in {a["player_id"] for a in p["receive"]}
     assert out[0]["value_change"] >= out[-1]["value_change"]
     assert out[0]["value_change"] == 15 * M  # a1 (-5M) for b1 (+10M)
+
+
+def test_timeline_weights_make_win_win_trades_possible() -> None:
+    vet = Asset(1, "veteran", 20 * M, 10 * M, value_future=2 * M)
+    kid = Asset(11, "prospect", 20 * M, 4 * M, value_future=12 * M)
+    contender = Team("AAA", 140 * M, [Asset(2, "filler", 1 * M, 0), kid], alpha=0.8)
+    rebuilder = Team("BBB", 140 * M, [Asset(12, "filler2", 1 * M, 0), vet], alpha=0.2)
+    # with alpha = 1 for both the trade is zero-sum: no package gains for both sides
+    flat = search(Team("AAA", 140 * M, contender.assets), Team("BBB", 140 * M, rebuilder.assets),
+                  L, max_players=1, solutions=1, time_limit=5)  # fmt: skip
+    assert all(p["value_change"] > 0 and p["partner_value_change"] < 0 for p in flat) or not flat
+    out = search(contender, rebuilder, L, max_players=1, solutions=1, time_limit=5)
+    assert out, "expected a win-win package"
+    p = out[0]
+    assert [a["name"] for a in p["send"]] == ["prospect"]
+    assert [a["name"] for a in p["receive"]] == ["veteran"]
+    assert p["value_change"] > 0 and p["partner_value_change"] > 0
+    assert p["legal_us"] and p["legal_them"]

@@ -201,6 +201,19 @@ def evaluate(session: Session, a: Side, b_: Side, season: int) -> dict[str, Any]
     }
 
 
+def _alphas(session: Session) -> dict[str, float]:
+    """Timeline weight per team from the latest season simulation: contenders value now."""
+    rows = session.execute(
+        text(
+            "SELECT t.abbreviation, o.p_playoffs::float FROM sim.team_outcomes o"
+            " JOIN ref.teams t ON t.franchise_id = o.franchise_id"
+            " AND (upper_inf(t.valid_during) OR upper(t.valid_during) > current_date)"
+            " WHERE o.run_id = (SELECT max(run_id) FROM sim.season_runs)"
+        )
+    ).all()
+    return {str(a): 0.2 + 0.6 * float(p) for a, p in rows}
+
+
 def search_trades(
     session: Session,
     us: str,
@@ -213,10 +226,19 @@ def search_trades(
 ) -> dict[str, Any]:
     """CP-SAT search over two real rosters. Players without a salary estimate or a surplus
     value can't be priced, so they're left out (and listed)."""
+    from swish.models.valuation.market import values_now_future
     from swish.trade.optimize import Asset, Team, search
 
     levels = levels_for(session, season)
-    sp = _surplus(session)
+    rapm_id = int(session.execute(text(
+        "SELECT model_id FROM ml.models WHERE name = 'rapm' AND status = 'production'"
+        " ORDER BY model_id DESC LIMIT 1")).scalar_one())  # fmt: skip
+    vf = values_now_future(session, rapm_id, season)
+    vals = {
+        int(p): (float(n), float(f))
+        for p, n, f in zip(vf.player_id, vf.surplus, vf.surplus_future, strict=True)
+    }
+    alphas = _alphas(session)
     teams = []
     skipped: list[str] = []
     for abbr in (us, them):
@@ -225,18 +247,29 @@ def search_trades(
         for ln in p.lines:
             if ln.player_id is None or ln.roster_status == "two_way":
                 continue
-            if ln.estimate is None or ln.player_id not in sp:
+            if ln.estimate is None or ln.player_id not in vals:
                 skipped.append(f"{abbr} {ln.player}")
                 continue
-            assets.append(Asset(ln.player_id, ln.player, int(ln.estimate),
-                                int(sp[ln.player_id]["surplus"])))  # fmt: skip
-        teams.append(Team(abbr, p.total(), assets, untouchable or set()))
-    found = search(teams[0], teams[1], levels, max_players, tolerance, solutions)
+            now_v, fut_v = vals[ln.player_id]
+            assets.append(Asset(ln.player_id, ln.player, int(ln.estimate), int(now_v),
+                                int(fut_v)))  # fmt: skip
+        teams.append(Team(abbr, p.total(), assets, untouchable or set(), alphas.get(abbr, 0.5)))
+    found = search(
+        teams[0],
+        teams[1],
+        levels,
+        max_players=max_players,
+        tolerance=tolerance,
+        solutions=solutions,
+    )
     return {
         "us": us,
         "them": them,
         "season_id": season,
         "packages": found,
         "skipped_unpriced": skipped,
-        "objective": "maximise our 2026-27 surplus change; partner may lose at most `tolerance`",
+        "alphas": {t.abbr: round(t.alpha, 2) for t in teams},
+        "objective": "maximise our value change; partner's own value change >= -tolerance. Each "
+        "team weights surplus now by alpha = 0.2 + 0.6 x P(playoffs) and surplus two seasons out "
+        "by 1 - alpha",
     }

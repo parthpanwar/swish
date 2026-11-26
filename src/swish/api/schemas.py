@@ -346,6 +346,7 @@ class TradePackage(BaseModel):
     send: list[SearchAsset]
     receive: list[SearchAsset]
     value_change: int
+    partner_value_change: int
     legal_us: bool
     legal_them: bool
     covered_by: dict[str, str | None]
@@ -359,6 +360,7 @@ class TradeSearch(BaseModel):
     season_id: int
     packages: list[TradePackage]
     skipped_unpriced: list[str]
+    alphas: dict[str, float]
     objective: str
 
 

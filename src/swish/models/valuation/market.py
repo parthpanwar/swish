@@ -25,6 +25,8 @@ from sklearn.isotonic import IsotonicRegression
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from swish.models.valuation.expected import ExpectedPar
+
 SIGNINGS_SQL = """
 WITH first_year AS (
     SELECT DISTINCT ON (cy.contract_id) cy.contract_id, cy.season_id, e.estimate_usd, e.method
@@ -74,11 +76,38 @@ WHERE k <= 3 GROUP BY player_id
 """
 
 
-def signings(session: Session, rapm_model_id: int, replacement_net: float) -> pd.DataFrame:
+AGES_SQL = """
+SELECT player_id, season_id AS rated_season, age::float AS age FROM stats.player_season_stats
+WHERE franchise_id IS NULL AND season_type = 'regular'
+"""
+
+
+def _par(
+    session: Session, df: pd.DataFrame, replacement_net: float, expected: ExpectedPar | None
+) -> pd.Series:
+    """Raw PAR (rate x availability), or the age-aware expected PAR when a model is given."""
+    raw = (df["net"] - replacement_net) * df["poss"] / 100.0
+    if expected is None:
+        return raw
+    ages = pd.DataFrame([dict(r) for r in session.execute(text(AGES_SQL)).mappings()])
+    age = df[["player_id", "rated_season"]].merge(ages, how="left")["age"].fillna(27.0)
+    vals = [
+        expected.predict_one(float(r), float(a)) if pd.notna(r) else np.nan
+        for r, a in zip(raw.to_numpy(), age.to_numpy(), strict=True)
+    ]
+    return pd.Series(vals, index=df.index)
+
+
+def signings(
+    session: Session,
+    rapm_model_id: int,
+    replacement_net: float,
+    expected: ExpectedPar | None = None,
+) -> pd.DataFrame:
     rows = session.execute(text(SIGNINGS_SQL), {"m": rapm_model_id}).mappings()
     df = pd.DataFrame([dict(r) for r in rows])
     df["cap_share"] = df["salary"] / df["cap"]
-    df["par"] = (df["net"] - replacement_net) * df["poss"] / 100.0
+    df["par"] = _par(session, df, replacement_net, expected)
     return df
 
 
@@ -122,6 +151,7 @@ def surplus(
     rapm_model_id: int,
     replacement_net: float,
     from_season: int,
+    expected: ExpectedPar | None = None,
 ) -> pd.DataFrame:
     seasons = pd.DataFrame(
         [
@@ -133,7 +163,7 @@ def surplus(
         [dict(r) for r in session.execute(text(LATEST_SQL), {"m": rapm_model_id}).mappings()]
     )
     df = seasons.merge(latest, on="player_id", how="left")
-    df["par"] = (df["net"] - replacement_net) * df["poss"] / 100.0
+    df["par"] = _par(session, df, replacement_net, expected)
     rated = df["par"].notna()
     df["market_value"] = np.nan
     df.loc[rated, "market_value"] = (
@@ -143,3 +173,34 @@ def surplus(
     df["surplus_low"] = df["market_value"] - df["salary_high"]
     df["surplus_high"] = df["market_value"] - df["salary_low"]
     return df
+
+
+def values_now_future(session: Session, rapm_model_id: int, season: int) -> pd.DataFrame:
+    """Per player under contract in ``season``: surplus now and surplus two seasons out.
+
+    Future surplus = market value of expected PAR at age + 2, minus this season's salary, both
+    in this season's cap dollars (future caps aren't curated). It's a labelled simplification
+    used for team-specific trade weights, not a forecast of future contracts.
+    """
+    from swish.models.valuation import basis as b
+    from swish.models.valuation import expected as ex
+
+    rep = b.replacement_level(session, rapm_model_id, season)
+    fr = ex.frame(session, rapm_model_id, rep.net)
+    model = ex.ExpectedPar.fit(fr[fr.season_id <= season - 3])
+    sg = signings(session, rapm_model_id, rep.net, model)
+    curve = MarketCurve().fit(sg["par"].to_numpy(), sg["cap_share"].to_numpy())
+    df = surplus(session, curve, rapm_model_id, rep.net, season, model)
+    df = df[(df.season_id == season) & df["par"].notna()].copy()
+    ages = pd.DataFrame([dict(r) for r in session.execute(text(AGES_SQL)).mappings()])
+    age = df[["player_id", "rated_season"]].merge(ages, how="left")["age"].fillna(27.0)
+    raw = (df["net"] - rep.net) * df["poss"] / 100.0
+    # two seasons out: chain the model (expected PAR over the next two seasons becomes the
+    # starting level, then project again from age + 2), so young players develop and older
+    # players decline
+    par_future = np.array([
+        model.predict_one(model.predict_one(float(r), float(a)), float(a) + 2)
+        for r, a in zip(raw.to_numpy(), age.to_numpy(), strict=True)
+    ])  # fmt: skip
+    df["surplus_future"] = curve.share(par_future) * df["cap"].to_numpy() - df["salary"].to_numpy()
+    return df[["player_id", "surplus", "surplus_future"]].drop_duplicates("player_id")

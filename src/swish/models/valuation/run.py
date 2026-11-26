@@ -11,6 +11,7 @@ from swish.db.models.ml import ContractSurplus, Model
 from swish.db.upsert import upsert
 from swish.features.player_season import VERSION
 from swish.models.valuation import basis as b
+from swish.models.valuation import expected as ex
 from swish.models.valuation import market as mk
 
 NAME = "contract_surplus"
@@ -26,16 +27,21 @@ def run(
         )
     ).scalar_one()
     rep = b.replacement_level(session, rapm_id, contract_season)
-    sg = mk.signings(session, rapm_id, rep.net)
+    fr = ex.frame(session, rapm_id, rep.net)
+    expected = ex.ExpectedPar.fit(fr[fr.season_id <= contract_season - 3])  # outcomes known
+    sg = mk.signings(session, rapm_id, rep.net, expected)
     curve = mk.MarketCurve().fit(sg["par"].to_numpy(), sg["cap_share"].to_numpy())
-    sp = mk.surplus(session, curve, rapm_id, rep.net, from_season).dropna(subset=["surplus"])
+    sp = mk.surplus(session, curve, rapm_id, rep.net, from_season, expected).dropna(
+        subset=["surplus"]
+    )
     model = Model(
-        name=NAME, version="isotonic_open_market_v1", feature_set_version=VERSION,
+        name=NAME, version="isotonic_open_market_v2_expected_par", feature_set_version=VERSION,
         trained_through_season=contract_season, seed=0,
         params={"rapm_model_id": rapm_id, "replacement_net": round(rep.net, 3),
                 "replacement_players": rep.players, "signings": len(sg),
-                "par": "latest RAPM net x mean possessions of last 3 rated seasons / 100",
-                "aging": "none (PAR held constant over remaining seasons)"},
+                "par": "expected PAR over the next two seasons: OLS on raw PAR (latest net x "
+                       "mean possessions of last 3 seasons) and age (models/valuation/expected.py)",
+                "expected_par_coef": [round(float(c), 4) for c in expected.coef]},
         metrics={"cv": mk.cross_validated_mae(sg)}, code_version=code_version, status="candidate",
     )  # fmt: skip
     session.add(model)

@@ -64,6 +64,24 @@ Each uses their most recent rated season.
 - **RAPM coverage:** players without a RAPM rating (about 10% of contract-seasons) get no surplus.
 - **Not validated against outcomes.** It stays `candidate` until a later season's re-signings can test it.
 
+## v2: age-aware expected PAR and team timelines (2026-11-27)
+
+**Expected PAR** (`expected.py`) is an OLS fit of mean PAR over the next two seasons on raw PAR, age, age² and raw × age:
+- **Data:** fitted on seasons ≤ 2019; validation 2020-21; test 2022-23, opened once.
+- **Validation RMSE:** 44.7, vs 47.2 for raw PAR and 47.5 for a single shrink factor.
+- **Test RMSE:** 43.2, vs 47.0 for raw PAR and 44.3 for a single shrink factor.
+- **Age effect:** a young player is expected to improve on his current level, an older one to decline.
+
+**Contract surplus v2** (`ml.contract_surplus`, model_id 7):
+- **Inputs:** the market curve is refitted on expected PAR at signing, and surplus uses expected PAR now. The curve's CV error is about the same as v1 (0.045 vs 0.044 of cap).
+- **Bargains:** Knueppel, Amen Thompson, Wembanyama, Edgecombe.
+- **Most overpaid:** Davis, Curry, Embiid, Brown, Morant.
+
+**Team timelines for trade search** (`market.values_now_future`, `trade/optimize.py`):
+- **Weights:** each team values a player as alpha × surplus now + (1 − alpha) × surplus two seasons out. Alpha = 0.2 + 0.6 × P(playoffs) from the latest season simulation, so contenders lean on now and rebuilders on later.
+- **Two seasons out:** chain the model: expected PAR first, then project again from age + 2. Valued in this season's cap dollars (a labelled simplification; future caps aren't curated).
+- **Effect:** trades that help both sides now exist. The CP-SAT model also encodes the second-apron aggregation ban (row H); without it, packages for teams over the second apron failed the full rules check.
+
 ## Limitations
 
 - **Missing never-played draftees:** 54 of the 600 picks aren't in `ref.players`; NBA's player list mostly omits draftees who never played. They should count as 0 PAR, so late-pick means are slightly high.

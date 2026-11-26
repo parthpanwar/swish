@@ -48,7 +48,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 
 **Rules file:** `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it).
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 214 pytest tests (unit plus DB integration) all pass. Migrations are at **0022**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 215 pytest tests (unit plus DB integration) all pass. Migrations are at **0022**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
@@ -242,9 +242,12 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
      - ✅ **Evaluated** (`docs/models/ai_gm.md`): 20/20 correct, 0% grounding failures in final answers, 30% needed one repair round.
      - **Model availability:** `gemini-2.5-*` is closed to new accounts. `gemini-3.8-flash` was overloaded (503) throughout, so the lite fallbacks answered.
      - Next: grow the evaluation set to about 100 questions.
+   - ✅ **Valuation v2** (`docs/models/valuation.md`):
+     - **Expected PAR:** age-aware, beats raw PAR on validation and test.
+     - **Surplus v2:** model_id 7.
+     - **Trade backtest:** now 63.5% on clear trades, beating the best-scorer heuristic (59.4%); calibration slope 0.63.
+     - **Team timelines:** alpha from P(playoffs) gives win-win trade search, with the second-apron aggregation ban encoded.
    - Next:
-     - team-specific valuation weights for win-win search
-     - shrink and age the valuation (backtest says about 0.5x)
      - real-trades CBA regression suite (needs historical payrolls)
      - discovery (archetype gaps)
      - pick protections in the ledger

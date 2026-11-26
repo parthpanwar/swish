@@ -98,11 +98,17 @@ def run(data: dict[str, pd.DataFrame], repl: float) -> dict[str, Any]:
             v = 0.0 if v is None or pd.isna(v) else float(v)
             ppg_d += sign * v
             best_ppg[to_f == a] = max(best_ppg[to_f == a], v)
-        rows.append({
-            "transaction_id": int(str(tid)), "season": s, "players": len(g),
-            "pred": pred, "real": real, "ppg_delta": ppg_d,
-            "best_player_side": 1.0 if best_ppg[True] > best_ppg[False] else -1.0,
-        })  # fmt: skip
+        rows.append(
+            {
+                "transaction_id": int(str(tid)),
+                "season": s,
+                "players": len(g),
+                "pred": pred,
+                "real": real,
+                "ppg_delta": ppg_d,
+                "best_player_side": 1.0 if best_ppg[True] > best_ppg[False] else -1.0,
+            }
+        )
     df = pd.DataFrame(rows)
     clear = df[
         df["real"].abs() >= 50
@@ -133,6 +139,64 @@ def _bins(df: pd.DataFrame) -> list[dict[str, float]]:
     m["bin"] = pd.qcut(m["pred"], 5, labels=False, duplicates="drop")
     out = []
     for _, g in m.groupby("bin"):
-        out.append({"pred_mean": round(float(g["pred"].mean()), 1),
-                    "real_mean": round(float(g["real"].mean()), 1), "n": len(g)})  # fmt: skip
+        out.append(
+            {
+                "pred_mean": round(float(g["pred"].mean()), 1),
+                "real_mean": round(float(g["real"].mean()), 1),
+                "n": len(g),
+            }
+        )
     return out
+
+
+def run_expected(
+    data: dict[str, pd.DataFrame], ex_frame: pd.DataFrame, repl: float
+) -> dict[str, Any]:
+    """Same backtest, predicted value = expected-PAR model, refitted for each trade season on
+    player-seasons whose two-season outcome was known before the trade (season <= s-3)."""
+    from swish.models.valuation.expected import ExpectedPar
+
+    feats = {
+        (int(p), int(se)): (float(r), float(a))
+        for p, se, r, a in zip(
+            ex_frame.player_id, ex_frame.season_id, ex_frame.raw, ex_frame.age, strict=True
+        )
+    }
+    models: dict[int, ExpectedPar] = {}
+    tr = data["trades"]
+    for s in sorted(tr["season"].unique()):
+        models[int(s)] = ExpectedPar.fit(ex_frame[ex_frame.season_id <= int(s) - 3])
+
+    def pred(p: int, s: int) -> float:
+        f = feats.get((p, s - 1))
+        return 0.0 if f is None else models[s].predict_one(f[0], f[1])
+
+    base = run(data, repl)["frame"]
+    rows = []
+    for tid, g in tr.groupby("transaction_id"):
+        teams = sorted(g["to_f"].unique())
+        if len(teams) != 2:
+            continue
+        s = int(g["season"].iloc[0])
+        a = teams[0]
+        rows.append(
+            {
+                "transaction_id": int(str(tid)),
+                "pred_x": sum(
+                    (1.0 if to_f == a else -1.0) * pred(int(p), s)
+                    for p, to_f in zip(g["player_id"], g["to_f"], strict=True)
+                ),
+            }
+        )
+    df = base.merge(pd.DataFrame(rows), on="transaction_id")
+    clear = df[df["real"].abs() >= 50]
+    hit = round(float((np.sign(clear["pred_x"]) == np.sign(clear["real"])).mean()), 3)
+    slope = float((df["pred_x"] * df["real"]).sum() / (df["pred_x"] ** 2).sum())
+    slope_raw = float((df["pred"] * df["real"]).sum() / (df["pred"] ** 2).sum())
+    return {
+        "trades": len(df),
+        "spearman_expected": round(float(spearmanr(df["pred_x"], df["real"]).statistic), 3),
+        "hit_rate_expected_clear": hit,
+        "calibration_slope_expected": round(slope, 3),
+        "calibration_slope_raw": round(slope_raw, 3),
+    }
