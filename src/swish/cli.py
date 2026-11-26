@@ -13,7 +13,14 @@ from sqlalchemy import select, text
 from swish.config import get_settings
 from swish.db.engine import session_factory
 from swish.db.models.ref import Source
-from swish.ingest.errors import BlockedError, CircuitOpenError, SourceNotApprovedError
+from swish.ingest.errors import (
+    BlockedError,
+    CircuitOpenError,
+    FetchError,
+    RetryableError,
+    SchemaDriftError,
+    SourceNotApprovedError,
+)
 from swish.ingest.framework import (
     IngestionContext,
     InMemoryRunRecorder,
@@ -675,56 +682,78 @@ def ingest_pbp(
         rows = rows[:limit]
     typer.echo(f"{len(rows)} games to load")
     stale_before = date.today() - timedelta(days=2)
-    done = failed = fallback = 0
+    done = failed = fallback = skipped = 0
     try:
         ctx, _ = _context("nba_stats", dry_run=False)
         with ctx.run("pbp", f"{seasons[0]}-{seasons[-1]}", {"games": len(rows)}) as h:
             for game_id, game_date, season_id, stype in rows:
                 final = game_date < stale_before
-                actions = pbp.parse_actions(
-                    h.fetch(pbp.pbp_request(game_id, finalized=final)).json()
-                )
-
-                def rotation(gid: str = game_id, fin: bool = final) -> list[pbp.RotationShift]:
-                    return pbp.parse_rotation(
-                        h.fetch(pbp.rotation_request(gid, finalized=fin)).json()
+                # One game's server errors (e.g. repeated HTTP 504) skip that game, which stays
+                # unfinished and is retried next run. Blocks still stop the run, and so does an
+                # outage: the circuit breaker opens after 10 consecutive failed requests.
+                try:
+                    actions = pbp.parse_actions(
+                        h.fetch(pbp.pbp_request(game_id, finalized=final)).json()
                     )
 
-                prov = {"source_id": source_id, "ingestion_run_id": h.run_id, "quality_flag": "ok"}
-                with sessions.begin() as s:
-                    gctx = game_context(s, game_id, actions)
-                    if gctx is None:
-                        rep = None
-                    else:
-                        rep = load_game(s, gctx, actions, rotation, players, franchises, prov)
-                    ok = rep is not None and rep.ok
-                    if not ok:
+                    def rotation(gid: str = game_id, fin: bool = final) -> list[pbp.RotationShift]:
+                        return pbp.parse_rotation(
+                            h.fetch(pbp.rotation_request(gid, finalized=fin)).json()
+                        )
+
+                    prov = {
+                        "source_id": source_id,
+                        "ingestion_run_id": h.run_id,
+                        "quality_flag": "ok",
+                    }
+                    with sessions.begin() as s:
+                        gctx = game_context(s, game_id, actions)
+                        if gctx is None:
+                            rep = None
+                        else:
+                            rep = load_game(s, gctx, actions, rotation, players, franchises, prov)
+                        ok = rep is not None and rep.ok
+                        if not ok:
+                            s.add(
+                                DataQualityResult(
+                                    run_id=h.run_id,
+                                    check_name="pbp_stints",
+                                    table_name="stats.lineup_stints",
+                                    severity="flag",
+                                    passed=False,
+                                    details={
+                                        "season_id": season_id,
+                                        "season_type": stype,
+                                        "game_id": game_id,
+                                        "error": (
+                                            "no game context (team logs)"
+                                            if rep is None
+                                            else rep.stint_error
+                                            or (
+                                                "final score differs from box"
+                                                if rep.score_matches_box is False
+                                                else None
+                                            )
+                                        ),
+                                        "pbp_error": rep.pbp_error if rep else None,
+                                    },
+                                )
+                            )
+                        _watermark(s, source_id, "pbp", game_id, final and ok)
+                except (RetryableError, FetchError, SchemaDriftError) as exc:
+                    skipped += 1
+                    why = f"{type(exc).__name__}: {exc}"
+                    typer.echo(f"skipped {game_id}: {why}", err=True)
+                    with sessions.begin() as s:
                         s.add(
                             DataQualityResult(
-                                run_id=h.run_id,
-                                check_name="pbp_stints",
-                                table_name="stats.lineup_stints",
-                                severity="flag",
-                                passed=False,
-                                details={
-                                    "season_id": season_id,
-                                    "season_type": stype,
-                                    "game_id": game_id,
-                                    "error": (
-                                        "no game context (team logs)"
-                                        if rep is None
-                                        else rep.stint_error
-                                        or (
-                                            "final score differs from box"
-                                            if rep.score_matches_box is False
-                                            else None
-                                        )
-                                    ),
-                                    "pbp_error": rep.pbp_error if rep else None,
-                                },
+                                run_id=h.run_id, check_name="pbp_fetch",
+                                table_name="stats.pbp_events", severity="flag", passed=False,
+                                details={"season_id": season_id, "season_type": stype,
+                                         "game_id": game_id, "error": why},
                             )
-                        )
-                    _watermark(s, source_id, "pbp", game_id, final and ok)
+                        )  # fmt: skip
+                    continue
                 done += 1
                 failed += not ok
                 fallback += bool(rep and rep.lineup_source == "rotation")
@@ -738,7 +767,10 @@ def ingest_pbp(
     except Exception as exc:
         _guard(exc)
         return
-    typer.echo(f"done: {done} games, {failed} with stint problems, {fallback} via gamerotation")
+    typer.echo(
+        f"done: {done} games, {failed} with stint problems, {fallback} via gamerotation, "
+        f"{skipped} skipped after server errors (retried next run)"
+    )
 
 
 def _curated_check(load: bool) -> None:
