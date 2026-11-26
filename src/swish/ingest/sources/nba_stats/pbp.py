@@ -29,6 +29,7 @@ from swish.ingest.sources.nba_stats.transport import endpoint_request
 from swish.ingest.transport import RequestSpec
 
 QUARTER_SEC = 720
+ROTATION_TOLERANCE_SEC = 3.0  # gamerotation in/out times can sit a few seconds off the feed
 OVERTIME_SEC = 300
 _CLOCK = re.compile(r"^PT(\d+)M(\d+(?:\.\d+)?)S$")
 _SUB = re.compile(r"^SUB:\s*(?P<incoming>.+?)\s+FOR\s+(?P<outgoing>.+?)\s*$")
@@ -185,20 +186,51 @@ def norm_name(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
 
+_SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "v"}
+
+
+def _strip_suffix(tokens: list[str]) -> list[str]:
+    while len(tokens) > 1 and tokens[-1] in _SUFFIXES:
+        tokens = tokens[:-1]
+    return tokens
+
+
 @dataclass
 class TeamNames:
-    """Name string -> NBA person ids seen with that name, for one team in one game."""
+    """Resolves the names a feed uses for one team's players in one game.
+
+    Exact names seen in the feed (or box score) win. Otherwise we match against box-score
+    participants, ignoring suffixes ("Butler" = "Jimmy Butler III") and allowing an
+    abbreviated first name ("Shel. Williams" = "Shelden Williams"). Every rule must leave
+    exactly one candidate, or the name stays unresolved."""
 
     names: dict[str, set[int]] = field(default_factory=dict)
+    people: list[tuple[int, str, str]] = field(default_factory=list)  # id, first, last (norm)
 
     def add(self, name: str, person_id: int) -> None:
         key = norm_name(name)
         if key:
             self.names.setdefault(key, set()).add(person_id)
 
+    def add_person(self, person_id: int, first: str, last: str) -> None:
+        last_tokens = _strip_suffix(norm_name(last).split())
+        self.people.append((person_id, norm_name(first), " ".join(last_tokens)))
+
     def resolve(self, name: str) -> int | None:
         ids = self.names.get(norm_name(name), set())
-        return next(iter(ids)) if len(ids) == 1 else None
+        if len(ids) == 1:
+            return next(iter(ids))
+        if ids:
+            return None  # ambiguous exact name: don't guess
+        tokens = _strip_suffix(norm_name(name).split())
+        if not tokens:
+            return None
+        last = " ".join(tokens)
+        cands = {p for p, _, ln in self.people if ln == last}
+        if not cands and len(tokens) > 1:
+            first, last = tokens[0], " ".join(tokens[1:])
+            cands = {p for p, fn, ln in self.people if ln == last and fn.startswith(first)}
+        return next(iter(cands)) if len(cands) == 1 else None
 
 
 def game_names(
@@ -218,6 +250,7 @@ def game_names(
                 from_feed[side].add(norm_name(n))
     for side, people in box_players.items():
         for pid, first, last in people:
+            out[side].add_person(pid, first, last)
             for n in (last, f"{first[:1]}. {last}" if first else last, f"{first} {last}"):
                 if norm_name(n) not in from_feed[side]:
                     out[side].add(n, pid)
@@ -401,6 +434,8 @@ def _incoming_from_rotation(
     cands = {
         sh.person_id
         for sh in shifts
-        if side_of.get(sh.team_id) == side and abs(sh.in_sec - t) < 1.0 and sh.person_id not in on
+        if side_of.get(sh.team_id) == side
+        and abs(sh.in_sec - t) <= ROTATION_TOLERANCE_SEC
+        and sh.person_id not in on
     }
     return next(iter(cands)) if len(cands) == 1 else None

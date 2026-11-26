@@ -482,13 +482,14 @@ def _finalised(source_id: int, endpoint: str, part: str) -> bool:
 
 @ingest_app.command("playtypes")
 def ingest_playtypes(
-    first: Annotated[int, typer.Option(help="First season start year")] = 2015,
+    first: Annotated[int, typer.Option(help="First season start year")] = 2012,
     last: Annotated[int | None, typer.Option(help="Last season start year")] = None,
     playoffs: Annotated[bool, typer.Option(help="Also load playoffs")] = True,
     force: Annotated[bool, typer.Option(help="Reload finalised seasons from the network")] = False,
 ) -> None:
     """Synergy play types (offence and defence, per player-team) -> stats.player_play_types."""
     from swish.ingest.sources.nba_stats import playtypes as pt
+    from swish.ingest.sources.nba_stats.season import _queue_unresolved
 
     current = default_current_season()
     seasons = season_range(first, last if last is not None else current)
@@ -526,6 +527,7 @@ def ingest_playtypes(
                         typer.echo(f"playtypes {part}: no data (not covered)")
                         continue
                     with session_factory().begin() as s:
+                        _queue_unresolved(s, unresolved, season_id, "synergyplaytypes")
                         ok = _record_load(
                             s, h.run_id, "playtypes_load", "stats.player_play_types",
                             season_id, stype, unresolved, unknown,
@@ -543,7 +545,7 @@ def ingest_playtypes(
 
 @ingest_app.command("matchups")
 def ingest_matchups(
-    first: Annotated[int, typer.Option(help="First season start year")] = 2017,
+    first: Annotated[int, typer.Option(help="First season start year")] = 2016,
     last: Annotated[int | None, typer.Option(help="Last season start year")] = None,
     playoffs: Annotated[bool, typer.Option(help="Also load playoffs")] = True,
     force: Annotated[bool, typer.Option(help="Reload finalised seasons from the network")] = False,
@@ -551,6 +553,7 @@ def ingest_matchups(
     """Season defensive matchups (offensive player x defender) -> stats.defensive_matchups."""
     from swish.db.models.raw_meta import DataQualityResult
     from swish.ingest.sources.nba_stats import playtypes as pt
+    from swish.ingest.sources.nba_stats.season import _queue_unresolved
 
     current = default_current_season()
     seasons = season_range(first, last if last is not None else current)
@@ -576,6 +579,7 @@ def ingest_matchups(
                             s, df, season_id, stype, players, source_id, h.run_id,
                             partial=partial,
                         )  # fmt: skip
+                        _queue_unresolved(s, rep.unresolved_players, season_id, "matchups")
                         ok = _record_load(
                             s, h.run_id, "matchups_load", "stats.defensive_matchups",
                             season_id, stype, rep.unresolved_players, set(),
@@ -590,7 +594,11 @@ def ingest_matchups(
                                     details={
                                         "season_id": season_id, "season_type": stype,
                                         "pairs": len(df),
-                                        "threshold": pt.MATCHUP_MIN_PAIRS_REGULAR,
+                                        "threshold": (
+                                            pt.MATCHUP_MIN_PAIRS_REGULAR
+                                            if stype == "regular"
+                                            else pt.MATCHUP_MIN_PAIRS_PLAYOFFS
+                                        ),
                                     },
                                 )
                             )  # fmt: skip

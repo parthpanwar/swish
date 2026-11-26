@@ -166,6 +166,23 @@ def test_ambiguous_names_do_not_resolve() -> None:
     assert pbp.norm_name("Dëmin Jr.") == "demin jr"
 
 
+def test_suffix_and_abbreviated_first_names_resolve_against_box() -> None:
+    tn = pbp.TeamNames()
+    for pid, first, last in [
+        (1, "Jimmy", "Butler III"),
+        (2, "Shelden", "Williams"),
+        (3, "Marcus", "Williams"),
+        (4, "Armon", "Johnson"),
+        (5, "Amir", "Johnson"),
+    ]:
+        tn.add_person(pid, first, last)
+    assert tn.resolve("Butler") == 1
+    assert tn.resolve("Shel. Williams") == 2
+    assert tn.resolve("Ar. Johnson") == 4
+    assert tn.resolve("Williams") is None  # two Williamses: stays unresolved
+    assert tn.resolve("A. Johnson") is None  # prefix fits both
+
+
 def test_rotation_parse_converts_tenths() -> None:
     doc = {
         "resultSets": [

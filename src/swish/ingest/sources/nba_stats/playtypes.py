@@ -1,4 +1,5 @@
-"""Synergy play types (``synergyplaytypes``) and defensive matchups (``leagueseasonmatchups``).
+"""Synergy play types (``synergyplaytypes``, 2012-13 on) and defensive matchups
+(``leagueseasonmatchups``, 2016-17 on; 2016-17 is a partial sample).
 
 Play types: one request per season x season type x side x play type. The source lists only
 player-team rows above its own possession threshold (10 possessions in 2025-26), so a missing
@@ -24,11 +25,13 @@ from swish.ingest.sources.nba_stats.transport import endpoint_request
 from swish.ingest.transport import RequestSpec
 from swish.seasons import SEASON_TYPES, season_label
 
-PLAY_TYPE_FIRST_SEASON = 2015  # docs/02-data-sources.md §2.2; earlier seasons return no rows
+PLAY_TYPE_FIRST_SEASON = 2012  # probed 2026-11-26: 2010-11 and 2011-12 return no rows
 MATCHUP_FIRST_SEASON = 2017
 # A finished regular season has 123k-142k offence-defence pairs (2017-18 to 2025-26). Fewer than
 # this means a partial sample (2016-17 has 3,515 pairs), so its rows are flagged 'suspect'.
 MATCHUP_MIN_PAIRS_REGULAR = 50_000
+# Full playoffs have 3.8k-4.6k pairs (2017-18 to 2025-26); 2016-17 playoffs have 171.
+MATCHUP_MIN_PAIRS_PLAYOFFS = 1_000
 
 # Defensive play-type data exists only for these (NBA Stats returns nothing for the rest).
 DEFENSIVE_PLAY_TYPES = (
@@ -84,6 +87,9 @@ def matchup_request(season_id: int, season_type: str, *, finalized: bool) -> Req
         season_type_playoffs=SEASON_TYPES[season_type],
         per_mode_simple="Totals",
     )
+    if season_type == "playoffs":
+        # nba_api doesn't send PORound; without it the playoffs row set is empty. 0 = all rounds.
+        params["PORound"] = "0"
     return RequestSpec(
         ep, params, partition=f"{season_id}_{season_type}", reuse_cache=finalized, timeout=120
     )
@@ -157,7 +163,8 @@ def load_play_types(
 
 
 def matchups_partial(season_type: str, finalized: bool, pairs: int) -> bool:
-    return season_type == "regular" and finalized and pairs < MATCHUP_MIN_PAIRS_REGULAR
+    floor = MATCHUP_MIN_PAIRS_REGULAR if season_type == "regular" else MATCHUP_MIN_PAIRS_PLAYOFFS
+    return finalized and pairs < floor
 
 
 def parse_matchups(doc: dict[str, Any]) -> pd.DataFrame:

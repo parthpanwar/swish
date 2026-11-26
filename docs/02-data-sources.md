@@ -51,8 +51,8 @@ The Phase 1 coverage probe asks each endpoint for each season and writes what ac
 |---|---|---|
 | Traditional box (career) | Back to the league's early years for career totals. Per-game detail is thinner before the 1970s. | NBA Stats |
 | Play-by-play | 1996-97 (NBA Stats), 2002 (SportsDataverse) | Both |
-| Play types | ~2015-16 | NBA Stats |
-| Defensive matchups | ~2017-18 | NBA Stats |
+| Play types | 2012-13 (probed 2026-11-26; 2010-11 and 2011-12 empty). Rows only above the source's possession threshold (10 in 2025-26). Playoff rows drop from ~2,300-2,900 to ~810-860 per postseason from 2023-24, unexplained. | NBA Stats `synergyplaytypes` |
+| Defensive matchups | 2016-17 partial (3,515 regular / 171 playoff pairs, flagged `suspect`); full from 2017-18. Playoffs need `PORound=0`. | NBA Stats `leagueseasonmatchups` |
 | Playoffs (all families) | Probe with `--playoffs` | NBA Stats |
 | Contracts | Current season and forward first. History depends on the §2.3 path. | Curated or licensed |
 | Future pick obligations | Current plus 7 seasons | Curated ledger |

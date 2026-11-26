@@ -98,11 +98,11 @@ def tracking(context: AssetExecutionContext) -> None:
     group_name="stats",
     partitions_def=SEASONS,
     deps=[players],
-    description="Synergy play types (2015-16 on)",
+    description="Synergy play types (2012-13 on)",
 )
 def play_types(context: AssetExecutionContext) -> None:
     s = _season(context)
-    if s >= 2015:
+    if s >= 2012:
         cli.ingest_playtypes(first=s, last=s, playoffs=True, force=False)
 
 
@@ -110,11 +110,11 @@ def play_types(context: AssetExecutionContext) -> None:
     group_name="stats",
     partitions_def=SEASONS,
     deps=[players],
-    description="Season defensive matchups (2017-18 on)",
+    description="Season defensive matchups (2016-17 on; 2016-17 partial)",
 )
 def defensive_matchups(context: AssetExecutionContext) -> None:
     s = _season(context)
-    if s >= 2017:
+    if s >= 2016:
         cli.ingest_matchups(first=s, last=s, playoffs=True, force=False)
 
 

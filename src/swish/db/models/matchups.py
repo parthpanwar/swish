@@ -1,8 +1,8 @@
 """Synergy play types and defensive matchups, both as published by NBA Stats.
 
-These are NBA's own figures stored as observed values (``synergyplaytypes`` from 2015-16,
-``leagueseasonmatchups`` from 2017-18). Coverage starts are probed, not assumed: seasons the
-endpoint returns no rows for are simply absent.
+These are NBA's own figures stored as observed values (``synergyplaytypes`` from 2012-13,
+``leagueseasonmatchups`` from 2016-17, partial that season). Coverage starts are probed,
+not assumed: seasons the endpoint returns no rows for are simply absent.
 """
 
 from __future__ import annotations

@@ -28,6 +28,10 @@ EXPLAINED: dict[tuple[str, int, str], str] = {
         "2016-17 defensive matchups are a partial sample (3,515 pairs vs 123k-142k in full "
         "seasons); rows are flagged 'suspect'."
     ),
+    ("matchups_completeness", 2016, "playoffs"): (
+        "2016-17 playoff matchups are a partial sample (171 pairs vs 3.8k-4.6k in full "
+        "postseasons); rows are flagged 'suspect'."
+    ),
     ("season_totals_equal_game_log_sums", 2021, "playoffs"): (
         "The player game log lists a 0-minute row (Markieff Morris, game 0042100105) that the "
         "season total does not count as a game played (docs §4.8)."
