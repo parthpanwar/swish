@@ -17,7 +17,7 @@ import json
 import re
 import time
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any, ClassVar, Protocol
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -187,12 +187,17 @@ class GeminiClient:
         self.contents = [types.Content(role="user", parts=[types.Part.from_text(text=question)])]
 
     RETRY_WAITS = (2.0, 5.0)  # seconds, for 429 / 5xx ("high demand") before falling back
+    COOL_DOWN = 600.0  # an overloaded model is skipped for this long (per process)
+    _down_until: ClassVar[dict[str, float]] = {}  # shared across clients on purpose
 
     def step(self) -> Step:
         from google.genai import errors
 
         resp: Any = None
-        for model in self.models[self.models.index(self.model) :]:
+        now = time.time()
+        rest = self.models[self.models.index(self.model) :]
+        candidates = [m for m in rest if self._down_until.get(m, 0.0) <= now] or [rest[-1]]
+        for model in candidates:
             for i in range(len(self.RETRY_WAITS) + 1):
                 try:
                     resp = self.client.models.generate_content(
@@ -206,6 +211,8 @@ class GeminiClient:
                         raise
                     if i < len(self.RETRY_WAITS):
                         time.sleep(self.RETRY_WAITS[i])
+                    else:
+                        GeminiClient._down_until[model] = time.time() + self.COOL_DOWN
             if resp is not None:
                 break
         if resp is None:
