@@ -48,7 +48,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 
 **Rules file:** `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it).
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 204 pytest tests (unit plus DB integration) all pass. Migrations are at **0020**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 206 pytest tests (unit plus DB integration) all pass. Migrations are at **0022**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
@@ -212,13 +212,33 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
    - ✅ Market value curve plus contract surplus (`swish ml surplus`, `ml.contract_surplus`, model_id 6, candidate; migration 0020): CV MAE 0.044 vs flat 0.055; PAR held constant, no aging yet.
    - Who Gets the Pick? reviewed: leads only, not a data source (`docs/sources/whogetsthepick.md`).
    - Next:
-     - feed the multi-season projection into surplus (aging)
-     - P(slot) for picks
-     - real-trades regression suite
-     - trade desk API and UI
+   - ✅ Schedule and conference data:
+     - `swish ingest schedule`: 930 unplayed 2026-27 games. NBA Cup knockout games aren't scheduled yet.
+     - `swish ingest standings`: `ref.team_seasons`, migration 0021.
+   - ✅ Team strength (`src/swish/models/team_strength/model.py`): minutes-weighted RAPM, calibrated to margin of victory. Backtest 2015-16 to 2025-26: RMSE 3.66 vs 4.05 for a regressed-last-season baseline; better in 10 of 11 seasons. Season-start rosters are known, a mild leak.
+   - ✅ Season Monte Carlo plus the 2027 "3-2-1" lottery:
+     - **Code and storage:** `season.py`, `swish sim season`, `sim.*` tables (migration 0022). 10k iterations take about 15 s.
+     - **Lottery rules:** `data/curated/draft/lottery_2027.yaml`, cited to pr.nba.com. WAS can't get No. 1 and UTA can't get a top-5 pick.
+     - **Unverified:** the official odds PDF couldn't be read, so odds are simulated from the stated rules, with the drawing mechanics labelled as assumptions.
+     - **Backtest from opening night:** 80% win bands covered 81.8% of team-seasons. Playoff Brier 0.159 vs 0.213 baseline.
+   - ✅ Trade desk:
+     - **API:** `POST /trades/evaluate` returns legality at the estimate and at both ends of the salary ranges, kept separate from value (2026-27 surplus, PAR, pick PAR).
+     - **Pages:** `/trade` and `/season`.
+   - ✅ CP-SAT trade search (`GET /trades/search`, OR-Tools): every package is re-checked by the rules engine. With one shared value scale, surplus is zero-sum, so at tolerance 0 it finds "fair" packages. Win-win needs team-specific weights (contender vs rebuilder): next.
+   - ✅ Historical trade backtest (`docs/models/trade_backtest.md`), players only, 183 trades:
+     - **Ranking:** Spearman 0.31 vs 0.02 for the PPG baseline.
+     - **Picking winners:** ties the "best scorer" heuristic (59.4%).
+     - **Calibration:** over-confident by about 2x.
+   - Next:
+     - team-specific valuation weights for win-win search
+     - shrink and age the valuation (backtest says about 0.5x)
+     - real-trades CBA regression suite (needs historical payrolls)
+     - discovery (archetype gaps)
+     - pick protections in the ledger
 6. **Phase 4 (Trade Lab) sources, decided by the owner 2026-11-26:** transactions from NBA.com's player-movement feed (under the approved NBA terms), and the draft-pick ownership/protections ledger curated by hand with a cited source per row (team announcements, Hoops Rumors), like contracts. Basketball Reference stays rejected: its data-use policy (read 2026-11-26) forbids building tools or databases from its data and any AI/ML use, and it blocks automated clients.
 
 ## 7. Lessons learned (avoid repeating)
+- Never pipe `pytest` into `tail` inside an `&&` chain: the pipe hides the exit code, and a commit went through with failing tests (fixed in the next commit).
 - Search summaries mislabel estimates as facts. Verified page reads caught about 10 such errors. Always read the page.
 - Scripted string-replace edits failed silently twice after formatting rewrapped lines. Assert matches.
 - A split-salary range assuming equal raises collapsed the middle seasons. Bounds now use "tent" profiles (unequal raises allowed).
