@@ -4,7 +4,7 @@ One card per model, with the fields from `docs/05-ml-research-plan.md`: target, 
 
 | Model | Card | Status |
 |---|---|---|
-| Player archetypes (GMM, K = 7) | [archetypes.md](archetypes.md) | candidate; labels proposed |
+| Player archetypes (GMM, K = 7) | [archetypes.md](archetypes.md) | production; labels approved 2026-11-26 |
 | SWISH-RAPM | not yet | waits for the play-by-play backfill (lineup stints) |
 | Similarity | not yet | next |
 | Projections | not yet | needs RAPM |

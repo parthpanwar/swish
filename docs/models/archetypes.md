@@ -1,6 +1,6 @@
 # Model card: Player archetypes (`gmm_full_k7_v1`)
 
-**Status:** `candidate`. Labels are **proposed** (drafted by Claude from the centroid profiles below) and need the owner's review before the model is promoted. `ml.models.model_id = 1`.
+**Status:** `production` (promoted 2026-11-26). The labels were drafted by Claude from the centroid profiles below and **approved by the owner** in chat on 2026-11-26. `ml.models.model_id = 1`.
 
 ## Target
 
@@ -82,7 +82,7 @@ The lower test log-likelihood signals some league drift since training. Archetyp
 
 So switches track real changes in how players play, not cluster noise. Year-by-year retention is 70–77% for every pair from 2013-14 → 2014-15 through 2023-24 → 2024-25, and 69.3% for 2024-25 → 2025-26 (held-out). The 2025-26 → 2026-27 figure (42.7%) compares against a 16-game partial season and isn't meaningful yet.
 
-## Archetypes (proposed labels)
+## Archetypes (approved labels)
 
 Shares are of training player-seasons. The full centroids and exemplars are in `ml.archetype_definitions`, and the label justifications in `src/swish/models/archetypes/labels_gmm_full_k7_v1.yaml`.
 
@@ -112,7 +112,7 @@ Shares are of training player-seasons. The full centroids and exemplars are in `
 - **Coverage:** pre-2013 seasons and players under 500 minutes get no archetype yet.
 - **Single label:** a player-season is one point, so mid-season role changes and trades are averaged.
 - **Bias:** tracking-based creation features favour players with the ball. Defence is measured mostly near the rim. Perimeter defence (on-ball, switching) is poorly captured until matchup data is added as a feature (v2).
-- **Labels:** these are human-style judgments over the centroids, proposed for review. They're never used as inputs.
+- **Labels:** these are human judgments over the centroids (drafted by Claude, approved by the owner). They're never used as inputs.
 
 ## Reproducibility
 

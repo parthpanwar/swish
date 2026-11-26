@@ -62,7 +62,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 | Defensive matchups | 2016-17 → 2026-27 regular and playoffs: 1,310,742 offence-defence pairs. 2016-17 is a partial sample (flagged `suspect`). Playoffs need `PORound=0`. | `leagueseasonmatchups` |
 | Play-by-play and lineup stints | **Backfill in progress** (started 2026-11-26 14:12 IST, 20,735 games, newest first, ~14 h at 2.5 s/game). Progress: `data/logs/pbp-backfill.log` or `swish health`. | `playbyplayv3` (+ `gamerotation` fallback), ADR 0001 |
 | Features `player_season_v1` | 8,823 regular-season player-seasons 2010-11 → 2026-27 (5,766 qualified ≥ 500 min; tiers: full 7,423, box 1,400). Rates per 100 poss, shot-diet shares, EB-shrunk TS% (k=136) and rim FG% (k=63), within-season z-scores | `features.player_season_features`, `swish features build` |
-| Archetypes (Phase 3) | GMM K=7, model_id 1, **candidate**; 4,753 qualified full-tier player-seasons 2013-14 → 2026-27 with soft memberships; labels **proposed** | `ml.*`, card `docs/models/archetypes.md` |
+| Archetypes (Phase 3) | GMM K=7, model_id 1, **production**; 4,753 qualified full-tier player-seasons 2013-14 → 2026-27 with soft memberships; labels **approved** by the owner 2026-11-26 | `ml.*`, card `docs/models/archetypes.md` |
 | Metric coverage | Every metric's first/last season with **non-zero** data, 1996-97 → | coverage probe |
 | Rosters | All 30 teams, snapshot dated 2026-11-26 (525 players, two-way status) | `commonteamroster` |
 | CBA parameters | 2023-24 → 2026-27: cap, tax, aprons, minimum team salary, mid-level exceptions, bi-annual exception (36 values, each cited) | `data/curated/cba/parameters.yaml` |
@@ -124,6 +124,7 @@ Ahead of the roadmap's Phase 3 order, at the owner's request: a read-only **Fast
 - Spotrac **rejected**: it's paid and a licence isn't an option. Contracts come only from the cited curated ledger.
 - Work autonomously; don't ask for approvals.
 - 2026-11-26: approved mapping Synergy ID 267634 to Milos Teodosic; asked for the first web slice before Phase 3.
+- 2026-11-26: approved the 7 archetype labels (Primary Creator, Pass-First Guard, Off-Ball Scoring Wing, Spot-Up Corner Shooter, Low-Usage Defensive Forward, Two-Way Scoring Big, Rim-Running Center).
 - 2026-11-26: rejected the scrapbook UI; new direction "Volt Grid" (neo-brutalist, volt accent) from a supplied reference image, colours not copied.
 
 ## 3. Daily startup and checks
@@ -188,7 +189,7 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
    - Then the playoffs coverage probe: `swish ingest probe-coverage --first 1996 --playoffs` (~1,000 requests), after the backfill.
 4. **Phase 3: Player DNA (started 2026-11-26)** (`docs/05-ml-research-plan.md`):
    - ✅ Feature set v1 (`src/swish/features/player_season.py`).
-   - ✅ Archetypes: GMM with full covariance, K=7 chosen by BIC plus bootstrap stability (only K with median ARI ≥ 0.6: 0.658). Card: `docs/models/archetypes.md`. **Owner to review the 7 proposed labels** (`src/swish/models/archetypes/labels_gmm_full_k7_v1.yaml`; set `status: approved`, then `swish ml label-archetypes --model-id 1`).
+   - ✅ Archetypes: GMM with full covariance, K=7 chosen by BIC plus bootstrap stability (only K with median ARI ≥ 0.6: 0.658). Card: `docs/models/archetypes.md`. Labels approved by the owner and the model promoted to `production` (2026-11-26). To change a label: edit `src/swish/models/archetypes/labels_gmm_full_k7_v1.yaml`, then run `swish ml label-archetypes --model-id 1`.
    - Next: similarity engine (§5.4) on the same weighted space, with retrieval evaluation (self-retrieval recall@5/10, comparables utility, archetype consistency).
    - After the backfill: SWISH-RAPM (§5.3) from `stats.lineup_stints`, baselines plain ridge and on/off, judged on next-season lineup prediction.
    - Then projections (§5.5) against a Marcel baseline; then the archetype/similarity UI.

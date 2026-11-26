@@ -2,7 +2,8 @@
 #
 # Written after fitting, from each archetype's centroid z-scores (mean within-season z of its
 # main members, 2013-14 to 2023-24) and its nearest real player-seasons. Labels are never model
-# inputs. Status "proposed": drafted by Claude for the owner's review, not yet approved.
+# inputs. Drafted by Claude from the profiles; all seven approved by the owner in chat on
+# 2026-11-26.
 #
 # `signature` = the archetype's three largest |centroid| features with their signs. Labels are
 # applied only if the stored centroid still has this signature, so a refit that permutes
@@ -14,6 +15,7 @@ labels:
   - archetype_id: 0
     signature: [-rim_dfga_100, -oreb_pct, -tov_pct]
     label: Off-Ball Scoring Wing
+    status: approved
     justification: >-
       Shooting and scoring without the ball: above-average pull-up share (+0.58), mid-range
       (+0.40) and above-the-break (+0.40) shot shares and 3PA rate (+0.37), with few turnovers
@@ -23,6 +25,7 @@ labels:
   - archetype_id: 1
     signature: [-pullup_share, -mid_share, -ball_share]
     label: Low-Usage Defensive Forward
+    status: approved
     justification: >-
       Role players who rarely create: lowest pull-up (-0.77) and mid-range (-0.70) shares, little
       time on the ball (-0.61), low assist % (-0.55) and usage (-0.50); shots come from catch-
@@ -32,6 +35,7 @@ labels:
   - archetype_id: 2
     signature: [+dreb_pct, +rim_dfga_100, +blk_100]
     label: Two-Way Scoring Big
+    status: approved
     justification: >-
       Bigs who both anchor the paint and carry scoring load: defensive rebounding (+1.09), rim
       shots defended (+1.08) and blocks (+0.87) with a better rim FG% allowed (-0.82), plus
@@ -41,6 +45,7 @@ labels:
   - archetype_id: 3
     signature: [+corner3_share, +catch_shoot_share, +fg3a_rate]
     label: Spot-Up Corner Shooter
+    status: approved
     justification: >-
       The most three-point-dependent off-ball role: corner-three share (+1.40), catch-and-shoot
       share (+1.31) and 3PA rate (+1.21), with low usage (-0.70), creation (assist % -0.71,
@@ -49,6 +54,7 @@ labels:
   - archetype_id: 4
     signature: [+ast_tov, +potential_ast_100, +ball_share]
     label: Pass-First Guard
+    status: approved
     justification: >-
       Ball-handlers who set others up rather than score: assist-to-turnover (+1.15), potential
       assists (+1.13), ball share (+1.09) and assist % (+0.98), with steals (+0.73) and drives
@@ -58,6 +64,7 @@ labels:
   - archetype_id: 5
     signature: [+oreb_pct, +rim_share, +rim_dfga_100]
     label: Rim-Running Center
+    status: approved
     justification: >-
       Traditional centers: offensive rebounding (+1.97), rim shot share (+1.93), rim shots
       defended (+1.61), blocks (+1.51), free-throw rate (+1.27) and TS% (+0.99), with almost no
@@ -66,6 +73,7 @@ labels:
   - archetype_id: 6
     signature: [+drives_100, +ball_share, +ast_pct]
     label: Primary Creator
+    status: approved
     justification: >-
       High-usage on-ball engines: drives (+1.53), ball share (+1.52), assist % (+1.49), potential
       assists (+1.41), pull-up share (+1.38), usage (+1.32) and points per 100 (+1.18). Exemplars:
