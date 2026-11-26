@@ -1,9 +1,10 @@
-# 2027 NBA Draft Lottery ("3-2-1 Lottery"), from NBA official releases read in full 2026-11-27.
-# The odds PDF linked from the release (ak-static.cms.nba.com/.../NBA-3-2-1-Draft-Lottery.pdf)
-# could not be read: it downloads instead of rendering, and the fetch timed out. So the odds
-# here are SIMULATED from the stated rules, not copied from a table.
+# 2027 NBA Draft Lottery ("3-2-1 Lottery"), from NBA official documents read in full 2026-11-27:
+# the release (source below) and its linked PDF "3-2-1 LOTTERY" (odds_pdf below; the owner
+# supplied the downloaded copy, 2 pages). Odds are SIMULATED from the rules; the simulator
+# reproduces the PDF's "ILLUSTRATIVE ODDS DISTRIBUTION" to rounding (validation below).
 
 source: https://pr.nba.com/nba-board-of-governors-approves-new-draft-lottery-system-to-address-tanking/
+odds_pdf: https://ak-static.cms.nba.com/wp-content/uploads/sites/46/2026/05/NBA-3-2-1-Draft-Lottery.pdf
 draft_years: [2027, 2028, 2029]
 participants: 16
 balls:
@@ -25,9 +26,17 @@ restrictions:
   # 2025 lottery: https://pr.nba.com/2025-nba-draft-lottery-results/  (1. Dallas, 2. San Antonio, 3. Philadelphia, 4. Charlotte, 5. Utah)
   no_first_pick_2027: [WAS]          # own pick was No. 1 in 2026
   no_top_five_2027: [UTA]            # own pick top-5 in 2025 (5) and 2026 (2)
-assumptions:  # not stated in the releases; labelled as SWISH assumptions
+second_round:
+  quote: "First 16 picks in inverse of 1st round order | Non-Lottery teams in inverse of regular season records"
+validation:  # PDF odds (no teams under restrictions) vs SWISH simulation, 200k draws
+  three_worst:        {pdf: {first: 5.4, top5: 28, top10: 61, avg_pick: 8.1},  sim: {first: 5.4, top5: 28, top10: 61, avg_pick: 8.1}}
+  other_non_play_in:  {pdf: {first: 8.1, top5: 39, top10: 73, avg_pick: 7.4},  sim: {first: 8.1, top5: 39, top10: 73, avg_pick: 7.4}}
+  play_in_9_10:       {pdf: {first: 5.4, top5: 28, top10: 59, avg_pick: 9.1},  sim: {first: 5.4, top5: 28, top10: 58, avg_pick: 9.1}}
+  play_in_7v8_losers: {pdf: {first: 2.7, top5: 15, top10: 35, avg_pick: 11.7}, sim: {first: 2.7, top5: 15, top10: 35, avg_pick: 11.6}}
+assumptions:  # not stated in the documents; the validation above supports the first two
   - Draws are weighted by balls, without replacement (a team leaves the drum once it has a pick).
   - A floor binds when the remaining picks up to No. 12 equal the number of undrawn relegated teams; those picks then go to relegated teams, drawn by balls.
   - A restricted team is skipped for the picks it can't take.
   - Picks 17-30 go to the non-lottery teams in reverse order of regular-season record.
   - Ties in record are broken at random.
+  - Second round not simulated yet.
