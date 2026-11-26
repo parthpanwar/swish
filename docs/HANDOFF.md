@@ -48,7 +48,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 
 **Rules file:** `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it).
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 213 pytest tests (unit plus DB integration) all pass. Migrations are at **0022**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 214 pytest tests (unit plus DB integration) all pass. Migrations are at **0022**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
@@ -238,8 +238,10 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
        - `src/swish/gm/`: `tools.py` (10 tools over SWISH data), `grounding.py` (every number and player name must appear in that turn's tool results), `agent.py` (loop, one repair round, then strip ungrounded sentences; `GeminiClient` adapter).
        - Surfaces: `POST /gm/ask`, `swish gm ask "..."`, `/gm` page with the evidence trail.
        - Unit tests use a scripted model.
-     - **Key:** the owner sets `SWISH_GEMINI_API_KEY` (or `GEMINI_API_KEY`) in their shell or the git-ignored `.env`. The model is `SWISH_GEMINI_MODEL`, default `gemini-2.5-flash`. Without a key, the endpoint returns 503.
-     - **Not run yet:** the 20-question evaluation (`uv run python -m research.experiments.gm_eval`). Exit criterion: grounding failure rate < 1%, every answer citing tools. The blueprint asks for about 100 questions; 20 so far.
+     - **Key:** the owner sets `SWISH_GEMINI_API_KEY` (or `GEMINI_API_KEY`) in their shell or the git-ignored `.env`. The model is `SWISH_GEMINI_MODEL`, default `gemini-3.8-flash`, with lite fallbacks. Without a key, the endpoint returns 503.
+     - ✅ **Evaluated** (`docs/models/ai_gm.md`): 20/20 correct, 0% grounding failures in final answers, 30% needed one repair round.
+     - **Model availability:** `gemini-2.5-*` is closed to new accounts. `gemini-3.8-flash` was overloaded (503) throughout, so the lite fallbacks answered.
+     - Next: grow the evaluation set to about 100 questions.
    - Next:
      - team-specific valuation weights for win-win search
      - shrink and age the valuation (backtest says about 0.5x)

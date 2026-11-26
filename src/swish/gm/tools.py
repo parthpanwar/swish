@@ -30,9 +30,24 @@ def _obj(props: dict[str, Any], required: list[str] | None = None) -> dict[str, 
 
 S = {"type": "string"}
 I = {"type": "integer"}  # noqa: E741
+SORT = {"sort_by": S, "ascending": {"type": "boolean"}, "limit": I}
 
 
-def list_teams(session: Session) -> list[dict[str, Any]]:
+def _sort(
+    rows: list[dict[str, Any]], sort_by: str | None, ascending: bool, limit: int | None
+) -> list[dict[str, Any]]:
+    if sort_by:
+        rows = sorted(
+            (r for r in rows if r.get(sort_by) is not None),
+            key=lambda r: r[sort_by],
+            reverse=not ascending,
+        )
+    return rows[: max(1, int(limit))] if limit else rows
+
+
+def list_teams(
+    session: Session, sort_by: str | None = None, ascending: bool = False, limit: int | None = None
+) -> list[dict[str, Any]]:
     out = []
     for t in api.teams(session):
         th = {x.name: x.value for x in t.thresholds}
@@ -51,7 +66,7 @@ def list_teams(session: Session) -> list[dict[str, Any]]:
                 "missing_salaries": t.missing_salaries,
             }
         )
-    return out
+    return _sort(out, sort_by, ascending, limit)
 
 
 def team_payroll(session: Session, team: str) -> dict[str, Any]:
@@ -153,26 +168,33 @@ def contract_surplus(session: Session, order: str = "best", n: int = 10) -> list
     ]
 
 
-def season_outlook(session: Session) -> dict[str, Any]:
+def season_outlook(
+    session: Session, sort_by: str | None = None, ascending: bool = False, limit: int | None = None
+) -> dict[str, Any]:
     s = api.season_sim(session)
     return {
         "kind": "simulated",
         "season": s.season_label,
         "iterations": s.iterations,
-        "teams": [
-            {
-                "team": t.abbreviation,
-                "conference": t.conference,
-                "wins_mean": t.wins_mean,
-                "wins_p10": t.wins_p10,
-                "wins_p90": t.wins_p90,
-                "p_playoffs": t.p_playoffs,
-                "p_title": t.p_title,
-                "pick_2027_p_first": t.pick_dist[0],
-                "pick_2027_expected_slot": t.pick_expected_slot,
-            }
-            for t in s.teams
-        ],
+        "teams": _sort(
+            [
+                {
+                    "team": t.abbreviation,
+                    "conference": t.conference,
+                    "wins_mean": t.wins_mean,
+                    "wins_p10": t.wins_p10,
+                    "wins_p90": t.wins_p90,
+                    "p_playoffs": t.p_playoffs,
+                    "p_title": t.p_title,
+                    "pick_2027_p_first": t.pick_dist[0],
+                    "pick_2027_expected_slot": t.pick_expected_slot,
+                }
+                for t in s.teams
+            ],
+            sort_by,
+            ascending,
+            limit,
+        ),
     }
 
 
@@ -260,8 +282,9 @@ def search_trades(session: Session, us: str, them: str, max_players: int = 2) ->
 TOOLS: list[Tool] = [
     Tool(
         "list_teams",
-        "All 30 teams' 2026-27 payroll estimate, cap space estimate, roster size.",
-        _obj({}),
+        "Teams' 2026-27 payroll estimate, cap space estimate, roster size. Optional sort_by a "
+        "field (payroll_estimate, cap_space_estimate), ascending (true = smallest first), limit.",
+        _obj(SORT),
         list_teams,
     ),
     Tool(
@@ -298,8 +321,10 @@ TOOLS: list[Tool] = [
     ),
     Tool(
         "season_outlook",
-        "Simulated 2026-27 wins, playoff and title odds, 2027 pick odds for every team.",
-        _obj({}),
+        "Simulated 2026-27 wins, playoff and title odds, 2027 pick odds for every team. "
+        "Optional sort_by a field (wins_mean, p_title, p_playoffs, pick_2027_p_first), "
+        "ascending (true = smallest first), limit.",
+        _obj(SORT),
         season_outlook,
     ),
     Tool(

@@ -23,6 +23,13 @@ NUM = re.compile(
     r"\s*(?P<unit>%|M\b|m\b|million\b|B\b|billion\b|K\b|k\b|thousand\b)?"
 )
 SEASON = re.compile(r"\b(19|20)\d{2}[-\u2013](\d{2})\b")
+# statistical labels, not data claims: "90th percentile", "10th-90th", "80% interval/band/range"
+LABELS = re.compile(
+    r"\b\d{1,2}(?:st|nd|rd|th)(?:[-\u2013 ]+(?:to )?\d{1,2}(?:st|nd|rd|th))?\s*percentiles?\b"
+    r"|\b\d{1,2}(?:st|nd|rd|th)\b(?=[-\u2013]\d{1,2}(?:st|nd|rd|th)\s*percentile)"
+    r"|\b\d{2}\s?%\s*(?:prediction |confidence |credible )?(?:interval|band|range)s?\b",
+    re.IGNORECASE,
+)
 SCALE = {"m": 1e6, "million": 1e6, "b": 1e9, "billion": 1e9, "k": 1e3, "thousand": 1e3}
 CAPS = re.compile(
     r"\b(?:[A-Z][\w'\u2019.-]+(?:\s+(?:[A-Z][\w'\u2019.-]+|Jr\.|Sr\.|II|III|IV)){1,3})"
@@ -75,7 +82,7 @@ def check(
 
     bad: list[str] = []
     checked = 0
-    text_wo_seasons = answer
+    text_wo_seasons = LABELS.sub(" ", answer)
     for m in SEASON.finditer(answer):
         if m.group(0).replace("\u2013", "-") not in seasons:
             bad.append(m.group(0))

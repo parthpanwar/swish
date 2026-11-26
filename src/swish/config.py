@@ -20,7 +20,9 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = Field(
         default=None, validation_alias=AliasChoices("SWISH_GEMINI_API_KEY", "GEMINI_API_KEY")
     )
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.8-flash"
+    # used in order when the main model stays overloaded (503/429) after retries
+    gemini_fallback_models: str = "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
 
 
 @lru_cache

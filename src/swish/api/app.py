@@ -683,7 +683,10 @@ def gm_ask(req: schemas.GmQuestion, session: SessionDep) -> schemas.GmAnswer:
         client, model = agent.gemini_from_settings()
     except RuntimeError as exc:
         raise HTTPException(503, str(exc)) from exc
-    a = agent.ask(session, q, client, model_name=model)
+    try:
+        a = agent.ask(session, q, client, model_name=model)
+    except RuntimeError as exc:  # every configured model overloaded
+        raise HTTPException(503, f"{exc}. Try again in a minute.") from exc
     return schemas.GmAnswer(
         question=a.question, answer=a.answer, grounded=a.grounded, repaired=a.repaired,
         removed_sentences=a.removed_sentences,

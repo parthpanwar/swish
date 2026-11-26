@@ -34,3 +34,9 @@ def test_made_up_numbers_and_names_are_flagged() -> None:
 def test_numbers_from_the_question_are_allowed() -> None:
     r = check("Under a $15M budget, nothing fits.", RESULTS, question="anything under $15M?")
     assert r.ok
+
+
+def test_statistical_labels_are_not_data_claims() -> None:
+    a = "Boston: 56.5 wins (80% band; 10th-90th percentile shown), 90th percentile outcome above."
+    assert check(a, RESULTS).ok
+    assert not check("Boston wins 90 games.", RESULTS).ok

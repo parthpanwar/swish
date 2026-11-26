@@ -157,21 +157,44 @@ def main() -> None:
         names = agent.player_names(s)
         for q, chk in QUESTIONS[:limit]:
             expected = chk(s)
-            a = agent.ask(s, q, client, names=names, model_name=model)
+            try:
+                a = agent.ask(s, q, client, names=names, model_name=model)
+            except RuntimeError as exc:  # every model overloaded: record it, keep going
+                rows.append(
+                    {
+                        "question": q,
+                        "expected_any": expected[:6],
+                        "correct": False,
+                        "grounded": True,
+                        "repaired": False,
+                        "tool_calls": 0,
+                        "seconds": 0,
+                        "model": "",
+                        "ungrounded": [],
+                        "answer": "",
+                        "error": str(exc),
+                    }
+                )
+                print(f"ERR {q}: {exc}")
+                continue
             ans = a.answer.lower()
             correct = any(e.lower() in ans for e in expected if e)
             rows.append({
                 "question": q, "expected_any": expected[:6], "correct": correct,
                 "grounded": a.grounded, "repaired": a.repaired, "tool_calls": len(a.trace),
-                "seconds": a.seconds, "ungrounded": a.report.ungrounded_numbers
+                "seconds": a.seconds, "model": a.model, "ungrounded": a.report.ungrounded_numbers
                 + a.report.ungrounded_names, "answer": a.answer,
             })  # fmt: skip
             print(f"{'OK ' if correct else 'XX '}{'G' if a.grounded else 'U'} {q}")
             time.sleep(1)
     n = len(rows)
     report = {
-        "model": model, "questions": n,
+        "model": model, "models_used": sorted({r["model"] for r in rows}), "questions": n,
+        "errors": sum(1 for r in rows if r.get("error")),
         "accuracy": round(sum(r["correct"] for r in rows) / n, 3),
+        "accuracy_answered": round(
+            sum(r["correct"] for r in rows) / max(1, sum(not r.get("error") for r in rows)), 3
+        ),
         "grounding_failure_rate": round(sum(not r["grounded"] for r in rows) / n, 3),
         "repair_rate": round(sum(r["repaired"] for r in rows) / n, 3),
         "mean_tool_calls": round(sum(r["tool_calls"] for r in rows) / n, 2),

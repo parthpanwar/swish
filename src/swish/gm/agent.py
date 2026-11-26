@@ -36,6 +36,8 @@ Rules:
 - The current season is 2026-27 (season id 2026). For trades, look up player_ids with
   search_players first. Picks are written 'ORIG-YEAR-ROUND', e.g. 'BOS-2027-1'.
 - Keep legality ("is it allowed under the CBA") separate from value ("is it good").
+- Write for a front-office reader: money as $X.XM (e.g. 51764408 -> $51.8M), shares as
+  percentages (0.283 -> 28.3%), and never raw field names like cap_space_estimate.
 - Answer format (markdown): **Recommendation** (1-3 sentences), **Evidence** (bullets with the
   numbers), **Confidence** (what the intervals say), **Limitations**.
 - If the tools can't answer, say so plainly instead of guessing."""
@@ -140,7 +142,8 @@ def ask(
         )
     if not answer:
         answer = "I couldn't complete this with the available tools."
-    return Answer(question, answer, rep.ok, repaired, removed, rep, trace, model_name,
+    used = str(getattr(client, "model", "") or model_name)  # the model that actually answered
+    return Answer(question, answer, rep.ok, repaired, removed, rep, trace, used,
                   round(time.time() - t0, 1))  # fmt: skip
 
 
@@ -148,12 +151,20 @@ class GeminiClient:
     """Google Gemini (AI Studio) adapter, using the google-genai SDK with manual function
     calling."""
 
-    def __init__(self, api_key: str, model: str) -> None:
+    def __init__(self, api_key: str, model: str, fallbacks: tuple[str, ...] = ()) -> None:
         from google import genai
+        from google.genai import types
 
         self.genai = genai
-        self.client = genai.Client(api_key=api_key)
-        self.model = model
+        # SWISH handles retries itself (below), so the SDK's own retry loop is off
+        self.client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                timeout=60_000, retry_options=types.HttpRetryOptions(attempts=1)
+            ),
+        )
+        self.models = (model, *fallbacks)
+        self.model = model  # the model actually answering (switches on persistent overload)
         self.contents: list[Any] = []
         self.config: Any = None
 
@@ -175,10 +186,30 @@ class GeminiClient:
         )
         self.contents = [types.Content(role="user", parts=[types.Part.from_text(text=question)])]
 
+    RETRY_WAITS = (2.0, 5.0)  # seconds, for 429 / 5xx ("high demand") before falling back
+
     def step(self) -> Step:
-        resp = self.client.models.generate_content(
-            model=self.model, contents=self.contents, config=self.config
-        )
+        from google.genai import errors
+
+        resp: Any = None
+        for model in self.models[self.models.index(self.model) :]:
+            for i in range(len(self.RETRY_WAITS) + 1):
+                try:
+                    resp = self.client.models.generate_content(
+                        model=model, contents=self.contents, config=self.config
+                    )
+                    self.model = model
+                    break
+                except (errors.ServerError, errors.ClientError) as exc:
+                    code = getattr(exc, "code", 0) or 0
+                    if not (code == 429 or code >= 500):
+                        raise
+                    if i < len(self.RETRY_WAITS):
+                        time.sleep(self.RETRY_WAITS[i])
+            if resp is not None:
+                break
+        if resp is None:
+            raise RuntimeError(f"all Gemini models overloaded: {', '.join(self.models)}")
         if resp.candidates and resp.candidates[0].content:
             self.contents.append(resp.candidates[0].content)
         calls = [Call(str(fc.name), dict(fc.args or {})) for fc in (resp.function_calls or [])]
@@ -189,7 +220,7 @@ class GeminiClient:
 
         parts = [types.Part.from_function_response(name=n, response={"result": r})
                  for n, r in results]  # fmt: skip
-        self.contents.append(types.Content(role="tool", parts=parts))
+        self.contents.append(types.Content(role="user", parts=parts))
 
     def user(self, text_: str) -> None:
         from google.genai import types
@@ -205,4 +236,6 @@ def gemini_from_settings() -> tuple[GeminiClient, str]:
         raise RuntimeError(
             "No Gemini key: set SWISH_GEMINI_API_KEY (or GEMINI_API_KEY) in the environment or .env"
         )
-    return GeminiClient(s.gemini_api_key.get_secret_value(), s.gemini_model), s.gemini_model
+    fallbacks = tuple(m.strip() for m in s.gemini_fallback_models.split(",") if m.strip())
+    client = GeminiClient(s.gemini_api_key.get_secret_value(), s.gemini_model, fallbacks)
+    return client, s.gemini_model
