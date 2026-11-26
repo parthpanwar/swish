@@ -162,7 +162,8 @@ CLI: `swish sources | coverage | quality | payroll --team X | curated validate|l
    - **Minimum-salary scale by years of service:** 2023-24 to 2026-27 scales loaded from cited `data/curated/cba/minimum_scale.yaml` and applied based on player experience.
    - **Incentive-split method:** bounds base compensation under CBA 15% incentive limit and 8% raise rules.
    - **All 30 teams curated and loaded (✅ done 2026-11-26):** All 30 NBA teams now have 100% contract ledger coverage for 2026-27 with **0 missing players**.
-2. **Remaining Phase 2 items** (`docs/06-mvp-and-roadmap.md`): play-by-play backfill via SportsDataverse (review `docs/sources/sportsdataverse.md` first, with the owner's approval in chat), lineup stints via the `pbpstats` package, dead money and cap holds, Dagster assets and schedule, data-health page, playoffs coverage probe, play types, defensive matchups, play-in games.
+   - **Dead money and cap holds modelled (✅ done 2026-11-26):** Tables `finance.dead_money` and `finance.cap_holds` added in migration `0012`, with curated loader in `data/curated/cba/dead_money.yaml` and integrated into `swish payroll`.
+2. **Remaining Phase 2 items** (`docs/06-mvp-and-roadmap.md`): play-by-play backfill via SportsDataverse (review `docs/sources/sportsdataverse.md` first, with the owner's approval in chat), lineup stints via the `pbpstats` package, Dagster assets and schedule, data-health page, playoffs coverage probe, play types, defensive matchups, play-in games.
 3. Then **Phase 3: Player DNA** (`docs/05-ml-research-plan.md`): feature sets v1 → SWISH-RAPM → GMM archetypes → similarity → projections, each with a model card that beats its baseline on the held-out 2024-25 and 2025-26 seasons.
 
 ## 7. Lessons learned (avoid repeating)

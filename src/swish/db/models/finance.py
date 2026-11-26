@@ -230,3 +230,74 @@ class SalaryEstimate(Base):
     basis: Mapped[str] = mapped_column(Text)  # one-line, human-readable explanation
     assumption_version: Mapped[str] = mapped_column(Text)
     built_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+DEAD_MONEY_KINDS = ("waived_guaranteed", "stretched", "buyout", "other")
+
+
+class DeadMoney(Base, ProvenanceMixin):
+    """Dead money allocated against team payroll.
+
+    Includes waived guaranteed contracts and stretch provision amounts.
+    Each record specifies franchise, season, player, amount in USD, and cited source URL.
+    """
+
+    __tablename__ = "dead_money"
+    __table_args__ = (
+        CheckConstraint(_in("dead_money_kind", DEAD_MONEY_KINDS), name="dead_money_kind"),
+        CheckConstraint("amount_usd >= 0", name="non_negative_amount"),
+        Index("ix_dead_money_franchise_season", "franchise_id", "season_id"),
+        {"schema": "finance"},
+    )
+
+    dead_money_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    franchise_id: Mapped[int] = mapped_column(
+        ForeignKey("ref.franchises.franchise_id"), nullable=False
+    )
+    player_id: Mapped[int] = mapped_column(ForeignKey("ref.players.player_id"), nullable=False)
+    season_id: Mapped[int] = mapped_column(
+        SmallInteger, ForeignKey("ref.seasons.season_id"), nullable=False
+    )
+    dead_money_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    amount_usd: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text)
+    source_url: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+CAP_HOLD_KINDS = (
+    "free_agent",
+    "first_round_pick",
+    "qualifying_offer",
+    "two_way",
+    "exception",
+    "incomplete_roster",
+    "other",
+)
+
+
+class CapHold(Base, ProvenanceMixin):
+    """Cap holds on team salary before rights are renounced or signed.
+
+    Covers free agent holds, draft pick holds, qualifying offers, and exceptions.
+    """
+
+    __tablename__ = "cap_holds"
+    __table_args__ = (
+        CheckConstraint(_in("hold_kind", CAP_HOLD_KINDS), name="hold_kind"),
+        CheckConstraint("amount_usd >= 0", name="non_negative_hold_amount"),
+        Index("ix_cap_holds_franchise_season", "franchise_id", "season_id"),
+        {"schema": "finance"},
+    )
+
+    hold_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    franchise_id: Mapped[int] = mapped_column(
+        ForeignKey("ref.franchises.franchise_id"), nullable=False
+    )
+    player_id: Mapped[int | None] = mapped_column(ForeignKey("ref.players.player_id"))
+    season_id: Mapped[int] = mapped_column(
+        SmallInteger, ForeignKey("ref.seasons.season_id"), nullable=False
+    )
+    hold_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    amount_usd: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text)
+    source_url: Mapped[str] = mapped_column(Text, nullable=False)

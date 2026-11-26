@@ -28,12 +28,30 @@ class PayrollLine:
 
 
 @dataclass
+class DeadMoneyLine:
+    player: str
+    kind: str
+    amount: int
+    notes: str | None
+
+
+@dataclass
+class CapHoldLine:
+    player: str | None
+    kind: str
+    amount: int
+    notes: str | None
+
+
+@dataclass
 class Payroll:
     team: str
     season_id: int
     as_of: str
     lines: list[PayrollLine] = field(default_factory=list)
     thresholds: dict[str, int] = field(default_factory=dict)
+    dead_money_lines: list[DeadMoneyLine] = field(default_factory=list)
+    cap_hold_lines: list[CapHoldLine] = field(default_factory=list)
 
     @property
     def counted(self) -> list[PayrollLine]:
@@ -43,11 +61,20 @@ class Payroll:
     def missing(self) -> list[PayrollLine]:
         return [line for line in self.lines if line.estimate is None]
 
+    @property
+    def dead_money_total(self) -> int:
+        return sum(dm.amount for dm in self.dead_money_lines)
+
+    @property
+    def cap_holds_total(self) -> int:
+        return sum(ch.amount for ch in self.cap_hold_lines)
+
     def total(self, which: str = "estimate") -> int:
-        return sum(getattr(line, which) or 0 for line in self.counted)
+        return sum(getattr(line, which) or 0 for line in self.counted) + self.dead_money_total
 
     @property
     def observed_total(self) -> int:
+        return sum(line.estimate or 0 for line in self.counted if line.method in OBSERVED)
         return sum(line.estimate or 0 for line in self.counted if line.method in OBSERVED)
 
 
@@ -111,6 +138,33 @@ def team_payroll(session: Session, team: str, season_id: int) -> Payroll:
                 "NBA roster lists a two-way contract; two-ways do not count against the cap"
             )
     payroll = Payroll(name, season_id, str(as_of), lines)
+    dead_money_rows = session.execute(
+        text(
+            """
+            SELECT p.full_name, d.dead_money_kind, d.amount_usd, d.notes
+            FROM finance.dead_money d
+            JOIN ref.players p USING (player_id)
+            WHERE d.franchise_id = :f AND d.season_id = :s
+            ORDER BY d.amount_usd DESC
+            """
+        ),
+        {"f": franchise_id, "s": season_id},
+    ).all()
+    payroll.dead_money_lines = [DeadMoneyLine(*r) for r in dead_money_rows]
+
+    cap_hold_rows = session.execute(
+        text(
+            """
+            SELECT p.full_name, c.hold_kind, c.amount_usd, c.notes
+            FROM finance.cap_holds c
+            LEFT JOIN ref.players p USING (player_id)
+            WHERE c.franchise_id = :f AND c.season_id = :s
+            ORDER BY c.amount_usd DESC
+            """
+        ),
+        {"f": franchise_id, "s": season_id},
+    ).all()
+    payroll.cap_hold_lines = [CapHoldLine(*r) for r in cap_hold_rows]
     payroll.thresholds = {
         k: v
         for k, v in session.execute(

@@ -412,13 +412,17 @@ def ingest_tracking(
 
 
 def _curated_check(load: bool) -> None:
-    from swish.ingest.sources.curated import cba, contracts, minimum_scale, rookie_scale
+    from swish.ingest.sources.curated import cba, contracts, dead_money, minimum_scale, rookie_scale
     from swish.ingest.sources.curated.common import blocking
 
     sessions = session_factory()
     params, issues = cba.parse(CURATED / "cba" / "parameters.yaml")
     scale_rows, scale_issues = rookie_scale.parse(CURATED / "cba" / "rookie_scale.yaml")
     min_scale_rows, min_scale_issues = minimum_scale.parse(CURATED / "cba" / "minimum_scale.yaml")
+    dead_money_rows: list[dead_money.DeadMoneyRecord] = []
+    if (CURATED / "cba" / "dead_money.yaml").exists():
+        dead_money_rows, dm_issues = dead_money.parse(CURATED / "cba" / "dead_money.yaml")
+        issues += dm_issues
     issues += scale_issues + min_scale_issues
     ledgers = sorted(p for p in (CURATED / "contracts").glob("*.csv") if not p.name.startswith("_"))
     records, c_issues = contracts.read(ledgers)
@@ -429,6 +433,8 @@ def _curated_check(load: bool) -> None:
             cba.load(s, params)
             rookie_scale.load(s, scale_rows)
             minimum_scale.load(s, min_scale_rows)
+            if dead_money_rows:
+                dead_money.load(s, dead_money_rows)
             s.flush()
         issues += contracts.validate_against_db(s, records)
         for issue in issues:
@@ -436,6 +442,7 @@ def _curated_check(load: bool) -> None:
         typer.echo(
             f"{len(params)} cap parameters, {len(scale_rows)} rookie-scale rows, "
             f"{len(min_scale_rows)} minimum-scale rows, "
+            f"{len(dead_money_rows)} dead money records, "
             f"{len(records)} contracts in {len(ledgers)} ledger "
             f"file(s): {len(blocking(issues))} blocking, "
             f"{len(issues) - len(blocking(issues))} warnings"
@@ -579,10 +586,23 @@ def payroll(
             "no ledger entry" if line.contract_key is None else "no defensible estimate"
         )
         typer.echo(f"  {line.player:<22} {kind:<8} {_usd(line.estimate):>9}{rng:<24} {why}")
+    if p.dead_money_lines:
+        typer.echo("\n  Dead money:")
+        for dm in p.dead_money_lines:
+            notes = f" ({dm.notes})" if dm.notes else ""
+            typer.echo(f"    {dm.player:<20} {dm.kind:<18} {_usd(dm.amount):>9}{notes}")
+    if p.cap_hold_lines:
+        typer.echo("\n  Cap holds:")
+        for ch in p.cap_hold_lines:
+            target = ch.player or "Team exception / roster hold"
+            notes = f" ({ch.notes})" if ch.notes else ""
+            typer.echo(f"    {target:<20} {ch.kind:<18} {_usd(ch.amount):>9}{notes}")
     est, low, high = p.total(), p.total("low"), p.total("high")
+    dm_note = f", dead money {_usd(p.dead_money_total)}" if p.dead_money_total else ""
+    assumed_val = est - p.observed_total - p.dead_money_total
     typer.echo(
         f"\n  payroll estimate {_usd(est)}  (range {_usd(low)}-{_usd(high)}); "
-        f"observed {_usd(p.observed_total)}, assumed {_usd(est - p.observed_total)}; "
+        f"observed {_usd(p.observed_total)}, assumed {_usd(assumed_val)}{dm_note}; "
         f"{len(p.missing)} player(s) missing"
     )
     for name, value in sorted(p.thresholds.items(), key=lambda kv: kv[1]):
@@ -595,7 +615,8 @@ def payroll(
         else:
             status = "uncertain (range crosses it)"
         typer.echo(f"  {name:<13} {_usd(value):>9}  {status}")
-    typer.echo("  Excludes dead money, cap holds and incentive bonuses (not yet modelled).")
+    if not p.dead_money_lines and not p.cap_hold_lines:
+        typer.echo("  Excludes dead money and cap holds (none recorded), and incentive bonuses.")
 
 
 @app.command()

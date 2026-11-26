@@ -1,0 +1,13 @@
+# Curated dead money entries (waived guaranteed contracts, stretched amounts).
+# Every value cites its source URL. No fabricated amounts.
+#
+# dead_money:
+#   - team: BOS
+#     nba_person_id: 12345
+#     season_id: 2026
+#     kind: stretched
+#     amount_usd: 1234567
+#     source_url: https://...
+#     notes: "Waived and stretched over 3 seasons"
+
+dead_money: []
