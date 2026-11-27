@@ -71,3 +71,10 @@ def test_tool_errors_go_back_to_the_model() -> None:
     a = agent.ask(_S(), "q", m, names=set())  # type: ignore[arg-type]
     assert [r[1]["error"] for r in m.results] == ["db down", "unknown tool 'nope'"]
     assert a.grounded
+
+
+def test_current_season_from_the_system_prompt_is_grounded() -> None:
+    m = Scripted([Step([Call("cap", {"team": "UTA"})], None),
+                  Step([], "In 2026-27 (season 2026) UTA has $12.5M of cap space.")])  # fmt: skip
+    a = agent.ask(_S(), "cap space?", m, names=set())  # type: ignore[arg-type]
+    assert a.grounded and not a.repaired

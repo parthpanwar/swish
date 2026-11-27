@@ -25,6 +25,9 @@ from sqlalchemy.orm import Session
 from swish.gm.grounding import Report, check
 from swish.gm.tools import BY_NAME, TOOLS, Tool
 
+# facts stated in the system prompt count as grounded (the season the GM is told about)
+SYSTEM_FACTS = "current season 2026-27 (season id 2026)"
+
 SYSTEM = """You are the SWISH AI General Manager, an NBA front-office analyst.
 Rules:
 - Get every fact from the tools. Never state a number, season or player name that isn't in a
@@ -36,6 +39,8 @@ Rules:
 - The current season is 2026-27 (season id 2026). For trades, look up player_ids with
   search_players first. Picks are written 'ORIG-YEAR-ROUND', e.g. 'BOS-2027-1'.
 - Keep legality ("is it allowed under the CBA") separate from value ("is it good").
+- When the question asks for a number (odds, wins, salary, pick), state that exact number from
+  the tool result in the first sentence.
 - Write for a front-office reader: money as $X.XM (e.g. 51764408 -> $51.8M), shares as
   percentages (0.283 -> 28.3%), and never raw field names like cap_space_estimate.
 - Answer format (markdown): **Recommendation** (1-3 sentences), **Evidence** (bullets with the
@@ -123,7 +128,7 @@ def ask(
             client.tool_results(out)
             continue
         answer = st.text or ""
-        rep = check(answer, results, question, names)
+        rep = check(answer, results, f"{question} {SYSTEM_FACTS}", names)
         if rep.ok or repaired:
             break
         repaired = True

@@ -149,6 +149,14 @@ QUESTIONS: list[tuple[str, Check]] = [
 ]  # fmt: skip
 
 
+def _near(x: float, digits: int) -> list[str]:
+    """x printed at `digits` decimals, both ways a half-way value can round."""
+    step = 0.5 * 10 ** (-digits)
+    return sorted(
+        {f"{x - step + 1e-9:.{digits}f}", f"{x:.{digits}f}", f"{x + step - 1e-9:.{digits}f}"}
+    )
+
+
 def _money(v: float) -> list[str]:
     m = v / 1e6
     return [f"{m:.1f}M", f"{m:.2f}M", f"{m:.1f} million", f"{int(v):,}"]
@@ -169,11 +177,11 @@ def generated(s: Session) -> list[tuple[str, Check]]:
         full = names[a][1]
         w = sim[a]["wins_mean"]
         out.append((f"How many wins are the {full} projected to win this season?",
-                    lambda _s, w=w: [f"{w:.1f}", f"{round(w)} wins", f"{round(w)}"]))  # fmt: skip
+                    lambda _s, w=w: [*_near(w, 1), f"{round(w)} wins", f"{round(w)}"]))  # fmt: skip
     for a in ("BOS", "SAS", "HOU"):
         full = names[a][1]
         p = sim[a]["p_title"]
-        pct = [f"{p * 100:.1f}%", f"{p * 100:.0f}%", f"{p:.3f}"]
+        pct = [f"{v}%" for v in _near(p * 100, 1)] + [f"{p * 100:.0f}%", f"{p:.3f}"]
         out.append((f"What are the title odds of the {full}?", lambda _s, v=pct: v))
     players = ("Stephon Castle", "Cade Cunningham", "Tyrese Haliburton", "Jalen Brunson",
                "Anthony Edwards")  # fmt: skip
@@ -211,10 +219,10 @@ def more_generated(
     for a in ("BOS", "SAS", "MIN", "LAL", "PHI", "MIA", "BKN", "SAC", "WAS", "MIL"):
         w = sim[a]["wins_mean"]
         out.append((f"How many wins are the {names[a][1]} projected to win this season?",
-                    lambda _s, w=w: [f"{w:.1f}", f"{round(w)} wins", f"{round(w)}"]))  # fmt: skip
+                    lambda _s, w=w: [*_near(w, 1), f"{round(w)} wins", f"{round(w)}"]))  # fmt: skip
     for a in ("DEN", "GSW", "PHX", "DAL", "ORL", "TOR"):
         p = sim[a]["p_playoffs"]
-        pct = [f"{p * 100:.1f}%", f"{p * 100:.0f}%", f"{p:.2f}"]
+        pct = [f"{v}%" for v in _near(p * 100, 1)] + [f"{p * 100:.0f}%", f"{p:.2f}"]
         out.append((f"What are the playoff odds of the {names[a][1]}?", lambda _s, v=pct: v))
     for name in ("Paolo Banchero", "Chet Holmgren", "Evan Mobley", "Scottie Barnes",
                  "Jalen Williams", "Franz Wagner", "Alperen Sengun", "Tyrese Maxey"):  # fmt: skip
