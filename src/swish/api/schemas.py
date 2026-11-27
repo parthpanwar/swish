@@ -407,3 +407,37 @@ class GmAnswer(BaseModel):
     tool_calls: list[GmToolCall]
     model: str
     seconds: float
+
+
+class PickHeld(BaseModel):
+    year: int
+    round: int
+    original: str
+    holder: str
+    status: str
+    assumed_own: bool
+    protection: str | None
+    movement_ids: list[int]
+    note: str | None
+
+
+class PickMove(BaseModel):
+    movement_id: int
+    date: str | None
+    to: str
+    sender: str | None
+    original: str | None
+    description: str
+
+
+class TeamPicks(BaseModel):
+    kind: Literal["observed"] = "observed"
+    team: str
+    coverage: str
+    holds: list[PickHeld]  # own picks still held plus others' picks held
+    owed: list[PickHeld]  # own picks now held by another team
+    swaps_received: list[PickMove]
+    swaps_given: list[PickMove]
+    conditional_received: list[PickMove]
+    conditional_given: list[PickMove]  # e.g. "least favorable of CLE, MIN and UTA" sent away
+    unresolved_received: list[PickMove]

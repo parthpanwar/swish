@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { KindLegend, Money } from "@/components/Money";
 import { PayrollGauge } from "@/components/PayrollGauge";
 import { ThresholdStamps } from "@/components/ThresholdStamps";
-import { type FranchiseSim, api, NotFound, type Payroll } from "@/lib/api";
+import { type FranchiseSim, type TeamPicks, api, NotFound, type Payroll } from "@/lib/api";
 import { usdM } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -100,6 +100,8 @@ export default async function TeamPage({ params }: Props) {
       {twoWay.length > 0 && <LedgerTable title="Two-way contracts" lines={twoWay} />}
 
       <p className="text-xs text-ink-soft">Not included: {p.excludes.join("; ")}.</p>
+
+      <Picks abbr={p.abbreviation} />
 
       <Outlook abbr={p.abbreviation} />
     </div>
@@ -202,6 +204,101 @@ function LedgerTable({ title, lines }: { title: string; lines: Payroll["lines"] 
           ))}
         </tbody>
       </table>
+    </section>
+  );
+}
+
+async function Picks({ abbr }: { abbr: string }) {
+  let tp: TeamPicks;
+  try {
+    tp = await api.teamPicks(abbr);
+  } catch {
+    return null;
+  }
+  const years = [2027, 2028, 2029, 2030, 2031, 2032, 2033];
+  const cell = (year: number, round: number) => {
+    const own = tp.holds.find((h) => h.year === year && h.round === round && h.original === abbr);
+    const owedTo = tp.owed.find((h) => h.year === year && h.round === round);
+    const others = tp.holds.filter((h) => h.year === year && h.round === round && h.original !== abbr);
+    return (
+      <div className="space-y-0.5">
+        {own && <span className="block font-semibold">Own{own.protection ? ` (${own.protection})` : ""}</span>}
+        {owedTo && (
+          <span className={`block ${owedTo.status === "inconsistent" ? "text-orange" : "text-ink-soft"}`}>
+            → {owedTo.holder}
+            {owedTo.protection ? ` (${owedTo.protection})` : ""}
+            {owedTo.status === "inconsistent" ? " ?" : ""}
+          </span>
+        )}
+        {others.map((h) => (
+          <span key={h.original} className="block font-medium text-ink">
+            + {h.original}
+            {h.protection ? ` (${h.protection})` : ""}
+            {h.status === "inconsistent" ? " ?" : ""}
+          </span>
+        ))}
+      </div>
+    );
+  };
+  const extra = [...tp.swaps_received, ...tp.conditional_received, ...tp.unresolved_received];
+  return (
+    <section className="box box-shadow overflow-x-auto p-5">
+      <h2 className="font-display text-2xl tracking-tight">Draft picks</h2>
+      <p className="mt-1 max-w-2xl text-xs text-ink-soft">
+        Derived from cited NBA.com trade trackers since July 2021. &ldquo;Own&rdquo; means no recorded trade in that
+        window. A &ldquo;?&rdquo; marks a chain the source doesn&apos;t fully pin down.
+      </p>
+      <table className="num mt-3 w-full min-w-[560px] text-xs">
+        <thead>
+          <tr className="border-b-2 border-line font-mono text-[11px] uppercase text-ink-soft">
+            <th className="py-1 text-left">Round</th>
+            {years.map((y) => (
+              <th key={y} className="py-1 text-left">
+                {y}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {[1, 2].map((r) => (
+            <tr key={r} className="border-b border-hairline align-top last:border-0">
+              <td className="py-2 font-mono">{r === 1 ? "1st" : "2nd"}</td>
+              {years.map((y) => (
+                <td key={y} className="py-2 pr-2">
+                  {cell(y, r)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {tp.conditional_given.length > 0 && (
+        <div className="mt-3 border-2 border-line bg-surface-2 p-3 text-xs">
+          <p className="font-mono text-[11px] font-semibold uppercase">Conditional picks owed</p>
+          <ul className="mt-1 space-y-1">
+            {tp.conditional_given.map((m) => (
+              <li key={m.movement_id}>
+                {m.description} → {m.to} <span className="text-ink-soft">({m.date ?? "undated"})</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-ink-soft">These can take one of the picks shown above, depending on the draft.</p>
+        </div>
+      )}
+      {extra.length > 0 && (
+        <details className="mt-3 text-xs">
+          <summary className="cursor-pointer font-mono uppercase text-ink-soft">
+            Swaps, conditional and unspecified picks received ({extra.length})
+          </summary>
+          <ul className="mt-2 space-y-1">
+            {extra.map((m) => (
+              <li key={m.movement_id}>
+                {m.description} <span className="text-ink-soft">({m.date ?? "undated"}{m.sender ? `, from ${m.sender}` : ""})</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </section>
   );
 }

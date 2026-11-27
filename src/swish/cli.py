@@ -1213,6 +1213,8 @@ sim_app = typer.Typer(help="Simulation (Front Office)", no_args_is_help=True)
 app.add_typer(sim_app, name="sim")
 gm_app = typer.Typer(help="AI General Manager", no_args_is_help=True)
 app.add_typer(gm_app, name="gm")
+picks_app = typer.Typer(help="Draft-pick ledger", no_args_is_help=True)
+app.add_typer(picks_app, name="picks")
 
 
 @features_app.command("build")
@@ -1379,6 +1381,39 @@ def gm_ask(question: Annotated[str, typer.Argument(help="question for the AI GM"
     bad = a.report.ungrounded_numbers + a.report.ungrounded_names
     status = "grounded" if a.grounded else f"NOT grounded: {bad}"
     typer.echo(f"\n[{model} · {a.seconds}s · {len(a.trace)} tool calls · {status}]")
+
+
+@picks_app.command("report")
+def picks_report(
+    team: Annotated[str | None, typer.Option(help="show one team's picks")] = None,
+) -> None:
+    """Derive current pick ownership from the cited movements; list gaps for curation."""
+    from collections import Counter
+
+    from swish.trade import picks as pk
+
+    with session_factory()() as s:
+        r = pk.derive(pk.load_moves(s), pk.current_teams(s))
+    own = r["ownership"]
+    typer.echo(f"{len(own)} picks (2027-2033): " + ", ".join(
+        f"{k} {v}" for k, v in Counter(o.status for o in own).items()))  # fmt: skip
+    sw, co, un = len(r["swaps"]), len(r["composite"]), len(r["unresolved"])
+    typer.echo(f"swap rights {sw}, composite {co}, unresolved {un} (listed separately)")
+    for o in own:
+        if o.status == "inconsistent":
+            typer.secho(f"  INCONSISTENT {o.year} R{o.round} {o.original}: {o.note}", fg="yellow")
+    if team:
+        t = team.upper()
+        for o in own:
+            if o.holder == t or o.original == t:
+                tag = (
+                    "own"
+                    if o.holder == o.original
+                    else (f"holds {o.original}'s" if o.holder == t else f"traded to {o.holder}")
+                )
+                extra = " (assumed own)" if o.assumed_own else ""
+                prot = f" [{o.protection}]" if o.protection else ""
+                typer.echo(f"  {o.year} R{o.round} {tag}{prot}{extra}")
 
 
 @ml_app.command("label-archetypes")

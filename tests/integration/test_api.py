@@ -68,3 +68,12 @@ def test_trade_evaluate_rejects_bad_requests(client: TestClient) -> None:
     assert client.post("/trades/evaluate", json=one).status_code == 422
     unknown = {"season": 2026, "sides": [{"team": "TST"}, {"team": "ZZZ"}]}
     assert client.post("/trades/evaluate", json=unknown).status_code == 404
+
+
+def test_team_picks_without_trades_are_all_own(client: TestClient) -> None:
+    r = client.get("/teams/TST/picks")
+    assert r.status_code == 200
+    body = r.json()
+    assert len(body["holds"]) == 14 and not body["owed"]  # 2027-2033, two rounds, no trades
+    assert {h["status"] for h in body["holds"]} == {"own_no_trade"}
+    assert client.get("/teams/ZZZ/picks").status_code == 404

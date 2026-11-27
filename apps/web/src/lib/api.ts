@@ -16,6 +16,7 @@ export type ArchetypeMap = components["schemas"]["ArchetypeMap"];
 export type SeasonSim = components["schemas"]["SeasonSim"];
 export type FranchiseSim = components["schemas"]["FranchiseSim"];
 export type GmAnswer = components["schemas"]["GmAnswer"];
+export type TeamPicks = components["schemas"]["TeamPicks"];
 export type SimTeam = components["schemas"]["SimTeam"];
 export type TradeRequest = components["schemas"]["TradeRequest"];
 export type TradeEvaluation = components["schemas"]["TradeEvaluation"];
@@ -57,4 +58,5 @@ export const api = {
   franchiseSim: (abbr: string) => get<FranchiseSim>(`/sim/franchise?team=${encodeURIComponent(abbr)}`),
   evaluateTrade: (req: TradeRequest) => post<TradeEvaluation>("/trades/evaluate", req),
   askGm: (question: string) => post<GmAnswer>("/gm/ask", { question }),
+  teamPicks: (abbr: string) => get<TeamPicks>(`/teams/${encodeURIComponent(abbr)}/picks`),
 };

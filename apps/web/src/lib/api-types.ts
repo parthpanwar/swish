@@ -213,6 +213,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teams/{abbreviation}/picks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Team Picks
+         * @description A team's 2027-2033 picks, derived from the cited pick ledger (NBA.com trackers since
+         *     July 2021). Swaps, conditional ("least favorable of ...") and unspecified picks are listed
+         *     separately because they don't resolve to one pick.
+         */
+        get: operations["team_picks_teams__abbreviation__picks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -528,6 +550,42 @@ export interface components {
             /** Source Url */
             source_url: string | null;
         };
+        /** PickHeld */
+        PickHeld: {
+            /** Year */
+            year: number;
+            /** Round */
+            round: number;
+            /** Original */
+            original: string;
+            /** Holder */
+            holder: string;
+            /** Status */
+            status: string;
+            /** Assumed Own */
+            assumed_own: boolean;
+            /** Protection */
+            protection: string | null;
+            /** Movement Ids */
+            movement_ids: number[];
+            /** Note */
+            note: string | null;
+        };
+        /** PickMove */
+        PickMove: {
+            /** Movement Id */
+            movement_id: number;
+            /** Date */
+            date: string | null;
+            /** To */
+            to: string;
+            /** Sender */
+            sender: string | null;
+            /** Original */
+            original: string | null;
+            /** Description */
+            description: string;
+        };
         /** PlayType */
         PlayType: {
             /** Play Type */
@@ -806,6 +864,33 @@ export interface components {
             cash: components["schemas"]["CashCheck"] | null;
             /** Salary Range Note */
             salary_range_note: string | null;
+        };
+        /** TeamPicks */
+        TeamPicks: {
+            /**
+             * Kind
+             * @default observed
+             * @constant
+             */
+            kind: "observed";
+            /** Team */
+            team: string;
+            /** Coverage */
+            coverage: string;
+            /** Holds */
+            holds: components["schemas"]["PickHeld"][];
+            /** Owed */
+            owed: components["schemas"]["PickHeld"][];
+            /** Swaps Received */
+            swaps_received: components["schemas"]["PickMove"][];
+            /** Swaps Given */
+            swaps_given: components["schemas"]["PickMove"][];
+            /** Conditional Received */
+            conditional_received: components["schemas"]["PickMove"][];
+            /** Conditional Given */
+            conditional_given: components["schemas"]["PickMove"][];
+            /** Unresolved Received */
+            unresolved_received: components["schemas"]["PickMove"][];
         };
         /** TeamValue */
         TeamValue: {
@@ -1318,6 +1403,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GmAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    team_picks_teams__abbreviation__picks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                abbreviation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamPicks"];
                 };
             };
             /** @description Validation Error */

@@ -693,3 +693,39 @@ def gm_ask(req: schemas.GmQuestion, session: SessionDep) -> schemas.GmAnswer:
         ungrounded=a.report.ungrounded_numbers + a.report.ungrounded_names,
         tool_calls=[schemas.GmToolCall(**t) for t in a.trace], model=a.model, seconds=a.seconds,
     )  # fmt: skip
+
+
+@app.get("/teams/{abbreviation}/picks", response_model=schemas.TeamPicks)
+def team_picks(abbreviation: str, session: SessionDep) -> schemas.TeamPicks:
+    """A team's 2027-2033 picks, derived from the cited pick ledger (NBA.com trackers since
+    July 2021). Swaps, conditional ("least favorable of ...") and unspecified picks are listed
+    separately because they don't resolve to one pick."""
+    from swish.trade import picks as pk
+
+    t = abbreviation.upper()
+    teams = pk.current_teams(session)
+    if t not in teams:
+        raise HTTPException(404, f"unknown team {abbreviation!r}")
+    r = pk.derive(pk.load_moves(session), teams)
+
+    def held(o: pk.Ownership) -> schemas.PickHeld:
+        return schemas.PickHeld(**o.__dict__)
+
+    def mv(m: pk.Move) -> schemas.PickMove:
+        return schemas.PickMove(
+            movement_id=m.movement_id, date=str(m.day) if m.day else None, to=m.to,
+            sender=m.frm, original=m.original, description=m.description,
+        )  # fmt: skip
+
+    return schemas.TeamPicks(
+        team=t,
+        coverage="trades listed on NBA.com trade trackers since July 2021; 'own_no_trade' means "
+        "no recorded trade in that window",
+        holds=[held(o) for o in r["ownership"] if o.holder == t],
+        owed=[held(o) for o in r["ownership"] if o.original == t and o.holder != t],
+        swaps_received=[mv(m) for m in r["swaps"] if m.to == t],
+        swaps_given=[mv(m) for m in r["swaps"] if m.frm == t],
+        conditional_received=[mv(m) for m in r["composite"] if m.to == t],
+        conditional_given=[mv(m) for m in r["composite"] if m.frm == t],
+        unresolved_received=[mv(m) for m in r["unresolved"] if m.to == t],
+    )

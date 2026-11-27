@@ -279,6 +279,23 @@ def search_trades(session: Session, us: str, them: str, max_players: int = 2) ->
     }
 
 
+def team_picks(session: Session, team: str) -> dict[str, Any]:
+    r = api.team_picks(team.upper(), session)
+    return {
+        "kind": "observed (derived from cited NBA.com trade trackers since July 2021)",
+        "team": r.team,
+        "holds": [f"{h.year} R{h.round} {h.original}" + (f" ({h.protection})" if h.protection
+                  else "") + (" [chain unclear]" if h.status == "inconsistent" else "")
+                  for h in r.holds],
+        "owed_to_others": [f"{h.year} R{h.round} to {h.holder}" + (
+            f" ({h.protection})" if h.protection else "") for h in r.owed],
+        "swaps_and_conditional_received": [m.description for m in
+                                           r.swaps_received + r.conditional_received],
+        "conditional_given_away": [m.description for m in r.conditional_given],
+        "note": "held picks can still be encumbered by conditional picks given away",
+    }  # fmt: skip
+
+
 TOOLS: list[Tool] = [
     Tool(
         "list_teams",
@@ -349,6 +366,13 @@ TOOLS: list[Tool] = [
             ["team_a", "team_b"],
         ),
         evaluate_trade,
+    ),
+    Tool(
+        "team_picks",
+        "A team's 2027-2033 draft picks: which it holds (own and others'), which it owes, "
+        "and swaps or conditional picks received. Derived from the cited trade ledger.",
+        _obj({"team": S}, ["team"]),
+        team_picks,
     ),
     Tool(
         "search_trades",

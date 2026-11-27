@@ -48,7 +48,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 
 **Rules file:** `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it).
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 215 pytest tests (unit plus DB integration) all pass. Migrations are at **0024**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 217 pytest tests (unit plus DB integration) all pass. Migrations are at **0024**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
@@ -209,10 +209,17 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
    - 🟡 **Pick ledger:** `assets.pick_movements` (migrations 0019, 0023), loaded from `data/curated/picks/pick_movements.yaml`.
      - **Contents:** 297 movements (83 first-round picks, 13 with stated protection terms), observed wording only, from eleven NBA.com trackers: the 2021 offseason through the 2026 Draft & offseason. That covers every trade NBA.com lists that moved a 2027+ pick since July 2021.
      - **Unknowns:** date, round and count stay NULL where the page omits them.
+     - ✅ **Ownership derived** (`src/swish/trade/picks.py`; `swish picks report [--team X]`; `GET /teams/{abbr}/picks`; team-page "Draft picks" grid; AI GM tool `team_picks`):
+       - **Method:** computed on request, so it never goes stale. A pick's identity is (year, round, original team), and it's followed through every movement.
+       - **Results (2027-33, 420 picks):** 120 traded with consistent chains, 284 with no recorded trade since July 2021, 16 inconsistent.
+       - **Inconsistent chains:** all second-rounders. The source leaves the original team ambiguous, e.g. two different "2027 second-round pick (via Atlanta)" lines. They're flagged, not guessed; `swish picks report` lists them for curation.
+       - **Listed separately, not as owned:** 35 swap rights, 15 conditional picks (shown as owed and received, e.g. Utah's "least favorable" firsts to Phoenix) and 76 unspecified picks.
+       - **Assumed own:** a movement with no named original team is treated as the sender's own pick, labelled `assumed_own`.
      - **Still needed:**
        - protection terms from team releases (many trackers say only "protected" or "conditional");
+       - resolving the 16 inconsistent chains from team releases;
        - 2020-21 and earlier trades, rare for 2027+ picks;
-       - deriving current ownership from the chains. Ownership will be derived once coverage is complete.
+       - checking pick ownership in the trade desk. Ownership will be derived once coverage is complete.
    - **Sources:** hoopsrumors.com refuses TCP connections from this network (checked 2026-11-26 after the owner approved it in the browser pane). That's the site's block, not bypassed. RealGM is **rejected**: its terms ban automated access and any non-entertainment use (`docs/sources/realgm.md`).
    - ✅ Valuation basis v1 (`docs/models/valuation.md`, experimental): replacement level −0.58 net, points above replacement, draft value-by-slot curve with band quantiles.
    - ✅ Market value curve plus contract surplus (`swish ml surplus`, `ml.contract_surplus`, model_id 6, candidate; migration 0020): CV MAE 0.044 vs flat 0.055; PAR held constant, no aging yet.
