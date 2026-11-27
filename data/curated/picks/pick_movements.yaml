@@ -13,7 +13,12 @@
 #
 # Coverage: NBA.com trade trackers, read in full:
 # - 2025-26 season (deals Jan. 9 to Feb. 5, 2026), read 2026-11-26;
-# - 2026 Draft & offseason (June 29 to Sept. 27, 2026), read 2026-11-27.
+# - 2026 Draft & offseason (June 29 to Sept. 27, 2026), read 2026-11-27;
+# - 2025 offseason (June 15 to Sept. 16, 2025), read 2026-11-27: only picks for the 2027+
+#   drafts and undated "future" picks (2026 picks were used in the 2026 draft);
+# - 2024-25 season (Dec. 15, 2024 to Feb. 6, 2025), read 2026-11-27, same rule. Excluded: the
+#   Lakers-Hornets deal the page marks "Rescinded", and the separate Raptors-Tucker and
+#   Pistons-Schroder listings, which are parts of the five-team Butler deal listed in full.
 # Picks used in the 2026 draft ("No. 28 pick") are selections, not future obligations, and are
 # left out. NOT yet a complete ownership ledger: earlier trackers (2025 offseason and before)
 # and protection terms from team releases are still to be curated.
@@ -294,3 +299,231 @@ trades:
     source_url: *t26o
     picks:
       - {to: CHI, from: IND, round: 2, swap: true, quantity: null, description: "Future second-round pick swaps"}
+
+  # ---- 2025 offseason tracker (2027+ and undated picks only) --------------------------------
+  - date: 2025-08-15
+    teams: [BKN, MIA]
+    source_url: &t25o https://www.nba.com/news/2025-offseason-trade-tracker
+    picks:
+      - {to: BKN, from: MIA, year: 2032, round: 2, description: "2032 second-round pick"}
+  - date: 2025-07-08
+    teams: [BKN, DEN]
+    source_url: *t25o
+    picks:
+      - {to: BKN, from: DEN, year: 2032, round: 1, description: "2032 first-round pick"}
+  - date: 2025-07-07
+    teams: [DET, SAC]
+    source_url: *t25o
+    picks:
+      - {to: SAC, from: DET, year: 2029, round: 2, description: "2029 second-round pick"}
+  - date: 2025-07-07
+    teams: [LAC, MIA, UTA]
+    source_url: *t25o
+    picks:
+      - {to: UTA, from: LAC, year: 2027, round: 2, description: "2027 second-round pick (via Clippers)"}
+  - date: 2025-07-07
+    teams: [ATL, BKN, BOS]
+    source_url: *t25o
+    picks:
+      - {to: BOS, year: 2031, round: 2, description: "2031 second-round pick"}
+  - date: 2025-07-06
+    teams: [ATL, BKN, GSW, HOU, LAL, MIN, PHX]
+    source_url: *t25o
+    picks:
+      - {to: PHX, year: 2032, round: 2, description: "2032 second-round pick"}
+      - {to: BKN, year: 2030, round: 2, description: "2030 second-round pick"}
+      - {to: ATL, year: 2031, round: 2, description: "2031 second-round pick"}
+      - {to: MIN, year: 2032, round: 2, description: "2032 second-round pick"}
+  - date: 2025-07-06
+    teams: [HOU, NOP, WAS]
+    source_url: *t25o
+    picks:
+      - {to: WAS, year: 2027, round: 2, description: "2027 second-round pick"}
+      - {to: HOU, year: 2029, round: 2, description: "2029 second-round pick"}
+  - date: 2025-07-06
+    teams: [CHA, MIL]
+    source_url: *t25o
+    picks:
+      - {to: CHA, from: MIL, year: 2031, round: 2, description: "2031 second-round pick"}
+      - {to: CHA, from: MIL, year: 2032, round: 2, description: "2032 second-round pick"}
+  - date: 2025-07-06
+    teams: [IND, MEM]
+    source_url: *t25o
+    picks:
+      - {to: MEM, from: IND, year: 2029, round: 2, description: "2029 second-round pick"}
+      - {to: MEM, from: IND, year: 2031, round: 2, swap: true, description: "2031 second-round pick swap"}
+  - date: 2025-06-30
+    teams: [CHA, PHX]
+    source_url: *t25o
+    picks:
+      - {to: CHA, from: PHX, year: 2029, round: 1, description: "2029 first-round pick (least favorable of CLE, MIN and UTA)"}
+  - date: 2025-06-30
+    teams: [CHA, UTA]
+    source_url: *t25o
+    picks:
+      - {to: CHA, from: UTA, year: 2030, round: 2, description: "2030 second-round pick"}
+  - date: 2025-06-28
+    teams: [OKC, WAS]
+    source_url: *t25o
+    picks:
+      - {to: WAS, from: OKC, year: 2029, round: 2, original: HOU, description: "2029 second-round pick (via Houston)"}
+  - date: 2025-06-26
+    teams: [BOS, ORL]
+    source_url: *t25o
+    picks:
+      - {to: BOS, from: ORL, year: 2027, round: 2, description: "2027 second-round pick"}
+  - date: 2025-06-26
+    teams: [IND, SAS]
+    source_url: *t25o
+    picks:
+      - {to: SAS, from: IND, round: 2, description: "Future second-round pick"}
+  - date: 2025-06-25
+    teams: [OKC, SAC]
+    source_url: *t25o
+    picks:
+      - {to: OKC, from: SAC, year: 2027, round: 1, description: "Protected 2027 first-round pick"}
+  - date: 2025-06-25
+    teams: [UTA, WAS]
+    source_url: *t25o
+    picks:
+      - {to: WAS, from: UTA, year: 2031, round: 2, description: "2031 second-round pick"}
+      - {to: WAS, from: UTA, year: 2032, round: 2, description: "2032 second-round pick"}
+  - date: 2025-06-25
+    teams: [MEM, POR]
+    source_url: *t25o
+    picks:
+      - {to: POR, from: MEM, year: 2028, round: 1, original: ORL, description: "2028 first-round pick (via Orlando)"}
+      - {to: POR, from: MEM, year: 2027, round: 2, original: ATL, description: "2027 second-round pick (via Atlanta)"}
+      - {to: POR, from: MEM, year: 2028, round: 2, original: SAC, description: "2028 second-round pick (via Sacramento)"}
+  - date: 2025-06-15
+    teams: [MEM, ORL]
+    source_url: *t25o
+    picks:
+      - {to: MEM, from: ORL, year: 2028, round: 1, description: "2028 first-round pick"}
+      - {to: MEM, from: ORL, year: 2029, round: 1, swap: true, protection: "top-2 protected", description: "2029 first-round pick swap (top-2 protected)"}
+      - {to: MEM, from: ORL, year: 2030, round: 1, description: "2030 first-round pick"}
+
+  # ---- 2024-25 tracker (2027+ and undated picks only) ----------------------------------------
+  - date: 2025-02-06
+    teams: [MEM, SAC, WAS]
+    source_url: &t2425 https://www.nba.com/news/2024-25-nba-trade-tracker
+    picks:
+      - {to: MEM, round: 2, quantity: 2, description: "Two second-round picks"}
+  - date: 2025-02-06
+    teams: [NOP, TOR]
+    source_url: *t2425
+    picks:
+      - {to: NOP, from: TOR, round: 1, description: "First-round pick"}
+      - {to: NOP, from: TOR, round: 2, description: "Second-round pick"}
+  - date: 2025-02-06
+    teams: [DET, GSW, MIA, TOR, UTA]
+    source_url: *t2425
+    picks:
+      - {to: GSW, from: MIA, round: 2, quantity: 2, description: "Two second-round picks (via Heat)"}
+      - {to: UTA, from: DET, year: 2028, round: 2, description: "2028 second-round pick (via Pistons)"}
+      - {to: UTA, from: MIA, year: 2031, round: 2, description: "2031 second-round pick (via Heat)"}
+      - {to: DET, from: GSW, year: 2031, round: 2, description: "2031 second-round pick (via Warriors)"}
+  - date: 2025-02-06
+    teams: [ATL, CLE]
+    source_url: *t2425
+    picks:
+      - {to: ATL, from: CLE, round: 2, quantity: 3, description: "Three second-round picks"}
+      - {to: ATL, from: CLE, round: null, swap: true, quantity: 2, description: "Two pick swaps"}
+  - date: 2025-02-06
+    teams: [MIL, NYK, SAS, WAS]
+    source_url: *t2425
+    picks:
+      - {to: WAS, year: 2028, round: 1, swap: true, description: "2028 first-round pick swap"}
+  - date: 2025-02-06
+    teams: [ATL, LAC]
+    source_url: *t2425
+    picks:
+      - {to: ATL, from: LAC, year: 2027, round: 2, description: "2027 second-round pick"}
+  - date: 2025-02-06
+    teams: [DET, PHI]
+    source_url: *t2425
+    picks:
+      - {to: DET, from: PHI, year: 2027, round: 2, original: MIL, description: "2027 second-round pick (via Bucks)"}
+      - {to: DET, from: PHI, year: 2031, round: 2, original: DAL, description: "2031 second-round pick (via Mavs)"}
+  - date: 2025-02-06
+    teams: [ATL, HOU]
+    source_url: *t2425
+    picks:
+      - {to: HOU, from: ATL, year: 2028, round: 2, description: "2028 second-round pick"}
+  - date: 2025-02-06
+    teams: [PHI, WAS]
+    source_url: *t2425
+    picks:
+      - {to: PHI, from: WAS, year: 2027, round: 2, description: "2027 second-round pick"}
+      - {to: PHI, from: WAS, year: 2028, round: 2, description: "2028 second-round pick"}
+      - {to: PHI, from: WAS, year: 2030, round: 2, quantity: 2, description: "Two second-round picks in 2030"}
+  - date: 2025-02-06
+    teams: [BOS, HOU]
+    source_url: *t2425
+    picks:
+      - {to: BOS, from: HOU, year: 2031, round: 2, description: "2031 second-round pick"}
+      - {to: HOU, from: BOS, year: 2027, round: 2, description: "2027 second-round pick"}
+      - {to: HOU, from: BOS, year: 2030, round: 2, description: "2030 second-round pick"}
+  - date: 2025-02-05
+    teams: [SAC, WAS]
+    source_url: *t2425
+    picks:
+      - {to: WAS, from: SAC, round: 2, quantity: 2, description: "Two future second-round picks"}
+  - date: 2025-02-05
+    teams: [NOP, OKC]
+    source_url: *t2425
+    picks:
+      - {to: OKC, from: NOP, year: 2031, round: 2, description: "2031 second-round pick"}
+  - date: 2025-02-03
+    teams: [CHA, OKC]
+    source_url: *t2425
+    picks:
+      - {to: CHA, from: OKC, year: 2029, round: 2, original: PHX, description: "2029 second-round pick (via Suns)"}
+      - {to: OKC, from: CHA, year: 2030, round: 2, original: DEN, description: "2030 conditional second-round pick (via Nuggets)"}
+  - date: 2025-02-02
+    teams: [CHI, SAC, SAS]
+    source_url: *t2425
+    picks:
+      - {to: SAC, from: SAS, year: 2027, round: 1, description: "2027 first-round pick (via Spurs)"}
+      - {to: SAC, year: 2031, round: 1, original: MIN, description: "2031 first-round pick (via Timberwolves)"}
+      - {to: SAC, year: 2028, round: 2, original: DEN, description: "2028 second-round pick (via Nuggets)"}
+      - {to: SAC, from: CHI, year: 2028, round: 2, description: "2028 second-round pick (via Bulls)"}
+  - date: 2025-02-02
+    teams: [DAL, LAL, UTA]
+    source_url: *t2425
+    picks:
+      - {to: DAL, year: 2029, round: 1, description: "2029 first-round pick"}
+  - date: 2025-02-01
+    teams: [LAC, UTA]
+    source_url: *t2425
+    picks:
+      - {to: UTA, from: LAC, year: 2030, round: 2, description: "2030 second-round pick"}
+  - date: 2025-01-21
+    teams: [PHX, UTA]
+    source_url: *t2425
+    picks:
+      - {to: UTA, from: PHX, year: 2031, round: 1, protection: "unprotected", description: "2031 unprotected first-round pick"}
+      - {to: PHX, from: UTA, year: 2027, round: 1, description: "2027 least favorable first-round pick (via Cleveland, Minnesota or Utah)"}
+      - {to: PHX, from: UTA, year: 2029, round: 1, description: "2029 least favorable first-round pick (via Cleveland, Minnesota*, or Utah) [page: * = protected]"}
+  - date: 2025-01-15
+    teams: [CHA, PHX]
+    source_url: *t2425
+    picks:
+      - {to: PHX, from: CHA, round: 2, description: "One second-round pick"}
+      - {to: CHA, from: PHX, round: 2, quantity: 3, description: "Three second-round picks"}
+  - date: 2024-12-29
+    teams: [BKN, LAL]
+    source_url: *t2425
+    picks:
+      - {to: BKN, from: LAL, round: 2, quantity: 3, description: "Three future 2nd-round picks"}
+  - date: 2024-12-15
+    teams: [BKN, GSW]
+    source_url: *t2425
+    picks:
+      - {to: BKN, from: GSW, year: 2028, round: 2, original: ATL, description: "2028 second-round pick (via Atlanta)"}
+      - {to: BKN, from: GSW, year: 2029, round: 2, description: "2029 second-round pick (via Golden State)"}
+  - date: 2024-12-15
+    teams: [IND, MIA]
+    source_url: *t2425
+    picks:
+      - {to: MIA, from: IND, year: 2031, round: 2, swap: true, description: "2031 second-round pick swap"}
