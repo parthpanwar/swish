@@ -254,6 +254,13 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
      - **Method:** empirical age curve, contract expiry with labelled re-sign policy (default 0.6), league re-centred each season.
      - **Speed:** 10 seasons × 10k iterations in about 1 s; the target is < 60 s, tested.
      - **Validation blocked:** the coverage test on historical starting points needs historical contracts, which the ledger doesn't have.
+   - ✅ **Phase 7 start, accessibility and mobile (2026-11-27):**
+     - **Audit:** 8 pages checked; no unlabelled controls, images without alt text, or duplicate h1.
+     - **Contrast:** red chip 2.8:1, fixed with a theme-aware `--on-red`. Light-theme orange text 3.1:1, fixed with `--orange-ink`. Both themes now clean.
+     - **Keyboard:** skip link added, plus focus rings on select, textarea and summary.
+     - **Phones:** no horizontal scroll at 375px (the header wraps and the nav scrolls).
+     - **API latency:** under 50 ms for most endpoints; trade search 0.5 s; franchise sim 0.9 s.
+     - **Not done:** Lighthouse scores (no Lighthouse run here), deployment (needs the owner).
    - 🟡 **Phase 6, AI GM (owner chose Gemini via Google AI Studio, 2026-11-27).**
      - **Code:**
        - `src/swish/gm/`: `tools.py` (10 tools over SWISH data), `grounding.py` (every number and player name must appear in that turn's tool results), `agent.py` (loop, one repair round, then strip ungrounded sentences; `GeminiClient` adapter).
