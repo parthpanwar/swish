@@ -225,7 +225,7 @@ function Result({ r, a, b }: { r: TradeEvaluation; a: string; b: string }) {
                 <dl className="num mt-4 grid grid-cols-3 gap-2 border-t-2 border-line pt-3 text-sm">
                   <div>
                     <dt className="font-mono text-[10px] uppercase text-ink-soft">Surplus 26-27</dt>
-                    <dd className={v.surplus_change_2026 >= 0 ? "font-medium" : "font-medium text-orange"}>
+                    <dd className={v.surplus_change_2026 >= 0 ? "font-medium" : "font-medium text-orange-ink"}>
                       {v.surplus_change_2026 >= 0 ? "+" : ""}
                       {usdM(v.surplus_change_2026, 1)}
                     </dd>

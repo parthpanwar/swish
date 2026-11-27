@@ -128,7 +128,7 @@ function Row({ t }: { t: SimTeam }) {
       </td>
       <td className="px-3 py-2 text-right">{pct(t.p_playoffs, 0)}</td>
       <td className="px-3 py-2 text-right">{pct(t.p_finals, 1)}</td>
-      <td className="px-3 py-2 text-right font-medium text-orange">{pct(t.p_title, 1)}</td>
+      <td className="px-3 py-2 text-right font-medium text-orange-ink">{pct(t.p_title, 1)}</td>
     </tr>
   );
 }

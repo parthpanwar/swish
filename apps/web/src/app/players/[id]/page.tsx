@@ -434,7 +434,7 @@ function UnderLine({ u }: { u: Player["undervaluation"][number] }) {
         </span>
       </p>
       <p className="mt-1">
-        <span className={`num font-display text-2xl font-semibold ${up ? "text-orange" : "text-red"}`}>
+        <span className={`num font-display text-2xl font-semibold ${up ? "text-orange-ink" : "text-red"}`}>
           {up ? "+" : ""}
           {u.undervaluation.toFixed(0)}
         </span>{" "}

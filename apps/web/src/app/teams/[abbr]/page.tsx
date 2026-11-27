@@ -140,7 +140,7 @@ async function Outlook({ abbr }: { abbr: string }) {
               <span className="absolute inset-y-0 w-0.5 bg-ink" style={{ left: `${(r.wins_p50 / max) * 100}%` }} />
             </span>
             <span className="num text-right font-mono">
-              {r.wins_p50.toFixed(0)} W {r.speculative && <span className="text-orange">speculative</span>}
+              {r.wins_p50.toFixed(0)} W {r.speculative && <span className="text-orange-ink">speculative</span>}
             </span>
           </li>
         ))}
@@ -224,7 +224,7 @@ async function Picks({ abbr }: { abbr: string }) {
       <div className="space-y-0.5">
         {own && <span className="block font-semibold">Own{own.protection ? ` (${own.protection})` : ""}</span>}
         {owedTo && (
-          <span className={`block ${owedTo.status === "inconsistent" ? "text-orange" : "text-ink-soft"}`}>
+          <span className={`block ${owedTo.status === "inconsistent" ? "text-orange-ink" : "text-ink-soft"}`}>
             → {owedTo.holder}
             {owedTo.protection ? ` (${owedTo.protection})` : ""}
             {owedTo.status === "inconsistent" ? " ?" : ""}

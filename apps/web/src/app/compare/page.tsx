@@ -168,8 +168,8 @@ function Board({ a, b }: { a: Player; b: Player }) {
             ))}
             <tr>
               <td className="px-4 py-2 text-ink-soft">SWISH-RAPM net (predicted)</td>
-              <td className="px-4 py-2 text-right font-medium text-orange">{fmtR(ra)}</td>
-              <td className="px-4 py-2 text-right font-medium text-orange">{fmtR(rb)}</td>
+              <td className="px-4 py-2 text-right font-medium text-orange-ink">{fmtR(ra)}</td>
+              <td className="px-4 py-2 text-right font-medium text-orange-ink">{fmtR(rb)}</td>
             </tr>
           </tbody>
         </table>

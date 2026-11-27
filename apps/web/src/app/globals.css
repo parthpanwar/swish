@@ -15,6 +15,7 @@
   --volt: #cfff2e;
   --on-volt: #0e0e0e;
   --orange: #ff5b1f;
+  --orange-ink: #b93f0e; /* orange for text: 5.6:1 on white (bright orange is 3.1:1) */
   --red: #d42a24;
   --on-red: #ffffff; /* 5.5:1 on light red */
   --shadow-color: #0e0e0e;
@@ -32,6 +33,7 @@
     --hairline: #34362f;
     --volt: #c8f72b;
     --orange: #ff7b47;
+    --orange-ink: #ff7b47;
     --red: #ff6b63;
   --on-red: #0e0e0e; /* 6.9:1 on dark-theme red */
     --shadow-color: #c8f72b;
@@ -49,6 +51,7 @@
   --color-volt: var(--volt);
   --color-on-volt: var(--on-volt);
   --color-orange: var(--orange);
+  --color-orange-ink: var(--orange-ink);
   --color-red: var(--red);
   --font-display: var(--font-bricolage);
   --font-sans: var(--font-space-grotesk);
