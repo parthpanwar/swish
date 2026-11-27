@@ -54,6 +54,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <Link href="/gm" className="px-2 py-1 hover:bg-[#0e0e0e] hover:text-volt">
                 AI GM
               </Link>
+              <Link href="/methodology" className="px-2 py-1 hover:bg-[#0e0e0e] hover:text-volt">
+                Methods
+              </Link>
             </nav>
           </div>
         </header>
