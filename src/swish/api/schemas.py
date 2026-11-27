@@ -477,3 +477,22 @@ class TradeTargets(BaseModel):
     gaps: list[ArchetypeGap]
     candidates: list[TargetCandidate]
     note: str
+
+
+class CapException(BaseModel):
+    name: str
+    amount: int
+    usable: int
+    status: Literal["available", "partial", "unavailable", "uncertain"]
+    section: str
+    reason: str
+
+
+class TeamExceptions(BaseModel):
+    team: str
+    season_label: str
+    payroll_estimate: int
+    payroll_low: int
+    payroll_high: int
+    exceptions: list[CapException]
+    not_tracked: list[str]

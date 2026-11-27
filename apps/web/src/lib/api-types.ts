@@ -256,6 +256,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teams/{abbreviation}/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Team Exception Status
+         * @description Which mid-level and bi-annual exceptions the team can use, from its payroll range and
+         *     the cited CBA rules. Prior use this season isn't tracked.
+         */
+        get: operations["team_exception_status_teams__abbreviation__exceptions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -368,6 +389,24 @@ export interface components {
             picks: components["schemas"]["AssetPick"][];
             /** Cash */
             cash: number;
+        };
+        /** CapException */
+        CapException: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: number;
+            /** Usable */
+            usable: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "partial" | "unavailable" | "uncertain";
+            /** Section */
+            section: string;
+            /** Reason */
+            reason: string;
         };
         /** CashCheck */
         CashCheck: {
@@ -902,6 +941,23 @@ export interface components {
             missing_salaries: number;
             /** Thresholds */
             thresholds: components["schemas"]["Threshold"][];
+        };
+        /** TeamExceptions */
+        TeamExceptions: {
+            /** Team */
+            team: string;
+            /** Season Label */
+            season_label: string;
+            /** Payroll Estimate */
+            payroll_estimate: number;
+            /** Payroll Low */
+            payroll_low: number;
+            /** Payroll High */
+            payroll_high: number;
+            /** Exceptions */
+            exceptions: components["schemas"]["CapException"][];
+            /** Not Tracked */
+            not_tracked: string[];
         };
         /** TeamLegality */
         TeamLegality: {
@@ -1558,6 +1614,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TradeTargets"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    team_exception_status_teams__abbreviation__exceptions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                abbreviation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamExceptions"];
                 };
             };
             /** @description Validation Error */

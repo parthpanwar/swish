@@ -29,7 +29,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-EXCLUDES = ["incentive bonuses (not modelled)", "exceptions available (not modelled)"]
+EXCLUDES = [
+    "incentive bonuses (not modelled)",
+    "exception use so far this season (not tracked; availability is shown separately)",
+]
 
 
 def get_session() -> Iterator[Session]:
@@ -747,3 +750,33 @@ def trade_targets(abbreviation: str, session: SessionDep, limit: int = 15) -> sc
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
     return schemas.TradeTargets.model_validate(r)
+
+
+@app.get("/teams/{abbreviation}/exceptions", response_model=schemas.TeamExceptions)
+def team_exception_status(abbreviation: str, session: SessionDep) -> schemas.TeamExceptions:
+    """Which mid-level and bi-annual exceptions the team can use, from its payroll range and
+    the cited CBA rules. Prior use this season isn't tracked."""
+    import yaml
+
+    from swish.finance.exceptions import RULES_PATH, team_exceptions
+
+    season_id = default_current_season()
+    t = abbreviation.upper()
+    if t not in {a for a, _ in _season_teams(session, season_id)}:
+        raise HTTPException(404, f"unknown team {abbreviation!r}")
+    p = team_payroll(session, t, season_id)
+    amounts = {
+        str(k): int(v)
+        for k, v in session.execute(
+            text("SELECT parameter, value_usd FROM finance.cba_parameters WHERE season_id = :s"),
+            {"s": season_id},
+        ).all()
+    }
+    rules = yaml.safe_load(RULES_PATH.read_text())
+    ex = team_exceptions(p.total(), p.total("low"), p.total("high"), amounts, p.thresholds, rules)
+    return schemas.TeamExceptions(
+        team=t, season_label=season_label(season_id), payroll_estimate=p.total(),
+        payroll_low=p.total("low"), payroll_high=p.total("high"),
+        exceptions=[schemas.CapException(**e.__dict__) for e in ex],
+        not_tracked=list(rules["not_tracked"]),
+    )  # fmt: skip

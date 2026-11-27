@@ -1,0 +1,39 @@
+# Which salary-cap exceptions a team can use, by its cap and apron position (2023 CBA,
+# Article VII). Quotes are exact but partial; `paraphrase` marks wording that isn't quoted.
+# Amounts come from data/curated/cba/parameters.yaml (cited per season), not from here.
+
+source: https://atlhawksfanatic.github.io/NBA-CBA/basketball-related-income-salary-cap-minimum-team-salary-tax-level-apron-levels-and-designated-share-arrangement.html
+source_kind: cba_transcription
+verified_on: 2026-11-27
+
+non_taxpayer_mle:
+  section: "6(e); 2(e)(4) row B"
+  quote: "Team signs or acquires a player using the Non-Taxpayer Mid-Level Salary Exception (as described in Section 6(e) below)"
+  paraphrase: >-
+    applicable apron is the First Apron Level (the team can't end above it after use). 6(n)(1)
+    ("entitled to use the Disabled Player Exception, Bi-annual Exception, Non-Taxpayer
+    Mid-Level Salary Exception" and the Taxpayer MLE): usable only with Team Salary at or above
+    the cap, or below it by less than the exception amount
+  hard_cap: first_apron
+taxpayer_mle:
+  section: "6(f); 2(e)(4) row K"
+  quote: "the Team's Apron Team Salary immediately following the Team's use of such Exception exceeds the First Apron Level"
+  paraphrase: usable only by teams above the First Apron after use; applicable apron is the Second Apron Level
+  needs_above: first_apron
+  hard_cap: second_apron
+room_mle:
+  section: "6(g)"
+  quote: "a Team's Team Salary at any time during a Salary Cap Year is below the Salary Cap for such Salary Cap Year"
+  paraphrase: only if the team hasn't used the Bi-annual, Non-Taxpayer or Taxpayer MLE that year; using it bars them for the rest of the year
+  needs_below: salary_cap
+bi_annual_exception:
+  section: "6(d); 6(n)(1); 2(e)(4) row A"
+  quote: "Team signs or acquires a player using the Bi-annual Exception (as described in Section 6(d) below)"
+  paraphrase: >-
+    applicable apron is the First Apron Level; Team Salary (excluding the exception) at or
+    above the cap, or below it by less than the exception amount (6(n)(1)); not usable "in any
+    two (2) consecutive Salary Cap Years" (6(d)(3)(ii)) nor after the Room MLE that year
+  hard_cap: first_apron
+not_tracked:
+  - prior use of any exception this season (SWISH doesn't record exception use)
+  - whether the Bi-annual Exception was used last season

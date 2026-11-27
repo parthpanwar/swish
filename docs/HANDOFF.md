@@ -57,7 +57,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 - **Phase 6 (AI GM on Gemini):** working; the evaluation set is growing to about 50.
 - **Phase 7:** accessibility and mobile pass done. Lighthouse and deployment need the owner.
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 221 pytest tests (unit plus DB integration) all pass. Migrations are at **0025**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 223 pytest tests (unit plus DB integration) all pass. Migrations are at **0025**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
@@ -256,6 +256,10 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
      - **Statuses:** each pick a team sends is `ok`, `not_held` (with the ledger's holder), `uncertain` (inconsistent chain or outside 2027-33) or `encumbered` (a conditional pick the team owes names it).
      - **Flags, doesn't block:** the ledger can't see trades before July 2021.
      - **Offered picks:** the trade page now offers the picks each team holds per the ledger, not just its own.
+   - ✅ **Phase 5 exceptions engine** (`finance/exceptions.py`, rules cited in `data/curated/cba/exception_rules.yaml`, `GET /teams/{abbr}/exceptions`, team-page "Signing exceptions", GM tool `team_exceptions`):
+     - **Rules applied:** Non-Taxpayer MLE hard-caps at the first apron (row B) and is blocked far under the cap (6(n)(1)). Taxpayer MLE only above the first apron after use, hard cap at the second (6(f), row K). Room MLE below the cap (6(g)). Bi-annual hard-caps at the first apron (row A), with 6(n)(1).
+     - **Statuses:** available, partial, unavailable, or uncertain when the payroll range straddles a threshold.
+     - **Not tracked:** prior use of exceptions.
    - ✅ **Discovery** (`trade/discovery.py`, `GET /teams/{abbr}/targets`, GM tool `trade_targets`):
      - **Method:** a team's minutes-weighted archetype mix against the average of the eight strongest simulated teams. The largest gaps then point to players on other teams (archetype membership ≥ 0.5) with positive contract surplus.
      - **Example:** Washington has 0% "Spot-Up Corner Shooter" minutes against 15.5% for contenders.

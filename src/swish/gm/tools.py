@@ -301,6 +301,11 @@ def trade_targets(session: Session, team: str, limit: int = 8) -> dict[str, Any]
     return r.model_dump()
 
 
+def team_exceptions(session: Session, team: str) -> dict[str, Any]:
+    r = api.team_exception_status(team.upper(), session)
+    return {"kind": "assumed payroll range + cited CBA rules", **r.model_dump()}
+
+
 TOOLS: list[Tool] = [
     Tool(
         "list_teams",
@@ -385,6 +390,13 @@ TOOLS: list[Tool] = [
         "on other teams who fill them with positive contract surplus (leads, not advice).",
         _obj({"team": S, "limit": I}, ["team"]),
         trade_targets,
+    ),
+    Tool(
+        "team_exceptions",
+        "Which salary-cap exceptions (non-taxpayer / taxpayer / room mid-level, bi-annual) a "
+        "team can use now, and how much, from its payroll range and the CBA apron rules.",
+        _obj({"team": S}, ["team"]),
+        team_exceptions,
     ),
     Tool(
         "search_trades",

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { KindLegend, Money } from "@/components/Money";
 import { PayrollGauge } from "@/components/PayrollGauge";
 import { ThresholdStamps } from "@/components/ThresholdStamps";
-import { type FranchiseSim, type TeamPicks, type TradeTargets, api, NotFound, type Payroll } from "@/lib/api";
+import { type FranchiseSim, type TeamExceptions, type TeamPicks, type TradeTargets, api, NotFound, type Payroll } from "@/lib/api";
 import { usdM } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -100,6 +100,8 @@ export default async function TeamPage({ params }: Props) {
       {twoWay.length > 0 && <LedgerTable title="Two-way contracts" lines={twoWay} />}
 
       <p className="text-xs text-ink-soft">Not included: {p.excludes.join("; ")}.</p>
+
+      <Exceptions abbr={p.abbreviation} />
 
       <Picks abbr={p.abbreviation} />
 
@@ -354,6 +356,50 @@ async function Targets({ abbr }: { abbr: string }) {
           ))}
         </tbody>
       </table>
+    </section>
+  );
+}
+
+const EXCEPTION_LABEL: Record<string, string> = {
+  non_taxpayer_mle: "Non-taxpayer mid-level",
+  taxpayer_mle: "Taxpayer mid-level",
+  room_mle: "Room mid-level",
+  bi_annual_exception: "Bi-annual",
+};
+
+async function Exceptions({ abbr }: { abbr: string }) {
+  let x: TeamExceptions;
+  try {
+    x = await api.teamExceptions(abbr);
+  } catch {
+    return null;
+  }
+  return (
+    <section className="box box-shadow p-5">
+      <h2 className="font-display text-2xl tracking-tight">Signing exceptions</h2>
+      <p className="mt-1 max-w-2xl text-xs text-ink-soft">
+        Which exceptions the CBA allows at this payroll (estimate {usdM(x.payroll_estimate, 1)}, range{" "}
+        {usdM(x.payroll_low, 1)}–{usdM(x.payroll_high, 1)}). Not tracked: {x.not_tracked.join("; ")}.
+      </p>
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+        {x.exceptions.map((e) => (
+          <li key={e.name} className="box p-3 text-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium">{EXCEPTION_LABEL[e.name] ?? e.name}</span>
+              <span
+                className={`border-2 border-line px-1.5 font-mono text-[10px] font-semibold uppercase ${
+                  e.status === "available" ? "bg-volt text-on-volt" : e.status === "unavailable" ? "bg-surface-2" : "bg-orange text-[#0e0e0e]"
+                }`}
+              >
+                {e.status}
+              </span>
+            </div>
+            <p className="num mt-1 text-xs text-ink-soft">
+              {usdM(e.amount, 1)} max{e.status === "partial" ? `, ${usdM(e.usable, 1)} fits` : ""} · {e.reason} · {e.section}
+            </p>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
