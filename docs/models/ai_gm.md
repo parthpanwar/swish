@@ -56,6 +56,12 @@
   - One is real: for "What pick was Nikola Jokić?" the GM said it had no draft data instead of using `search_players` and `player_profile`, which have it.
 - **Repairs and speed:** 19% needed a repair round; 22.8 s per question; answered by the lite fallbacks (3.8-flash overloaded).
 
+**98-question run after the fixes (2026-11-27):**
+- **Answered:** 82 of 98; all 82 correct, including the Jokić draft slot.
+- **Not answered:** the last 16, because every Gemini model (3.8-flash, 3.5-flash-lite, 3.1-flash-lite) was overloaded. That's an outside outage; those questions weren't attempted, not wrong.
+- **Grounding:** 1 of 82 (1.2%). The five-season outlook wrote season ids as labels ("2027-28"). The checker now accepts a label whose starting year is a season id in the tool results (tested), which would have passed that answer.
+- **Not yet shown:** < 1% on a full run with every question answered.
+
 ## Limitations
 
 - **Sample size:** 20 questions; the blueprint asks for about 100. With 0 failures in 20, the < 1% target isn't yet established statistically.

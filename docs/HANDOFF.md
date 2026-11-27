@@ -57,7 +57,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 - **Phase 6 (AI GM on Gemini):** working; the evaluation set is growing to about 50.
 - **Phase 7:** accessibility and mobile pass done. Lighthouse and deployment need the owner.
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 224 pytest tests (unit plus DB integration) all pass. Migrations are at **0025**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 226 pytest tests (unit plus DB integration) all pass. Migrations are at **0025**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
@@ -317,7 +317,7 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
      - ✅ **Evaluated** (`docs/models/ai_gm.md`): 20/20 correct, 0% grounding failures in final answers, 30% needed one repair round.
      - **Model availability:** `gemini-2.5-*` is closed to new accounts. `gemini-3.8-flash` was overloaded (503) throughout, so the lite fallbacks answered.
      - **48-question run:** 95.8% correct, 2.1% grounding failures (target < 1% not met).
-     - **98-question run:** 95/98 by the strict check (two are check-format false negatives), grounding failures 1.0% (1/98), so < 1% is not yet met. Next: accept extra decimals in the checks; get the GM to use `player_profile` for draft questions.
+     - **98-question run after fixes:** 82/82 answered questions correct; 16 unanswered because Gemini was fully overloaded; 1 grounding flag (season-label format, since fixed in the checker). Next: rerun when Gemini is less loaded to confirm < 1% on a full run.
    - ✅ **Valuation v2** (`docs/models/valuation.md`):
      - **Expected PAR:** age-aware, beats raw PAR on validation and test.
      - **Surplus v2:** model_id 7.

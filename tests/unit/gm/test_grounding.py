@@ -40,3 +40,10 @@ def test_statistical_labels_are_not_data_claims() -> None:
     a = "Boston: 56.5 wins (80% band; 10th-90th percentile shown), 90th percentile outcome above."
     assert check(a, RESULTS).ok
     assert not check("Boston wins 90 games.", RESULTS).ok
+
+
+def test_season_labels_from_season_ids() -> None:
+    res = [{"season_id": 2027, "wins_p50": 45.0}]
+    assert check("In 2027-28 the median is 45 wins.", res).ok
+    assert not check("In 2027-29 the median is 45 wins.", res).ok  # not a real season label
+    assert not check("In 2030-31 the median is 45 wins.", res).ok  # season id not in results

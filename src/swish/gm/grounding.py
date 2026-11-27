@@ -83,8 +83,14 @@ def check(
     bad: list[str] = []
     checked = 0
     text_wo_seasons = LABELS.sub(" ", answer)
+    known_set = set(known)
     for m in SEASON.finditer(answer):
-        if m.group(0).replace("\u2013", "-") not in seasons:
+        label = m.group(0).replace("\u2013", "-")
+        start = int(label[:4])
+        # "2027-28" is grounded if the label appears, or if season id 2027 does (tools return
+        # season ids; the GM writes them as labels) and the suffix is the following year
+        derived = float(start) in known_set and int(label[5:]) == (start + 1) % 100
+        if label not in seasons and not derived:
             bad.append(m.group(0))
         text_wo_seasons = text_wo_seasons.replace(m.group(0), " ")
     for m in NUM.finditer(text_wo_seasons):
