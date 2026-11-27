@@ -19,7 +19,9 @@
 # - 2024-25 season (Dec. 15, 2024 to Feb. 6, 2025), read 2026-11-27, same rule. Excluded: the
 #   Lakers-Hornets deal the page marks "Rescinded", and the separate Raptors-Tucker and
 #   Pistons-Schroder listings, which are parts of the five-team Butler deal listed in full;
-# - 2024 offseason (June 21 to Oct. 2, 2024), read 2026-11-27, same rule.
+# - 2024 offseason (June 21 to Oct. 2, 2024), read 2026-11-27, same rule;
+# - 2023-24 season (Nov. 1, 2023 to Feb. 8, 2024), read 2026-11-27, same rule;
+# - 2023 offseason (June 22 to Oct. 1, 2023), read 2026-11-27, same rule.
 # Picks used in the 2026 draft ("No. 28 pick") are selections, not future obligations, and are
 # left out. NOT yet a complete ownership ledger: earlier trackers (2025 offseason and before)
 # and protection terms from team releases are still to be curated.
@@ -629,3 +631,206 @@ trades:
       - {to: WAS, from: POR, year: 2029, round: 1, description: "2029 first-round pick (second-most favorable from Portland)"}
       - {to: WAS, from: POR, year: 2028, round: 2, description: "2028 second-round pick"}
       - {to: WAS, from: POR, year: 2030, round: 2, description: "2030 second-round pick"}
+
+  # ---- 2023-24 tracker (2027+ and undated picks only) ----------------------------------------
+  - date: 2024-02-08
+    teams: [CHA, DAL]
+    source_url: &t2324 https://www.nba.com/news/2023-24-nba-trade-tracker
+    picks:
+      - {to: DAL, from: CHA, year: 2028, round: 2, description: "2028 second-round pick"}
+      - {to: CHA, from: DAL, year: 2027, round: 1, description: "2027 first-round pick"}
+  - date: 2024-02-08
+    teams: [IND, PHI, SAS]
+    source_url: *t2324
+    picks:
+      - {to: IND, year: 2029, round: 2, original: POR, description: "2029 second-round pick (via Blazers)"}
+      - {to: SAS, year: 2029, round: 2, original: LAC, description: "2029 second-round pick (via LA Clippers)"}
+  - date: 2024-02-08
+    teams: [BKN, MEM, PHX]
+    source_url: *t2324
+    picks:
+      - {to: BKN, from: PHX, round: 2, quantity: 3, description: "Three future second-round picks (via Suns)"}
+  - date: 2024-02-08
+    teams: [DET, NYK]
+    source_url: *t2324
+    picks:
+      - {to: DET, from: NYK, round: 2, quantity: 2, description: "Two future second-round picks"}
+  - date: 2024-02-08
+    teams: [MIL, PHI]
+    source_url: *t2324
+    picks:
+      - {to: PHI, from: MIL, year: 2027, round: 2, description: "2027 second-round pick"}
+  - date: 2024-02-08
+    teams: [DAL, OKC]
+    source_url: *t2324
+    picks:
+      - {to: OKC, from: DAL, year: 2028, round: 1, swap: true, description: "2028 first-round pick swap"}
+  - date: 2024-02-08
+    teams: [BOS, POR]
+    source_url: *t2324
+    picks:
+      - {to: BOS, from: POR, round: 2, description: "Protected second-round pick"}
+  - date: 2024-02-08
+    teams: [DET, PHI]
+    source_url: *t2324
+    picks:
+      - {to: PHI, from: DET, year: 2028, round: 2, description: "2028 second-round pick"}
+  - date: 2024-02-08
+    teams: [DET, UTA]
+    source_url: *t2324
+    picks:
+      - {to: UTA, from: DET, round: 2, description: "Future second-round pick"}
+  - date: 2024-02-07
+    teams: [DET, MIN]
+    source_url: *t2324
+    picks:
+      - {to: DET, from: MIN, year: 2030, round: 2, description: "2030 second-round pick"}
+  - date: 2024-02-07
+    teams: [BOS, MEM]
+    source_url: *t2324
+    picks:
+      - {to: MEM, from: BOS, year: 2027, round: 2, original: ATL, description: "2027 second-round pick (via Hawks)"}
+      - {to: MEM, from: BOS, year: 2030, round: 2, original: DAL, description: "2030 second-round pick (via Mavs)"}
+  - date: 2024-02-01
+    teams: [HOU, MEM]
+    source_url: *t2324
+    picks:
+      - {to: MEM, from: HOU, round: 2, quantity: 3, description: "Three second-round picks"}
+  - date: 2024-01-17
+    teams: [CHA, MIA]
+    source_url: *t2324
+    picks:
+      - {to: CHA, from: MIA, year: 2027, round: 1, protection: "lottery protected", description: "2027 first-round pick (lottery protected)"}
+  - date: 2024-01-17
+    teams: [IND, NOP, TOR]
+    source_url: *t2324
+    picks:
+      - {to: IND, from: NOP, round: 2, description: "Future second-round pick (via Pelicans)"}
+  - date: 2023-11-01
+    teams: [LAC, OKC, PHI]
+    source_url: *t2324
+    picks:
+      - {to: PHI, from: LAC, year: 2028, round: 1, protection: "unprotected", description: "2028 first-round pick (unprotected, via Clippers)"}
+      - {to: PHI, from: LAC, year: 2029, round: 1, swap: true, description: "2029 first-round pick swap (protected, via Clippers)"}
+      - {to: PHI, from: LAC, year: 2029, round: 2, description: "2029 second-round pick (via Clippers)"}
+      - {to: OKC, from: LAC, round: null, swap: true, description: "Pick swap (from Clippers)"}
+
+  # ---- 2023 offseason tracker (2027+ and undated picks only) --------------------------------
+  - date: 2023-10-01
+    teams: [BOS, POR]
+    source_url: &t23o https://www.nba.com/news/2023-offseason-trade-tracker
+    picks:
+      - {to: POR, from: BOS, year: 2029, round: 1, protection: "unprotected", description: "2029 unprotected 1st-round pick (via Celtics)"}
+  - date: 2023-09-27
+    teams: [MIL, PHX, POR]
+    source_url: *t23o
+    picks:
+      - {to: POR, from: MIL, year: 2029, round: 1, description: "2029 1st-round pick (via Bucks)"}
+      - {to: POR, from: MIL, year: 2028, round: 1, swap: true, description: "Two first-round pick swaps with Bucks (2028, 2030)"}
+      - {to: POR, from: MIL, year: 2030, round: 1, swap: true, description: "Two first-round pick swaps with Bucks (2028, 2030)"}
+  - date: 2023-07-17
+    teams: [ORL, PHX]
+    source_url: *t23o
+    picks:
+      - {to: PHX, from: ORL, year: 2028, round: 2, protection: "protected No. 31-45", description: "2028 second-round pick (protected No. 31-45)"}
+  - date: 2023-07-12
+    teams: [BOS, DAL, SAS]
+    source_url: *t23o
+    picks:
+      - {to: DAL, from: SAS, year: 2028, round: 2, original: MIA, description: "2028 second-round pick (from Heat, via Spurs)"}
+      - {to: SAS, from: DAL, year: 2030, round: 1, swap: true, description: "2030 first-round pick swap (via Mavericks)"}
+      - {to: BOS, from: DAL, year: 2030, round: 2, description: "2030 second-round pick (via Mavericks)"}
+  - date: 2023-07-11
+    teams: [MEM, PHX]
+    source_url: *t23o
+    picks:
+      - {to: PHX, from: MEM, round: 2, quantity: 3, description: "Three future second-round picks"}
+      - {to: MEM, from: PHX, year: 2030, round: 1, swap: true, description: "Two future first-round pick swaps (2024, 2030)"}
+  - date: 2023-07-08
+    teams: [ATL, HOU, LAC, MEM, OKC]
+    source_url: *t23o
+    picks:
+      - {to: HOU, from: LAC, round: 2, quantity: 2, description: "Two future second-round picks (via Clippers)"}
+      - {to: OKC, from: HOU, year: 2029, round: 2, description: "2029 second-round pick (via Rockets)"}
+      - {to: OKC, from: HOU, year: 2030, round: 2, description: "2030 second-round pick (via Rockets)"}
+      - {to: ATL, from: HOU, round: 2, quantity: 2, description: "Two future second-round picks (via Rockets)"}
+  - date: 2023-07-07
+    teams: [ATL, UTA]
+    source_url: *t23o
+    picks:
+      - {to: ATL, from: UTA, round: 2, description: "Future second-round pick"}
+  - date: 2023-07-07
+    teams: [IND, NYK]
+    source_url: *t23o
+    picks:
+      - {to: NYK, from: IND, round: 2, quantity: 2, description: "Two future second-round picks"}
+  - date: 2023-07-06
+    teams: [GSW, WAS]
+    source_url: *t23o
+    picks:
+      - {to: WAS, from: GSW, year: 2027, round: 2, description: "2027 second-round pick"}
+      - {to: WAS, from: GSW, year: 2030, round: 1, protection: "Top 20 protected", description: "2030 first-round pick (Top 20 protected)"}
+  - date: 2023-07-06
+    teams: [IND, SAC]
+    source_url: *t23o
+    picks:
+      - {to: IND, from: SAC, year: 2028, round: 2, description: "2028 second-round pick"}
+      - {to: IND, from: SAC, year: 2030, round: 2, description: "2030 second-round pick"}
+  - date: 2023-07-06
+    teams: [CLE, MIA, SAS]
+    source_url: *t23o
+    picks:
+      - {to: SAS, from: CLE, year: 2030, round: 2, description: "2030 second-round pick (via Cavs)"}
+  - date: 2023-07-06
+    teams: [BKN, HOU]
+    source_url: *t23o
+    picks:
+      - {to: HOU, from: BKN, year: 2028, round: 2, original: MIL, description: "2028 second-round pick (via Bucks)"}
+  - date: 2023-07-06
+    teams: [MIA, OKC]
+    source_url: *t23o
+    picks:
+      - {to: OKC, from: MIA, year: 2029, round: 2, description: "2029 second-round pick"}
+      - {to: OKC, from: MIA, year: 2030, round: 2, description: "2030 second-round pick"}
+  - date: 2023-07-06
+    teams: [BKN, DET]
+    source_url: *t23o
+    picks:
+      - {to: DET, from: BKN, year: 2027, round: 2, original: DAL, description: "2027 second-round pick (via Mavs)"}
+      - {to: DET, from: BKN, year: 2029, round: 2, original: MIL, description: "2029 second-round pick (via Bucks)"}
+  - date: 2023-06-30
+    teams: [DET, WAS]
+    source_url: *t23o
+    picks:
+      - {to: WAS, from: DET, year: 2027, round: 2, description: "2027 second-round pick"}
+  - date: 2023-06-24
+    teams: [IND, PHX, WAS]
+    source_url: *t23o
+    picks:
+      - {to: WAS, year: 2027, round: 2, description: "2027 second-round pick"}
+      - {to: WAS, year: 2028, round: 1, swap: true, description: "2028 first-round pick swap"}
+      - {to: WAS, year: 2028, round: 2, description: "2028 second-round pick"}
+      - {to: WAS, year: 2030, round: 1, swap: true, description: "2030 first-round pick swap"}
+      - {to: WAS, year: 2030, round: 2, description: "2030 second-round pick"}
+      - {to: IND, from: WAS, round: 2, description: "Future second-round pick (via Wizards)"}
+      - {to: IND, from: PHX, round: 2, description: "Future second-round pick (via Suns)"}
+  - date: 2023-06-23
+    teams: [ATL, BOS]
+    source_url: *t23o
+    picks:
+      - {to: BOS, from: ATL, year: 2027, round: 2, description: "2027 second-round pick"}
+  - date: 2023-06-23
+    teams: [MIL, ORL]
+    source_url: *t23o
+    picks:
+      - {to: ORL, from: MIL, year: 2030, round: 2, description: "2030 second-round pick"}
+  - date: 2023-06-23
+    teams: [MIN, SAS]
+    source_url: *t23o
+    picks:
+      - {to: SAS, from: MIN, year: 2028, round: 2, description: "2028 second-round pick (Minnesota)"}
+  - date: 2023-06-23
+    teams: [DEN, IND, LAL, OKC]
+    source_url: *t23o
+    picks:
+      - {to: OKC, year: 2029, round: 1, description: "2029 first-round pick"}

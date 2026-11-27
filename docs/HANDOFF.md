@@ -207,9 +207,9 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
    - ✅ Trade salary-matching engine `swish.finance.trade_rules`, rules cited in `data/curated/cba/trade_rules.yaml` (CBA 6(j), 2(e); source is a public transcription of the 2023 CBA). Not modelled yet: the cash limit (8(a); its sentence isn't read verbatim yet), aggregation timing, unprotected salary, Second Apron pick freeze. The Apron Team Salary is approximated by Team Salary.
    - ✅ 8(a) cash limit (5.15% of cap, paid + received, not netted) added to `trade_rules`.
    - 🟡 **Pick ledger:** `assets.pick_movements` (migrations 0019, 0023), loaded from `data/curated/picks/pick_movements.yaml`.
-     - **Contents:** 192 movements (53 first-round picks, 8 with stated protection terms), observed wording only, from five NBA.com trackers: 2024 offseason, 2024-25, 2025 offseason, 2025-26, and the 2026 Draft & offseason.
+     - **Contents:** 251 movements (68 first-round picks, 13 with stated protection terms), observed wording only, from seven NBA.com trackers: the 2023 offseason through the 2026 Draft & offseason.
      - **Unknowns:** date, round and count stay NULL where the page omits them.
-     - **Still needed:** the 2023-24 and earlier trackers (2027-33 picks were traded as far back as about 2019), and team releases for protection terms. Ownership will be derived once coverage is complete.
+     - **Still needed:** the 2022-23 and earlier trackers (2027-33 picks were traded as far back as about 2019), and team releases for protection terms. Ownership will be derived once coverage is complete.
    - **Sources:** hoopsrumors.com refuses TCP connections from this network (checked 2026-11-26 after the owner approved it in the browser pane). That's the site's block, not bypassed. RealGM is **rejected**: its terms ban automated access and any non-entertainment use (`docs/sources/realgm.md`).
    - ✅ Valuation basis v1 (`docs/models/valuation.md`, experimental): replacement level −0.58 net, points above replacement, draft value-by-slot curve with band quantiles.
    - ✅ Market value curve plus contract surplus (`swish ml surplus`, `ml.contract_surplus`, model_id 6, candidate; migration 0020): CV MAE 0.044 vs flat 0.055; PAR held constant, no aging yet.
