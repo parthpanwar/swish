@@ -214,9 +214,11 @@ class GeminiClient:
                     )
                     self.model = model
                     break
-                except (errors.ServerError, errors.ClientError) as exc:
+                except Exception as exc:  # classified below
+                    timeout = "timeout" in type(exc).__name__.lower()
                     code = getattr(exc, "code", 0) or 0
-                    if not (code == 429 or code >= 500):
+                    api_err = isinstance(exc, errors.ServerError | errors.ClientError)
+                    if not (timeout or (api_err and (code == 429 or code >= 500))):
                         raise
                     if i < len(self.RETRY_WAITS):
                         time.sleep(self.RETRY_WAITS[i])

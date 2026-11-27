@@ -271,7 +271,7 @@ def main() -> None:
                     time.sleep(30)
                     client, model = agent.gemini_from_settings()
                     a = agent.ask(s, q, client, names=names, model_name=model)
-            except RuntimeError as exc:  # still overloaded: record it, keep going
+            except Exception as exc:  # still overloaded or another failure: record it, keep going
                 rows.append(
                     {
                         "question": q,
