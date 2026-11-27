@@ -4,7 +4,7 @@ _Last updated: 2026-11-26. Keep this file current; it is how work moves between 
 
 ## 0. How to resume (paste this into a new Claude Code session)
 
-Open Claude Code **in the `swish` folder** (`/Users/parthpanwar/Desktop/swish`), then paste:
+Open Claude Code **in the `swish` folder** (`/Users/parthpanwar/Projects/swish`), then paste:
 
 > I'm continuing my SWISH project from another account. Read `AGENTS.md` and `docs/HANDOFF.md` fully before doing anything, then skim `docs/02-data-sources.md` §2.3 and `docs/06-mvp-and-roadmap.md`. Start Postgres and check that everything passes (`HANDOFF.md` §3). Then continue from "Next steps" in `HANDOFF.md`, top item first. Work autonomously: don't ask me for approvals or choices unless it's credentials, payments or something destructive. Follow the data rules in `AGENTS.md` strictly: cite everything, never fabricate, never use Spotrac, SalarySwish or Basketball Reference figures. Update `HANDOFF.md` as you finish each piece.
 
@@ -14,7 +14,7 @@ Open Claude Code **in the `swish` folder** (`/Users/parthpanwar/Desktop/swish`),
 
 Antigravity reads project rules from `AGENTS.md` in the workspace folder (official docs: antigravity.google/docs/rules). All SWISH rules live there, so it gets the same instructions as Claude.
 
-1. **Open the folder:** in Antigravity, open `/Users/parthpanwar/Desktop/swish` as the workspace (not a parent folder).
+1. **Open the folder:** in Antigravity, open `/Users/parthpanwar/Projects/swish` as the workspace (not a parent folder).
 2. **Check the rules loaded:** agent panel menu → Customizations → Rules. `AGENTS.md` should be listed as a workspace rule. If it isn't, create a workspace rule whose text is "Follow every rule in AGENTS.md at the repo root."
 3. **Settings:**
    - Use a **planning** mode for anything bigger than a small fix, and review its plan before it acts.
@@ -170,7 +170,7 @@ Every number is labelled observed, assumed, predicted or simulated.
 - **Not refreshed daily:** model refits (RAPM, archetypes, similarity, undervaluation). Rerun those with `swish ml ...` when wanted.
 
 ```bash
-cd /Users/parthpanwar/Desktop/swish
+cd /Users/parthpanwar/Projects/swish
 /opt/homebrew/opt/postgresql@16/bin/pg_ctl -D /opt/homebrew/var/postgresql@16 -o "-p 5433" -l /tmp/pg.log start
 export SWISH_DATABASE_URL="postgresql+psycopg://$(whoami)@localhost:5433/swish"
 export SWISH_TEST_DATABASE_URL="postgresql+psycopg://$(whoami)@localhost:5433/swish_test"
