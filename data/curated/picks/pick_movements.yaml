@@ -7,11 +7,17 @@
 # - `from`: the sending team. Set when the trade has two teams, or when "(via X)" names a
 #   participant.
 # - `protection`: verbatim, only when the page gives the terms ("Unprotected", "top-20
-#   protected"). The bare word "Protected" with no terms leaves it null.
+#   protected"). The bare word "Protected" with no terms leaves it null. When the terms come
+#   from another page (a team release or NBA.com reporting), `protection_source` cites it.
+#   Checked and still without terms (official release says only "protected"): DEN 2027 1st to
+#   OKC (thunder/news/release-green-220623), SAC 2027 1st to OKC (kings/news/kings-acquire-
+#   draft-rights-to-nique-clifford).
 # - `round` and `quantity`: null when the page omits them ("Pick swap in 2030", "pick swaps").
 # - `date`: null plus `date_note` for draft-night trades the page lists without a date.
 #
 # Coverage: NBA.com trade trackers, read in full:
+# - 2026-27 season so far: no NBA.com tracker yet; trades from the NBA.com player-movement
+#   feed with the team's official release for pick terms (read 2026-11-27);
 # - 2025-26 season (deals Jan. 9 to Feb. 5, 2026), read 2026-11-26;
 # - 2026 Draft & offseason (June 29 to Sept. 27, 2026), read 2026-11-27;
 # - 2025 offseason (June 15 to Sept. 16, 2025), read 2026-11-27: only picks for the 2027+
@@ -35,6 +41,13 @@
 # reject this use (docs/sources/realgm.md).
 
 trades:
+  # ---- 2026-27 season (official team releases) ----------------------------------------------
+  - date: 2026-11-08
+    teams: [OKC, SAC]
+    source_url: https://www.nba.com/thunder/news/nique-clifford-261108
+    picks:
+      - {to: SAC, from: OKC, year: 2028, round: 2, original: UTA, description: "2028 second-round draft pick (Utah Jazz)"}
+      - {to: SAC, from: OKC, year: 2030, round: 2, original: MIN, description: "2030 second-round draft pick (Minnesota Timberwolves)"}
   - date: 2026-02-05
     teams: [CHA, DAL, WAS]
     source_url: &t2526 https://www.nba.com/news/2025-26-nba-trade-tracker
@@ -947,7 +960,7 @@ trades:
     source_url: *t22o
     picks:
       - {to: UTA, from: MIN, year: 2027, round: 1, description: "2027 first-round pick"}
-      - {to: UTA, from: MIN, year: 2029, round: 1, description: "2029 first-round pick (protected)"}
+      - {to: UTA, from: MIN, year: 2029, round: 1, protection: "Top 5 protection", protection_source: "https://www.nba.com/news/5-takeaways-on-rudy-gobert-trade-to-timberwolves", description: "2029 first-round pick (protected)"}
   - date: 2022-06-30
     teams: [ATL, SAS]
     source_url: *t22o

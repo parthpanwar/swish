@@ -207,7 +207,10 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
    - ✅ Trade salary-matching engine `swish.finance.trade_rules`, rules cited in `data/curated/cba/trade_rules.yaml` (CBA 6(j), 2(e); source is a public transcription of the 2023 CBA). Not modelled yet: the cash limit (8(a); its sentence isn't read verbatim yet), aggregation timing, unprotected salary, Second Apron pick freeze. The Apron Team Salary is approximated by Team Salary.
    - ✅ 8(a) cash limit (5.15% of cap, paid + received, not netted) added to `trade_rules`.
    - 🟡 **Pick ledger:** `assets.pick_movements` (migrations 0019, 0023), loaded from `data/curated/picks/pick_movements.yaml`.
-     - **Contents:** 297 movements (83 first-round picks, 13 with stated protection terms), observed wording only, from eleven NBA.com trackers: the 2021 offseason through the 2026 Draft & offseason. That covers every trade NBA.com lists that moved a 2027+ pick since July 2021.
+     - **Contents:** 299 movements (83 first-round picks, 14 with stated protection terms), observed wording only.
+       - **Trackers:** eleven NBA.com trackers, the 2021 offseason through the 2026 Draft & offseason. That covers every trade NBA.com lists that moved a 2027+ pick since July 2021.
+       - **2026-27 so far:** one in-season trade (Nov. 8, 2026, from the NBA feed plus the Thunder release). NBA.com has no 2026-27 tracker yet: check new trades in `assets.transactions` and add them from team releases.
+       - **Protection sources:** `protection_source_url` (migration 0025) cites terms taken from another page. The Gobert 2029 first is "Top 5 protection" (NBA.com takeaways piece). DEN 2027 and SAC 2027 firsts to OKC were checked: their official releases say only "protected".
      - **Unknowns:** date, round and count stay NULL where the page omits them.
      - ✅ **Ownership derived** (`src/swish/trade/picks.py`; `swish picks report [--team X]`; `GET /teams/{abbr}/picks`; team-page "Draft picks" grid; AI GM tool `team_picks`):
        - **Method:** computed on request, so it never goes stale. A pick's identity is (year, round, original team), and it's followed through every movement.

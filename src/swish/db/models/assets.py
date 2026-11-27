@@ -121,4 +121,6 @@ class PickMovement(ProvenanceMixin, Base):
     to_franchise_id: Mapped[int] = mapped_column(ForeignKey("ref.franchises.franchise_id"))
     description: Mapped[str] = mapped_column(Text)  # the page's wording, verbatim
     protection: Mapped[str | None] = mapped_column(Text)  # verbatim, only if the page states it
+    # where the protection terms come from, when not the trade's own page (e.g. a release)
+    protection_source_url: Mapped[str | None] = mapped_column(Text)
     source_url: Mapped[str] = mapped_column(Text)

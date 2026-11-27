@@ -29,6 +29,7 @@ class Movement:
     description: str
     protection: str | None
     source_url: str
+    protection_source_url: str | None = None
 
 
 def parse(path: Path) -> tuple[list[Movement], list[Issue]]:
@@ -70,6 +71,10 @@ def parse(path: Path) -> tuple[list[Movement], list[Issue]]:
             if year is not None and day is not None and year < day.year:
                 issues.append(Issue("block", w, "a pick can't be from a draft before the trade"))
                 continue
+            psrc = p.get("protection_source")
+            if psrc is not None and (not is_url(psrc) or not p.get("protection")):
+                issues.append(Issue("block", w, "protection_source needs a URL and protection"))
+                continue
             desc = str(p.get("description") or "").strip()
             if not desc:
                 issues.append(Issue("block", w, "description (verbatim) required"))
@@ -78,7 +83,7 @@ def parse(path: Path) -> tuple[list[Movement], list[Issue]]:
                 Movement(
                     day, to, frm, orig, year, rnd,
                     None if p.get("quantity", 1) is None else int(p.get("quantity", 1)),
-                    bool(p.get("swap", False)), desc, p.get("protection"), url,
+                    bool(p.get("swap", False)), desc, p.get("protection"), url, psrc,
                 )
             )  # fmt: skip
     return out, issues
@@ -110,6 +115,7 @@ def load(session: Session, movements: list[Movement]) -> int:
             "original_franchise_id": f(m.original_team), "from_franchise_id": f(m.from_team),
             "to_franchise_id": f(m.to_team), "description": m.description,
             "protection": m.protection, "source_url": m.source_url, "source_id": source_id,
+            "protection_source_url": m.protection_source_url,
         }
         for m in movements
     ]  # fmt: skip
