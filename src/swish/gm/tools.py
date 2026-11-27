@@ -342,7 +342,8 @@ TOOLS: list[Tool] = [
     ),
     Tool(
         "player_profile",
-        "A player's recent box score, archetypes, SWISH-RAPM impact rating, "
+        "A player's draft year and pick number, team, recent box score, archetypes, "
+        "SWISH-RAPM impact rating, "
         "undervaluation and most similar players.",
         _obj({"player_id": I}, ["player_id"]),
         player_profile,

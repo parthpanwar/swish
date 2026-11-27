@@ -181,7 +181,10 @@ def generated(s: Session) -> list[tuple[str, Check]]:
     for a in ("BOS", "SAS", "HOU"):
         full = names[a][1]
         p = sim[a]["p_title"]
-        pct = [f"{v}%" for v in _near(p * 100, 1)] + [f"{p * 100:.0f}%", f"{p:.3f}"]
+        pct = [f"{v}%" for v in _near(p * 100, 1) + _near(p * 100, 2)] + [
+            f"{p * 100:.0f}%",
+            f"{p:.3f}",
+        ]
         out.append((f"What are the title odds of the {full}?", lambda _s, v=pct: v))
     players = ("Stephon Castle", "Cade Cunningham", "Tyrese Haliburton", "Jalen Brunson",
                "Anthony Edwards")  # fmt: skip
@@ -222,7 +225,10 @@ def more_generated(
                     lambda _s, w=w: [*_near(w, 1), f"{round(w)} wins", f"{round(w)}"]))  # fmt: skip
     for a in ("DEN", "GSW", "PHX", "DAL", "ORL", "TOR"):
         p = sim[a]["p_playoffs"]
-        pct = [f"{v}%" for v in _near(p * 100, 1)] + [f"{p * 100:.0f}%", f"{p:.2f}"]
+        pct = [f"{v}%" for v in _near(p * 100, 1) + _near(p * 100, 2)] + [
+            f"{p * 100:.0f}%",
+            f"{p:.2f}",
+        ]
         out.append((f"What are the playoff odds of the {names[a][1]}?", lambda _s, v=pct: v))
     for name in ("Paolo Banchero", "Chet Holmgren", "Evan Mobley", "Scottie Barnes",
                  "Jalen Williams", "Franz Wagner", "Alperen Sengun", "Tyrese Maxey"):  # fmt: skip

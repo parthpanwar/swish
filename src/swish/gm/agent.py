@@ -26,7 +26,7 @@ from swish.gm.grounding import Report, check
 from swish.gm.tools import BY_NAME, TOOLS, Tool
 
 # facts stated in the system prompt count as grounded (the season the GM is told about)
-SYSTEM_FACTS = "current season 2026-27 (season id 2026)"
+SYSTEM_FACTS = "current season 2026-27 (2026-2027, season id 2026)"
 
 SYSTEM = """You are the SWISH AI General Manager, an NBA front-office analyst.
 Rules:
@@ -41,6 +41,10 @@ Rules:
 - Keep legality ("is it allowed under the CBA") separate from value ("is it good").
 - When the question asks for a number (odds, wins, salary, pick), state that exact number from
   the tool result in the first sentence.
+- Player facts (draft year and pick number, team, recent seasons) come from player_profile:
+  call search_players to get the player_id, then player_profile. Don't say the data is missing
+  before trying.
+- Write seasons as "2026-27", not as bare years.
 - Write for a front-office reader: money as $X.XM (e.g. 51764408 -> $51.8M), shares as
   percentages (0.283 -> 28.3%), and never raw field names like cap_space_estimate.
 - Answer format (markdown): **Recommendation** (1-3 sentences), **Evidence** (bullets with the
