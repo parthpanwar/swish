@@ -23,7 +23,11 @@
 # - 2023-24 season (Nov. 1, 2023 to Feb. 8, 2024), read 2026-11-27, same rule;
 # - 2023 offseason (June 22 to Oct. 1, 2023), read 2026-11-27, same rule;
 # - 2022-23 season (Jan. 5 to Feb. 10, 2023), read 2026-11-27, same rule;
-# - 2022 offseason (June 23 to Oct. 1, 2022), read 2026-11-27, same rule.
+# - 2022 offseason (June 23 to Oct. 1, 2022), read 2026-11-27, same rule;
+# - 2021-22 season (Jan. 3 to Feb. 10, 2022), read 2026-11-27: dated 2027+ picks only. Undated
+#   "future" picks from that far back are almost certainly conveyed and are left out;
+# - 2021 offseason (July 30 to Sept. 4, 2021), read 2026-11-27: every line of the page naming
+#   a 2027+ draft, with its full trade entry.
 # Picks used in the 2026 draft ("No. 28 pick") are selections, not future obligations, and are
 # left out. NOT yet a complete ownership ledger: earlier trackers (2025 offseason and before)
 # and protection terms from team releases are still to be curated.
@@ -981,3 +985,37 @@ trades:
     source_url: *t22o
     picks:
       - {to: ORL, from: LAL, year: 2028, round: 2, description: "Highest 2028 second-round pick from Lakers or Wizards (owed to Lakers)"}
+
+  # ---- 2021-22 tracker (dated 2027+ picks only) ----------------------------------------------
+  - date: 2022-02-10
+    teams: [BKN, PHI]
+    source_url: &t2122 https://www.nba.com/news/2021-22-nba-trade-tracker
+    picks:
+      - {to: BKN, from: PHI, year: 2027, round: 1, description: "2027 first-round pick"}
+  - date: 2022-02-10
+    teams: [BOS, SAS]
+    source_url: *t2122
+    picks:
+      - {to: SAS, from: BOS, year: 2028, round: 1, swap: true, description: "2028 first-round pick swap"}
+  - date: 2022-02-08
+    teams: [NOP, POR]
+    source_url: *t2122
+    picks:
+      - {to: POR, from: NOP, year: 2027, round: 2, description: "2027 second-round pick (whichever is better between teams)"}
+
+  # ---- 2021 offseason tracker (dated 2027+ picks only) ---------------------------------------
+  - date: 2021-09-04
+    teams: [BKN, DET]
+    source_url: &t21o https://www.nba.com/news/2021-offseason-trade-tracker
+    picks:
+      - {to: DET, from: BKN, year: 2027, round: 2, description: "2027 second-round pick"}
+  - date: 2021-08-06
+    teams: [BKN, IND, LAL, SAS, WAS]
+    source_url: *t21o
+    picks:
+      - {to: LAL, from: WAS, year: 2028, round: 2, description: "3 future 2nd-round picks (2023, 2024 and 2028 via WAS)"}
+  - date: 2021-07-30
+    teams: [OKC, UTA]
+    source_url: *t21o
+    picks:
+      - {to: UTA, from: OKC, year: 2027, round: 2, description: "2027 second-round pick"}
