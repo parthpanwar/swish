@@ -98,6 +98,7 @@ export default async function TeamPage({ params }: Props) {
 
       <LedgerTable title="Standard contracts" lines={standard} />
       {twoWay.length > 0 && <LedgerTable title="Two-way contracts" lines={twoWay} />}
+      {p.dead_money.length > 0 && <DeadMoneyTable rows={p.dead_money} total={p.dead_money_total} />}
 
       <p className="text-xs text-ink-soft">Not included: {p.excludes.join("; ")}.</p>
 
@@ -149,6 +150,52 @@ async function Outlook({ abbr }: { abbr: string }) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+const DEAD_KIND: Record<string, string> = {
+  stretched: "Waived and stretched",
+  waived_guaranteed: "Waived, guaranteed salary",
+  buyout: "Bought out",
+  other: "Other",
+};
+
+function DeadMoneyTable({ rows, total }: { rows: Payroll["dead_money"]; total: number }) {
+  return (
+    <section className="box box-shadow overflow-x-auto">
+      <div className="flex items-baseline justify-between border-b-2 border-line px-4 py-3">
+        <h2 className="font-display text-2xl tracking-tight">Dead money</h2>
+        <span className="num font-mono text-xs text-ink-soft">{usdM(total)} on the cap</span>
+      </div>
+      <table className="w-full min-w-[560px] text-sm">
+        <thead>
+          <tr className="border-b-2 border-line bg-surface-2 text-left font-mono text-[11px] uppercase tracking-wide text-ink-soft">
+            <th className="px-4 py-2 font-semibold">Former player</th>
+            <th className="px-4 py-2 text-right font-semibold">2026-27 cap charge</th>
+            <th className="px-4 py-2 font-semibold">Why</th>
+            <th className="px-4 py-2 font-semibold">Source</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((d) => (
+            <tr key={d.player} className="border-b border-hairline last:border-0">
+              <td className="px-4 py-3 font-semibold">{d.player}</td>
+              <td className="num whitespace-nowrap px-4 py-3 text-right font-semibold">{usdM(d.amount)}</td>
+              <td className="px-4 py-3 text-ink-soft">{DEAD_KIND[d.kind] ?? d.kind}</td>
+              <td className="px-4 py-3">
+                {d.source_url ? (
+                  <a href={d.source_url} className="underline decoration-2 underline-offset-4" target="_blank" rel="noreferrer">
+                    {new URL(d.source_url).hostname.replace(/^www\./, "")}
+                  </a>
+                ) : (
+                  "none"
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }

@@ -159,6 +159,12 @@ def payroll(abbreviation: str, session: SessionDep, season: int | None = None) -
         observed_total=p.observed_total,
         assumed_total=est - p.observed_total - p.dead_money_total,
         dead_money_total=p.dead_money_total,
+        dead_money=[
+            schemas.DeadMoney(
+                player=d.player, kind=d.kind, amount=d.amount, source_url=d.source_url
+            )
+            for d in p.dead_money_lines
+        ],
         missing=len(p.missing),
         thresholds=thresholds,
         excludes=excludes,

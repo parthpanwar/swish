@@ -35,6 +35,7 @@ class DeadMoneyLine:
     kind: str
     amount: int
     notes: str | None
+    source_url: str | None = None
 
 
 @dataclass
@@ -146,7 +147,7 @@ def team_payroll(session: Session, team: str, season_id: int) -> Payroll:
     dead_money_rows = session.execute(
         text(
             """
-            SELECT p.full_name, d.dead_money_kind, d.amount_usd, d.notes
+            SELECT p.full_name, d.dead_money_kind, d.amount_usd, d.notes, d.source_url
             FROM finance.dead_money d
             JOIN ref.players p USING (player_id)
             WHERE d.franchise_id = :f AND d.season_id = :s

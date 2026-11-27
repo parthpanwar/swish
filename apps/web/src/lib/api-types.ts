@@ -486,6 +486,17 @@ export interface components {
             /** Par */
             par: number;
         };
+        /** DeadMoney */
+        DeadMoney: {
+            /** Player */
+            player: string;
+            /** Kind */
+            kind: string;
+            /** Amount */
+            amount: number;
+            /** Source Url */
+            source_url: string | null;
+        };
         /** FranchiseSeason */
         FranchiseSeason: {
             /** Abbr */
@@ -645,6 +656,11 @@ export interface components {
             assumed_total: number;
             /** Dead Money Total */
             dead_money_total: number;
+            /**
+             * Dead Money
+             * @default []
+             */
+            dead_money: components["schemas"]["DeadMoney"][];
             /** Missing */
             missing: number;
             /** Thresholds */

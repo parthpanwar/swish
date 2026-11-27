@@ -42,6 +42,13 @@ class PayrollLine(BaseModel):
     source_url: str | None
 
 
+class DeadMoney(BaseModel):
+    player: str
+    kind: str
+    amount: int
+    source_url: str | None
+
+
 class Payroll(BaseModel):
     team: str
     abbreviation: str
@@ -55,6 +62,7 @@ class Payroll(BaseModel):
     observed_total: int
     assumed_total: int
     dead_money_total: int
+    dead_money: list[DeadMoney] = []
     missing: int
     thresholds: list[Threshold]
     excludes: list[str]
