@@ -11,6 +11,7 @@ import {
   SEASON_TYPE_LABEL,
   seasonLabelOf,
   shotPct,
+  usdM,
 } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -386,6 +387,7 @@ function Impact({ p }: { p: Player }) {
         {Math.round(latest.possessions).toLocaleString()} possessions that season
       </p>
       {p.undervaluation[0] && <UnderLine u={p.undervaluation[0]} />}
+      {p.contract && <ContractLine c={p.contract} />}
       <ul className="mt-5 space-y-1.5" aria-label="Net rating by season">
         {p.ratings.map((r) => {
           const e = se(r.se_o, r.se_d) ?? 0;
@@ -448,6 +450,28 @@ function UnderLine({ u }: { u: Player["undervaluation"][number] }) {
             return `${CONV_LABEL[String(d.feature)] ?? String(d.feature)} ${c > 0 ? "+" : ""}${c.toFixed(0)}`;
           })
           .join(", ")}
+      </p>
+    </div>
+  );
+}
+
+function ContractLine({ c }: { c: NonNullable<Player["contract"]> }) {
+  const up = c.surplus >= 0;
+  return (
+    <div className="mt-3 border-2 border-line bg-surface-2 p-3 text-sm">
+      <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-ink-soft">
+        Contract value · {c.season_label} · predicted
+      </p>
+      <p className="mt-1">
+        <span className={`num font-display text-2xl font-semibold ${up ? "text-orange-ink" : "text-red"}`}>
+          {up ? "+" : ""}
+          {usdM(c.surplus, 1)}
+        </span>{" "}
+        surplus: open-market value {usdM(c.market_value, 1)} vs salary {usdM(c.salary, 1)}
+      </p>
+      <p className="mt-1 text-xs text-ink-soft">
+        Range {usdM(c.surplus_low, 1)} to {usdM(c.surplus_high, 1)} (salary estimate range only). Expected impact over the
+        next two seasons: {c.par.toFixed(0)} points above replacement. Market curve fitted on open-market signings.
       </p>
     </div>
   );

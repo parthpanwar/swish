@@ -323,6 +323,7 @@ def player(player_id: int, session: SessionDep) -> schemas.Player:
         ratings=_ratings(session, player_id),
         **_profile(session, player_id),
         undervaluation=_undervaluation(session, player_id),
+        contract=_contract_value(session, player_id),
         team=roster["team"],
         roster_status=roster["roster_status"],
         seasons=seasons,
@@ -798,3 +799,23 @@ def trade_impact(req: schemas.TradeRequest, session: SessionDep) -> schemas.Trad
             raise HTTPException(404, f"unknown team {s.team!r}")
         sides.append(Side(s.team.upper(), list(s.players)))
     return schemas.TradeImpact.model_validate(season_impact(session, sides[0], sides[1], season_id))
+
+
+def _contract_value(session: Session, player_id: int) -> schemas.ContractValue | None:
+    season_id = default_current_season()
+    r = _one(
+        session,
+        "SELECT salary_usd, market_value_usd, surplus_usd, surplus_low_usd, surplus_high_usd,"
+        " par::float AS par FROM ml.contract_surplus WHERE player_id = :p AND season_id = :s"
+        " AND model_id = (SELECT max(model_id) FROM ml.models WHERE name = 'contract_surplus')"
+        " ORDER BY contract_id LIMIT 1",
+        p=player_id,
+        s=season_id,
+    )
+    if r is None:
+        return None
+    return schemas.ContractValue(
+        season_label=season_label(season_id), salary=r["salary_usd"],
+        market_value=r["market_value_usd"], surplus=r["surplus_usd"],
+        surplus_low=r["surplus_low_usd"], surplus_high=r["surplus_high_usd"], par=r["par"],
+    )  # fmt: skip

@@ -463,6 +463,29 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        /** ContractValue */
+        ContractValue: {
+            /**
+             * Kind
+             * @default predicted
+             * @constant
+             */
+            kind: "predicted";
+            /** Season Label */
+            season_label: string;
+            /** Salary */
+            salary: number;
+            /** Market Value */
+            market_value: number;
+            /** Surplus */
+            surplus: number;
+            /** Surplus Low */
+            surplus_low: number;
+            /** Surplus High */
+            surplus_high: number;
+            /** Par */
+            par: number;
+        };
         /** FranchiseSeason */
         FranchiseSeason: {
             /** Abbr */
@@ -784,6 +807,7 @@ export interface components {
              * @default []
              */
             undervaluation: components["schemas"]["Undervaluation"][];
+            contract?: components["schemas"]["ContractValue"] | null;
             /** Profile Season */
             profile_season?: number | null;
             /**

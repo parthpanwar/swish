@@ -154,6 +154,17 @@ class Undervaluation(BaseModel):
     drivers: list[dict[str, object]]
 
 
+class ContractValue(BaseModel):
+    kind: Literal["predicted"] = "predicted"
+    season_label: str
+    salary: int
+    market_value: int
+    surplus: int
+    surplus_low: int
+    surplus_high: int
+    par: float
+
+
 class Player(BaseModel):
     player_id: int
     name: str
@@ -179,6 +190,7 @@ class Player(BaseModel):
     similar: list[Comparable] = []  # nearest player-seasons of other players
     ratings: list[Rating] = []  # SWISH-RAPM windows (production model), newest first
     undervaluation: list[Undervaluation] = []  # production model, newest first
+    contract: ContractValue | None = None  # 2026-27 contract surplus (predicted)
     profile_season: int | None = None
     profile: dict[str, float] = {}  # latest qualified season's within-season feature z-scores
 
