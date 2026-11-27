@@ -200,7 +200,7 @@ trades:
     teams: [ATL, DAL, OKC]
     source_url: *t26o
     picks:
-      - {to: DAL, from: ATL, year: 2027, round: 2, description: "Protected 2027 second-round pick (via Atlanta)"}
+      - {to: DAL, from: ATL, year: 2027, round: 2, protection: "top-55 protected", protection_source: "https://www.nba.com/mavs/news/mavericks-acquire-zaccharie-rishacher", description: "Protected 2027 second-round pick (via Atlanta)"}
       - {to: OKC, from: DAL, year: 2027, round: 2, original: CHI, description: "2027 second-round pick (from Chicago, via Dallas)"}
       - {to: OKC, from: ATL, year: 2031, round: 2, description: "2031 & 2032 second-round picks (via Atlanta)"}
       - {to: OKC, from: ATL, year: 2032, round: 2, description: "2031 & 2032 second-round picks (via Atlanta)"}
