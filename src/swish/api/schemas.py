@@ -225,6 +225,7 @@ class TradeSide(BaseModel):
     players: list[int] = []
     picks: list[TradePick] = []
     cash: int = 0
+    stored_tpe: int = 0  # dollars; a trade exception held from an earlier trade
 
 
 class TradeRequest(BaseModel):

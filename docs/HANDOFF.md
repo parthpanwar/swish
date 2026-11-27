@@ -57,7 +57,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 - **Phase 6 (AI GM on Gemini):** working; the evaluation set is growing to about 50.
 - **Phase 7:** accessibility and mobile pass done. Lighthouse and deployment need the owner.
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 220 pytest tests (unit plus DB integration) all pass. Migrations are at **0025**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 221 pytest tests (unit plus DB integration) all pass. Migrations are at **0025**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
@@ -309,7 +309,7 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
      - **Trade backtest:** now 63.5% on clear trades, beating the best-scorer heuristic (59.4%); calibration slope 0.63.
      - **Team timelines:** alpha from P(playoffs) gives win-win trade search, with the second-apron aggregation ban encoded.
    - Next:
-     - real-trades CBA regression suite (needs historical payrolls). First real case found: the Nov. 2026 Clifford trade needs stored trade exceptions (TPEs), which aren't modelled and whose amounts aren't curated.
+     - real-trades CBA regression suite (needs historical payrolls). First real case found: the Nov. 2026 Clifford trade used a stored trade exception (TPE). TPEs are now an input: `check_team(stored_tpe=...)`, `stored_tpe` in `POST /trades/evaluate`, "Stored trade exception" on `/trade`, tested. TPE amounts aren't curated, and row F's timing rule isn't modelled.
      - discovery (archetype gaps)
      - pick protections in the ledger
 6. **Phase 4 (Trade Lab) sources, decided by the owner 2026-11-26:** transactions from NBA.com's player-movement feed (under the approved NBA terms), and the draft-pick ownership/protections ledger curated by hand with a cited source per row (team announcements, Hoops Rumors), like contracts. Basketball Reference stays rejected: its data-use policy (read 2026-11-26) forbids building tools or databases from its data and any AI/ML use, and it blocks automated clients.

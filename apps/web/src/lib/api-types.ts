@@ -1095,6 +1095,11 @@ export interface components {
              * @default 0
              */
             cash: number;
+            /**
+             * Stored Tpe
+             * @default 0
+             */
+            stored_tpe: number;
         };
         /** TradeTargets */
         TradeTargets: {

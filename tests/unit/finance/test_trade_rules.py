@@ -76,3 +76,14 @@ def test_no_incoming_salary_needs_no_matching() -> None:
     c = check_team(205 * M, [10 * M], [], L, RULES)  # above the second apron, sending salary out
     assert c.legal and c.covered_by == "no_incoming_salary"
     assert check_team(205 * M, [], [], L, RULES).legal  # picks-only trade
+
+
+def test_stored_tpe_absorbs_one_player() -> None:
+    # over the first apron, no outgoing salary: illegal without an exception
+    assert not check_team(195 * M, [], [3 * M], L, RULES).legal
+    c = check_team(195 * M, [], [3 * M], L, RULES, stored_tpe=4 * M)
+    assert c.legal and c.covered_by == "stored_tpe"
+    # above the first apron after the trade the allowance is 0: TPE must cover it alone
+    assert not check_team(195 * M, [], [4 * M + 1], L, RULES, stored_tpe=4 * M).legal
+    # one player only
+    assert not check_team(195 * M, [], [1 * M, 1 * M], L, RULES, stored_tpe=4 * M).legal

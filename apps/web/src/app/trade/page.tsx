@@ -28,8 +28,9 @@ export default async function TradePage({ searchParams }: Props) {
   const teams = await api.teams();
   const [pa, pb] = await Promise.all([a ? api.payroll(a) : null, b ? api.payroll(b) : null]);
   const [ka, kb] = await Promise.all([a ? api.teamPicks(a).catch(() => null) : null, b ? api.teamPicks(b).catch(() => null) : null]);
-  const sideA = { players: list(sp.ap).map(Number), picks: picks(sp.apk), cash: Number(sp.ac ?? 0) * 1e6 };
-  const sideB = { players: list(sp.bp).map(Number), picks: picks(sp.bpk), cash: Number(sp.bc ?? 0) * 1e6 };
+  const tpe = (v: string | string[] | undefined) => Math.max(0, Math.round(Number(typeof v === "string" ? v : 0) * 1e6) || 0);
+  const sideA = { players: list(sp.ap).map(Number), picks: picks(sp.apk), cash: Number(sp.ac ?? 0) * 1e6, stored_tpe: tpe(sp.at) };
+  const sideB = { players: list(sp.bp).map(Number), picks: picks(sp.bpk), cash: Number(sp.bc ?? 0) * 1e6, stored_tpe: tpe(sp.bt) };
   const ready = a && b && a !== b && (sideA.players.length + sideA.picks.length + sideB.players.length + sideB.picks.length > 0);
   let result: TradeEvaluation | null = null;
   let error: string | null = null;
@@ -59,8 +60,8 @@ export default async function TradePage({ searchParams }: Props) {
 
       <form action="/trade" method="get" className="space-y-6">
         <div className="grid gap-6 md:grid-cols-2">
-          <TeamPanel side="a" team={a} teams={teams} payroll={pa} held={ka} chosen={sideA.players} chosenPicks={list(sp.apk)} cash={sp.ac} />
-          <TeamPanel side="b" team={b} teams={teams} payroll={pb} held={kb} chosen={sideB.players} chosenPicks={list(sp.bpk)} cash={sp.bc} />
+          <TeamPanel side="a" team={a} teams={teams} payroll={pa} held={ka} chosen={sideA.players} chosenPicks={list(sp.apk)} cash={sp.ac} tpe={sp.at} />
+          <TeamPanel side="b" team={b} teams={teams} payroll={pb} held={kb} chosen={sideB.players} chosenPicks={list(sp.bpk)} cash={sp.bc} tpe={sp.bt} />
         </div>
         <button className="btn" type="submit">
           {a && b ? "Evaluate trade" : "Load rosters"}
@@ -82,6 +83,7 @@ function TeamPanel({
   chosenPicks,
   cash,
   held,
+  tpe,
 }: {
   side: "a" | "b";
   team: string | undefined;
@@ -91,6 +93,7 @@ function TeamPanel({
   chosenPicks: string[];
   cash: string | string[] | undefined;
   held: TeamPicks | null;
+  tpe: string | string[] | undefined;
 }) {
   const color = side === "a" ? "bg-volt text-on-volt" : "bg-orange text-[#0e0e0e]";
   return (
@@ -143,6 +146,10 @@ function TeamPanel({
               })}
             </div>
           </fieldset>
+          <label className="mt-3 flex items-center gap-2 text-xs">
+            Stored trade exception ($M, if known)
+            <input name={`${side}t`} type="number" min={0} step={0.1} defaultValue={typeof tpe === "string" ? tpe : ""} className="box w-24 px-2 py-1" />
+          </label>
           <label className="mt-3 flex items-center gap-2 text-xs">
             Cash ($M)
             <input name={`${side}c`} type="number" min={0} step={0.1} defaultValue={typeof cash === "string" ? cash : ""} className="box w-24 px-2 py-1" />

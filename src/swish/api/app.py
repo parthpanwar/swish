@@ -562,6 +562,7 @@ def evaluate_trade(req: schemas.TradeRequest, session: SessionDep) -> schemas.Tr
             Side(
                 s.team.upper(), list(s.players),
                 [PickRef(p.original.upper(), p.year, p.round) for p in s.picks], s.cash,
+                max(0, s.stored_tpe),
             )
         )  # fmt: skip
     try:

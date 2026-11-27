@@ -74,7 +74,12 @@ def check_team(
     incoming: list[int],
     levels: CapLevels,
     rules: dict[str, Any] | None = None,
+    stored_tpe: int = 0,
 ) -> TeamCheck:
+    """``stored_tpe``: a Traded Player Exception the team holds from an earlier trade (dollars,
+    user-supplied; not curated). It absorbs one incoming player up to the exception plus the
+    allowance (6(j)(1)(i), non-simultaneous). Row F's timing rule (the exception used after
+    the regular season in which it arose is First-Apron gated) isn't modelled."""
     rules = rules or load_rules()
     exc = rules["exceptions"]
     out, inc = sum(outgoing), sum(incoming)
@@ -130,6 +135,12 @@ def check_team(
         add(
             "expanded",
             max(min(2 * out + allowance, out + scaled + allowance), 1.25 * out + allowance),
+        )
+    if stored_tpe > 0 and len(incoming) == 1:
+        check.options.append(
+            Option(
+                "stored_tpe", "6(j)(1)(i) non-simultaneous", stored_tpe + allowance, None, True, ""
+            )
         )
     if pre_salary < levels.salary_cap:
         room = levels.salary_cap - pre_salary

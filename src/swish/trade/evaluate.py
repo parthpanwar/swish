@@ -48,6 +48,7 @@ class Side:
     players: list[int] = field(default_factory=list)  # player_ids sent
     picks: list[PickRef] = field(default_factory=list)  # picks sent
     cash: int = 0  # cash sent
+    stored_tpe: int = 0  # a trade exception held from an earlier trade (user-supplied)
 
 
 def _surplus(session: Session) -> dict[int, dict[str, float]]:
@@ -100,7 +101,9 @@ def evaluate(session: Session, a: Side, b_: Side, season: int) -> dict[str, Any]
             for which in ("estimate", "low", "high"):
                 out_sal = [int(getattr(sal[s.team][p], which) or 0) for p in s.players]
                 in_sal = [int(getattr(sal[o.team][p], which) or 0) for p in o.players]
-                c = check_team(pay[s.team].total(which), out_sal, in_sal, levels, rules)
+                c = check_team(
+                    pay[s.team].total(which), out_sal, in_sal, levels, rules, s.stored_tpe
+                )
                 res[which] = c
             est = res["estimate"]
             agree = len({res[w].legal for w in res}) == 1
