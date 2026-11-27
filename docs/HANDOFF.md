@@ -48,7 +48,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 
 **Rules file:** `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it).
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 218 pytest tests (unit plus DB integration) all pass. Migrations are at **0024**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 219 pytest tests (unit plus DB integration) all pass. Migrations are at **0024**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
@@ -302,7 +302,7 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
 6. **Phase 4 (Trade Lab) sources, decided by the owner 2026-11-26:** transactions from NBA.com's player-movement feed (under the approved NBA terms), and the draft-pick ownership/protections ledger curated by hand with a cited source per row (team announcements, Hoops Rumors), like contracts. Basketball Reference stays rejected: its data-use policy (read 2026-11-26) forbids building tools or databases from its data and any AI/ML use, and it blocks automated clients.
 
 ## 7. Lessons learned (avoid repeating)
-- `swish curated load` reloads contracts with new ids, which deletes `ml.contract_surplus` rows (FK cascade, migration 0024). Rerun `uv run swish ml surplus` after every contract reload.
+- `swish curated load` reloads contracts with new ids, which deletes `ml.contract_surplus` rows (FK cascade, migration 0024). Rerun `uv run swish ml surplus` after every contract reload. The Dagster `daily_models` job (11:00 ET) does this automatically: `contract_surplus` depends on `curated`. The same job refreshes the schedule and standings and reruns the 10k season simulation.
 - Never pipe `pytest` into `tail` inside an `&&` chain: the pipe hides the exit code, and a commit went through with failing tests (fixed in the next commit).
 - Search summaries mislabel estimates as facts. Verified page reads caught about 10 such errors. Always read the page.
 - Scripted string-replace edits failed silently twice after formatting rewrapped lines. Assert matches.

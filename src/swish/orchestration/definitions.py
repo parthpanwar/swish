@@ -131,10 +131,43 @@ def play_by_play(context: AssetExecutionContext) -> None:
     )
 
 
+# ---------------------------------------------------------------- models (current season)
+
+
+@asset(group_name="reference", description="Current season's schedule and conferences")
+def schedule_and_standings() -> None:
+    season = cli.default_current_season()
+    cli.ingest_schedule(season=season)
+    cli.ingest_standings(first=season, last=season)
+
+
+@asset(
+    group_name="models",
+    deps=[curated],
+    description="Contract surplus (rebuilt after every ledger reload, which deletes it)",
+)
+def contract_surplus() -> None:
+    season = cli.default_current_season()
+    cli.ml_surplus(contract_season=season, from_season=season)
+
+
+@asset(
+    group_name="models",
+    deps=[rosters, schedule_and_standings],
+    description="Season Monte Carlo (10k runs) with the 2027 lottery; simulated numbers",
+)
+def season_simulation() -> None:
+    cli.sim_season(season=cli.default_current_season(), iters=10_000, seed=0)
+
+
 # ---------------------------------------------------------------- jobs and schedules
 
 reference_job = define_asset_job(
     "daily_reference", selection=AssetSelection.assets(players, rosters, curated)
+)
+models_job = define_asset_job(
+    "daily_models",
+    selection=AssetSelection.assets(schedule_and_standings, contract_surplus, season_simulation),
 )
 season_job = define_asset_job(
     "season_refresh",
@@ -156,11 +189,18 @@ def daily_season_schedule(context: ScheduleEvaluationContext) -> RunRequest:
     return RunRequest(run_key=day.isoformat(), partition_key=str(cli.default_current_season(day)))
 
 
+@schedule(job=models_job, cron_schedule="0 11 * * *", execution_timezone=SCHEDULE_TZ)
+def daily_models_schedule(context: ScheduleEvaluationContext) -> RunRequest:
+    """After the reference and season refreshes: schedule, surplus, simulation."""
+    return RunRequest(run_key=context.scheduled_execution_time.date().isoformat())
+
+
 defs = Definitions(
     assets=[
         players, rosters, draft, curated, season_stats, tracking, play_types,
-        defensive_matchups, play_by_play,
+        defensive_matchups, play_by_play, schedule_and_standings, contract_surplus,
+        season_simulation,
     ],
-    jobs=[reference_job, season_job],
-    schedules=[daily_reference_schedule, daily_season_schedule],
+    jobs=[reference_job, season_job, models_job],
+    schedules=[daily_reference_schedule, daily_season_schedule, daily_models_schedule],
 )  # fmt: skip
