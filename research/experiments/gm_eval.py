@@ -195,6 +195,49 @@ def generated(s: Session) -> list[tuple[str, Check]]:
                     key=lambda x: -x["cap_space_estimate"])[1]["team"]])))  # fmt: skip
     out.append(("Who was the second most undervalued player in 2025-26?",
                 lambda _s: [t.most_undervalued(_s, 2025, 2)[1]["player"]]))  # fmt: skip
+    out += more_generated(s, teams, names, sim)
+    return out
+
+
+def more_generated(
+    s: Session, teams: dict[str, Any], names: dict[str, list[str]], sim: dict[str, Any]
+) -> list[tuple[str, Check]]:
+    """Second batch (toward the blueprint's ~100 questions)."""
+    out: list[tuple[str, Check]] = []
+    for a in ("ATL", "CLE", "IND", "MIL", "MIN", "NOP", "ORL", "POR", "SAC", "TOR", "WAS", "DAL"):
+        full = names[a][1]
+        out.append((f"What is the estimated 2026-27 payroll of the {full}?",
+                    lambda _s, v=teams[a]["payroll_estimate"]: _money(v)))  # fmt: skip
+    for a in ("BOS", "SAS", "MIN", "LAL", "PHI", "MIA", "BKN", "SAC", "WAS", "MIL"):
+        w = sim[a]["wins_mean"]
+        out.append((f"How many wins are the {names[a][1]} projected to win this season?",
+                    lambda _s, w=w: [f"{w:.1f}", f"{round(w)} wins", f"{round(w)}"]))  # fmt: skip
+    for a in ("DEN", "GSW", "PHX", "DAL", "ORL", "TOR"):
+        p = sim[a]["p_playoffs"]
+        pct = [f"{p * 100:.1f}%", f"{p * 100:.0f}%", f"{p:.2f}"]
+        out.append((f"What are the playoff odds of the {names[a][1]}?", lambda _s, v=pct: v))
+    for name in ("Paolo Banchero", "Chet Holmgren", "Evan Mobley", "Scottie Barnes",
+                 "Jalen Williams", "Franz Wagner", "Alperen Sengun", "Tyrese Maxey"):  # fmt: skip
+        out.append((f"Where was {name} picked in the draft?", draft_no(name)))
+    for name in ("Victor Wembanyama", "Jayson Tatum", "Shai Gilgeous-Alexander", "Paolo Banchero",
+                 "Jalen Brunson", "Kon Knueppel"):  # fmt: skip
+        out.append((f"Which team does {name} play for?", team_of(name)))
+    for a in ("MEM", "BOS", "DEN", "OKC"):
+        ex = {e["name"]: e["status"] for e in t.team_exceptions(s, a)["exceptions"]}
+        st = ex["non_taxpayer_mle"]
+        exp = {"available": ["available", "can use"], "partial": ["partial", "part"],
+               "unavailable": ["not available", "unavailable", "cannot", "can't"],
+               "uncertain": ["uncertain", "depends", "range"]}[st]  # fmt: skip
+        out.append((f"Can the {names[a][1]} use the non-taxpayer mid-level exception right now?",
+                    lambda _s, v=exp: v))  # fmt: skip
+    for orig, year in (("PHX", 2027), ("DAL", 2029), ("LAL", 2027), ("MIN", 2027)):
+        who = next(
+            team for team in teams
+            if team != orig
+            and any(h.startswith(f"{year} R1 {orig}") for h in t.team_picks(s, team)["holds"])
+        )  # fmt: skip
+        out.append((f"Which team holds the {names[orig][1]}' {year} first-round pick?",
+                    lambda _s, v=who: _team_names(_s, [v])))  # fmt: skip
     return out
 
 
