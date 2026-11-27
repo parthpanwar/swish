@@ -729,3 +729,20 @@ def team_picks(abbreviation: str, session: SessionDep) -> schemas.TeamPicks:
         conditional_given=[mv(m) for m in r["composite"] if m.frm == t],
         unresolved_received=[mv(m) for m in r["unresolved"] if m.to == t],
     )
+
+
+@app.get("/teams/{abbreviation}/targets", response_model=schemas.TradeTargets)
+def trade_targets(abbreviation: str, session: SessionDep, limit: int = 15) -> schemas.TradeTargets:
+    """Discovery: archetype gaps vs the simulation's strongest teams, and players elsewhere who
+    fill them with positive contract surplus. Leads for the trade desk, not recommendations."""
+    from swish.trade.discovery import targets
+
+    season_id = default_current_season()
+    t = abbreviation.upper()
+    if t not in {a for a, _ in _season_teams(session, season_id)}:
+        raise HTTPException(404, f"unknown team {abbreviation!r}")
+    try:
+        r = targets(session, t, season_id, max(1, min(limit, 30)))
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    return schemas.TradeTargets.model_validate(r)

@@ -77,3 +77,7 @@ def test_team_picks_without_trades_are_all_own(client: TestClient) -> None:
     assert len(body["holds"]) == 14 and not body["owed"]  # 2027-2033, two rounds, no trades
     assert {h["status"] for h in body["holds"]} == {"own_no_trade"}
     assert client.get("/teams/ZZZ/picks").status_code == 404
+
+
+def test_trade_targets_unknown_team_is_404(client: TestClient) -> None:
+    assert client.get("/teams/ZZZ/targets").status_code == 404

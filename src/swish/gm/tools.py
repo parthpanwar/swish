@@ -296,6 +296,11 @@ def team_picks(session: Session, team: str) -> dict[str, Any]:
     }  # fmt: skip
 
 
+def trade_targets(session: Session, team: str, limit: int = 8) -> dict[str, Any]:
+    r = api.trade_targets(team.upper(), session, max(1, min(int(limit), 15)))
+    return r.model_dump()
+
+
 TOOLS: list[Tool] = [
     Tool(
         "list_teams",
@@ -373,6 +378,13 @@ TOOLS: list[Tool] = [
         "and swaps or conditional picks received. Derived from the cited trade ledger.",
         _obj({"team": S}, ["team"]),
         team_picks,
+    ),
+    Tool(
+        "trade_targets",
+        "Discovery: a team's archetype gaps versus the strongest simulated teams, and players "
+        "on other teams who fill them with positive contract surplus (leads, not advice).",
+        _obj({"team": S, "limit": I}, ["team"]),
+        trade_targets,
     ),
     Tool(
         "search_trades",

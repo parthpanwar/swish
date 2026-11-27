@@ -449,3 +449,30 @@ class TeamPicks(BaseModel):
     conditional_received: list[PickMove]
     conditional_given: list[PickMove]  # e.g. "least favorable of CLE, MIN and UTA" sent away
     unresolved_received: list[PickMove]
+
+
+class ArchetypeGap(BaseModel):
+    archetype_id: int
+    label: str
+    team_share: float
+    contender_share: float
+    gap: float
+
+
+class TargetCandidate(BaseModel):
+    player_id: int
+    player: str
+    team: str
+    archetype: str
+    membership: float
+    surplus_2026: int
+    salary_2026: int
+
+
+class TradeTargets(BaseModel):
+    kind: Literal["predicted"] = "predicted"
+    team: str
+    contenders: list[str]
+    gaps: list[ArchetypeGap]
+    candidates: list[TargetCandidate]
+    note: str

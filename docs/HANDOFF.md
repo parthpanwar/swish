@@ -48,7 +48,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 
 **Rules file:** `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it).
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 219 pytest tests (unit plus DB integration) all pass. Migrations are at **0024**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 220 pytest tests (unit plus DB integration) all pass. Migrations are at **0024**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
@@ -247,6 +247,10 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
      - **Statuses:** each pick a team sends is `ok`, `not_held` (with the ledger's holder), `uncertain` (inconsistent chain or outside 2027-33) or `encumbered` (a conditional pick the team owes names it).
      - **Flags, doesn't block:** the ledger can't see trades before July 2021.
      - **Offered picks:** the trade page now offers the picks each team holds per the ledger, not just its own.
+   - ✅ **Discovery** (`trade/discovery.py`, `GET /teams/{abbr}/targets`, GM tool `trade_targets`):
+     - **Method:** a team's minutes-weighted archetype mix against the average of the eight strongest simulated teams. The largest gaps then point to players on other teams (archetype membership ≥ 0.5) with positive contract surplus.
+     - **Example:** Washington has 0% "Spot-Up Corner Shooter" minutes against 15.5% for contenders.
+     - **Use:** leads for the trade desk, not recommendations.
    - ✅ **Rules engine fix:** a team taking back no salary (picks-only trades) is legal, covered by "no_incoming_salary". It had been reported illegal or uncertain. Ownership will be derived once coverage is complete.
    - **Sources:** hoopsrumors.com refuses TCP connections from this network (checked 2026-11-26 after the owner approved it in the browser pane). That's the site's block, not bypassed. RealGM is **rejected**: its terms ban automated access and any non-entertainment use (`docs/sources/realgm.md`).
    - ✅ Valuation basis v1 (`docs/models/valuation.md`, experimental): replacement level −0.58 net, points above replacement, draft value-by-slot curve with band quantiles.
