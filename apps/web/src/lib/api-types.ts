@@ -550,6 +550,20 @@ export interface components {
             /** Source Url */
             source_url: string | null;
         };
+        /** PickCheck */
+        PickCheck: {
+            /** Team */
+            team: string;
+            /** Pick */
+            pick: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "not_held" | "uncertain" | "encumbered";
+            /** Detail */
+            detail: string;
+        };
         /** PickHeld */
         PickHeld: {
             /** Year */
@@ -944,6 +958,8 @@ export interface components {
             value: {
                 [key: string]: components["schemas"]["TeamValue"];
             };
+            /** Pick Checks */
+            pick_checks: components["schemas"]["PickCheck"][];
             /** Not Checked */
             not_checked: string[];
         };

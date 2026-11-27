@@ -76,6 +76,10 @@ def check_team(
     out, inc = sum(outgoing), sum(incoming)
     post = pre_salary - out + inc
     check = TeamCheck(out, inc, post, legal=False, covered_by=None)
+    if inc == 0:
+        check.legal, check.covered_by = True, "no_incoming_salary"
+        check.notes.append("Takes back no salary, so there's nothing to match.")
+        return check
     if post <= levels.salary_cap:
         check.legal, check.covered_by = True, "under_cap"
         check.notes.append("Team Salary stays at or below the Salary Cap after the trade.")

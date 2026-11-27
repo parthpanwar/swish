@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { api, NotFound, type Payroll, type TradeEvaluation } from "@/lib/api";
+import { api, NotFound, type Payroll, type TeamPicks, type TradeEvaluation } from "@/lib/api";
 import { usdM } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +8,6 @@ export const metadata: Metadata = { title: "Trade desk" };
 type SP = Record<string, string | string[] | undefined>;
 type Props = { searchParams: Promise<SP> };
 
-const PICK_YEARS = [2027, 2028, 2029, 2030, 2031, 2032];
 
 function list(v: string | string[] | undefined): string[] {
   if (v === undefined) return [];
@@ -28,6 +27,7 @@ export default async function TradePage({ searchParams }: Props) {
   const b = typeof sp.b === "string" ? sp.b.toUpperCase() : undefined;
   const teams = await api.teams();
   const [pa, pb] = await Promise.all([a ? api.payroll(a) : null, b ? api.payroll(b) : null]);
+  const [ka, kb] = await Promise.all([a ? api.teamPicks(a).catch(() => null) : null, b ? api.teamPicks(b).catch(() => null) : null]);
   const sideA = { players: list(sp.ap).map(Number), picks: picks(sp.apk), cash: Number(sp.ac ?? 0) * 1e6 };
   const sideB = { players: list(sp.bp).map(Number), picks: picks(sp.bpk), cash: Number(sp.bc ?? 0) * 1e6 };
   const ready = a && b && a !== b && (sideA.players.length + sideA.picks.length + sideB.players.length + sideB.picks.length > 0);
@@ -59,8 +59,8 @@ export default async function TradePage({ searchParams }: Props) {
 
       <form action="/trade" method="get" className="space-y-6">
         <div className="grid gap-6 md:grid-cols-2">
-          <TeamPanel side="a" team={a} teams={teams} payroll={pa} chosen={sideA.players} chosenPicks={list(sp.apk)} cash={sp.ac} />
-          <TeamPanel side="b" team={b} teams={teams} payroll={pb} chosen={sideB.players} chosenPicks={list(sp.bpk)} cash={sp.bc} />
+          <TeamPanel side="a" team={a} teams={teams} payroll={pa} held={ka} chosen={sideA.players} chosenPicks={list(sp.apk)} cash={sp.ac} />
+          <TeamPanel side="b" team={b} teams={teams} payroll={pb} held={kb} chosen={sideB.players} chosenPicks={list(sp.bpk)} cash={sp.bc} />
         </div>
         <button className="btn" type="submit">
           {a && b ? "Evaluate trade" : "Load rosters"}
@@ -81,6 +81,7 @@ function TeamPanel({
   chosen,
   chosenPicks,
   cash,
+  held,
 }: {
   side: "a" | "b";
   team: string | undefined;
@@ -89,6 +90,7 @@ function TeamPanel({
   chosen: number[];
   chosenPicks: string[];
   cash: string | string[] | undefined;
+  held: TeamPicks | null;
 }) {
   const color = side === "a" ? "bg-volt text-on-volt" : "bg-orange text-[#0e0e0e]";
   return (
@@ -125,20 +127,20 @@ function TeamPanel({
           </ul>
           <fieldset className="mt-3">
             <legend className="font-mono text-[11px] font-semibold uppercase tracking-widest text-ink-soft">
-              Own draft picks
+              Draft picks held (from the cited ledger)
             </legend>
             <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
-              {PICK_YEARS.flatMap((y) =>
-                [1, 2].map((r) => {
-                  const v = `${team}-${y}-${r}`;
-                  return (
-                    <label key={v} className="flex items-center gap-1">
-                      <input type="checkbox" name={`${side}pk`} value={v} defaultChecked={chosenPicks.includes(v)} />
-                      {y} {r === 1 ? "1st" : "2nd"}
-                    </label>
-                  );
-                }),
-              )}
+              {(held?.holds ?? []).map((h) => {
+                const v = `${h.original}-${h.year}-${h.round}`;
+                return (
+                  <label key={v} className="flex items-center gap-1">
+                    <input type="checkbox" name={`${side}pk`} value={v} defaultChecked={chosenPicks.includes(v)} />
+                    {h.original === team ? "" : `${h.original} `}
+                    {h.year} {h.round === 1 ? "1st" : "2nd"}
+                    {h.status === "inconsistent" ? " ?" : ""}
+                  </label>
+                );
+              })}
             </div>
           </fieldset>
           <label className="mt-3 flex items-center gap-2 text-xs">
@@ -146,7 +148,8 @@ function TeamPanel({
             <input name={`${side}c`} type="number" min={0} step={0.1} defaultValue={typeof cash === "string" ? cash : ""} className="box w-24 px-2 py-1" />
           </label>
           <p className="mt-2 text-[11px] text-ink-soft">
-            SWISH&apos;s pick ledger is incomplete, so it doesn&apos;t check that a team still owns the pick.
+            Picks come from NBA.com trade trackers since July 2021. &ldquo;?&rdquo; marks a chain the source doesn&apos;t
+            pin down. Swaps and conditional picks aren&apos;t offered here.
           </p>
         </>
       )}
@@ -163,6 +166,25 @@ function Result({ r, a, b }: { r: TradeEvaluation; a: string; b: string }) {
             <li key={i}>⚠ {i}</li>
           ))}
         </ul>
+      )}
+      {r.pick_checks.length > 0 && (
+        <section className="box p-4 text-sm">
+          <h2 className="font-display text-xl tracking-tight">Pick ownership</h2>
+          <ul className="mt-2 space-y-1">
+            {r.pick_checks.map((c) => (
+              <li key={`${c.team}${c.pick}`}>
+                <span
+                  className={`mr-2 inline-block border-2 border-line px-1.5 font-mono text-[10px] font-semibold uppercase ${
+                    c.status === "ok" ? "bg-volt text-on-volt" : c.status === "not_held" ? "bg-orange text-[#0e0e0e]" : "bg-surface-2"
+                  }`}
+                >
+                  {c.status.replace("_", " ")}
+                </span>
+                {c.team} sends {c.pick}: <span className="text-ink-soft">{c.detail}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       <div className="grid gap-6 md:grid-cols-2">
         {[a, b].map((t) => {

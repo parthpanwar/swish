@@ -299,11 +299,19 @@ class TeamValue(BaseModel):
     pick_par4_change: float
 
 
+class PickCheck(BaseModel):
+    team: str
+    pick: str
+    status: Literal["ok", "not_held", "uncertain", "encumbered"]
+    detail: str
+
+
 class TradeEvaluation(BaseModel):
     season_id: int
     issues: list[str]
     legality: dict[str, TeamLegality]
     value: dict[str, TeamValue]
+    pick_checks: list[PickCheck]
     not_checked: list[str]
 
 

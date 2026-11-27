@@ -190,6 +190,7 @@ def evaluate(session: Session, a: Side, b_: Side, season: int) -> dict[str, Any]
         "issues": issues,
         "legality": legality,
         "value": value,
+        "pick_checks": pick_checks(session, [a, b_]),
         "not_checked": [
             "roster limits",
             "trade-eligibility dates",
@@ -199,6 +200,75 @@ def evaluate(session: Session, a: Side, b_: Side, season: int) -> dict[str, Any]
             "pick protections",
         ],
     }
+
+
+def pick_checks(session: Session, sides: list[Side]) -> list[dict[str, Any]]:
+    """Does each team hold the picks it's sending? Checked against ownership derived from the
+    cited ledger (``trade/picks.py``). It flags, it doesn't block: the ledger covers NBA.com
+    trackers since July 2021 and can't see older or unlisted trades.
+
+    Status values:
+    - ok: held, with a consistent chain;
+    - not_held: the ledger has another team holding it;
+    - uncertain: the chain is inconsistent, or the pick is outside 2027-2033;
+    - encumbered: held, but a conditional pick this team owes names this pick's original team
+      and year ("least favorable of ...").
+    """
+    from swish.trade import picks as pk
+
+    teams = pk.current_teams(session)
+    r = pk.derive(pk.load_moves(session), teams)
+    own = {(o.year, o.round, o.original): o for o in r["ownership"]}
+    names = _team_names(session)
+    out: list[dict[str, Any]] = []
+    for side in sides:
+        for p in side.picks:
+            label = f"{p.original} {p.year} {'1st' if p.round == 1 else '2nd'}"
+            o = own.get((p.year, p.round, p.original))
+            if o is None:
+                out.append({"team": side.team, "pick": label, "status": "uncertain",
+                            "detail": "outside the ledger's 2027-2033 range"})  # fmt: skip
+                continue
+            if o.holder != side.team:
+                ids = f" (movements {o.movement_ids})" if o.movement_ids else ""
+                detail = f"the ledger has {o.holder} holding this pick{ids}"
+                out.append({"team": side.team, "pick": label, "status": "not_held",
+                            "detail": detail})  # fmt: skip
+                continue
+            if o.status == "inconsistent":
+                out.append({"team": side.team, "pick": label, "status": "uncertain",
+                            "detail": o.note or "chain unclear in the source"})  # fmt: skip
+                continue
+            orig_names = names.get(p.original, {p.original})
+            owed = [
+                m.description for m in r["composite"]
+                if m.frm == side.team and m.year == p.year and m.round == p.round
+                and any(n in m.description for n in orig_names)
+            ]  # fmt: skip
+            if owed:
+                out.append({"team": side.team, "pick": label, "status": "encumbered",
+                            "detail": "conditional pick owed: " + "; ".join(owed)})  # fmt: skip
+                continue
+            out.append({"team": side.team, "pick": label, "status": "ok",
+                        "detail": "held" + (" (assumed own)" if o.assumed_own else "")
+                        + (f"; protection: {o.protection}" if o.protection else "")})  # fmt: skip
+    return out
+
+
+def _team_names(session: Session) -> dict[str, set[str]]:
+    """Abbreviation -> ways the trackers name the team (abbreviation, city, nickname)."""
+    rows = session.execute(
+        text(
+            "SELECT t.abbreviation, f.canonical_name FROM ref.teams t"
+            " JOIN ref.franchises f USING (franchise_id)"
+            " WHERE upper_inf(t.valid_during) OR upper(t.valid_during) > current_date"
+        )
+    ).all()
+    out: dict[str, set[str]] = {}
+    for abbr, name in rows:
+        words = str(name).split()
+        out[str(abbr)] = {str(abbr), str(name), words[-1], " ".join(words[:-1])}
+    return out
 
 
 def _alphas(session: Session) -> dict[str, float]:

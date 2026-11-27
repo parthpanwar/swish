@@ -70,3 +70,9 @@ def test_cash_limit_and_second_apron() -> None:
     assert not c.legal and c.limit == 7_725_000
     assert not check_cash(1 * M, 0, True, 205 * M, L, RULES).legal  # paying above second apron
     assert check_cash(1 * M, 0, False, 205 * M, L, RULES).legal  # receiving is fine
+
+
+def test_no_incoming_salary_needs_no_matching() -> None:
+    c = check_team(205 * M, [10 * M], [], L, RULES)  # above the second apron, sending salary out
+    assert c.legal and c.covered_by == "no_incoming_salary"
+    assert check_team(205 * M, [], [], L, RULES).legal  # picks-only trade
