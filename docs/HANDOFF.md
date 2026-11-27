@@ -118,8 +118,28 @@ All 30 teams have **0 missing players** on their 2026-27 roster snapshot:
 
 Excludes incentive bonuses (not modelled). Dead money and cap holds are wired into `swish payroll` (tables `finance.dead_money`, `finance.cap_holds`), but no entries are curated yet (`data/curated/cba/dead_money.yaml` is empty), so these totals are unchanged.
 
-### Web app (first slice, 2026-11-26)
-Ahead of the roadmap's Phase 3 order, at the owner's request: a read-only **FastAPI** (`src/swish/api/`) and a **Next.js** app (`apps/web/`, now on 16.4.6, "Volt Grid" neo-brutalist styling from `docs/08`, chosen by the owner from a reference image on 2026-11-26). Pages: payroll board (all 30 teams vs cap, tax and aprons), team payroll ledger (each salary marked observed / assumed with range / missing, with method and cited source), player search, player file (season stats, play types, matchups). No model output yet; the archetype slot says "Phase 3". Checked in the browser (desktop dark, mobile light, 404, no console or server errors). Run instructions: `apps/web/README.md`; `.claude/launch.json` has `swish-api` and `swish-web` preview configs. An intro splash on the home page (ball drops through the hoop, then becomes the "o" in "payroll"; once per session, skippable, off for reduced motion; docs/08 §8.5). Not done: web unit tests, CI. Upgraded to **Next.js 16.4.6 / React 19.3.1** on 2026-11-26 at the owner's request: `npm audit` reports 0 vulnerabilities; ESLint uses eslint-config-next 16's native flat config.
+### Web app (updated 2026-11-27)
+A read-only **FastAPI** (`src/swish/api/`) and a **Next.js 16** app (`apps/web/`, "Volt Grid" styling from `docs/08`).
+
+**Pages:**
+- `/`: payroll board for all 30 teams against cap, tax and aprons.
+- `/teams/[abbr]`: payroll ledger, with each salary observed, assumed with a range, or missing, and its cited source. Also the draft-picks grid and the ten-season outlook.
+- `/players` and `/players/[id]`: stats, play types, matchups, archetypes, comparables, RAPM, undervaluation.
+- `/compare`: comparison board.
+- `/archetypes`: archetype map.
+- `/season`: simulated 2026-27 standings, playoff and title odds, 2027 lottery odds.
+- `/trade`: trade desk with CBA legality, value change and pick-ownership checks.
+- `/gm`: AI GM, grounded answers with an evidence trail.
+
+**API:**
+- `/teams`, `/teams/{abbr}/payroll`, `/teams/{abbr}/picks`
+- `/players/search`, `/players/{id}`
+- `/archetypes/map`
+- `/sim/season`, `/sim/franchise`
+- `POST /trades/evaluate`, `/trades/search`
+- `POST /gm/ask`
+
+Every number is labelled observed, assumed, predicted or simulated.
 
 ### Owner decisions (from chat)
 - NBA Stats **approved** (personal, non-commercial research; raw caching OK).
