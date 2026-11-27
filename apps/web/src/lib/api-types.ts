@@ -566,6 +566,8 @@ export interface components {
             };
             /** Result Preview */
             result_preview: string;
+            /** Result */
+            result?: unknown;
         };
         /** HTTPValidationError */
         HTTPValidationError: {

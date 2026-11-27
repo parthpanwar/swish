@@ -26,6 +26,26 @@ from swish.gm.grounding import Report, check
 from swish.gm.tools import BY_NAME, TOOLS, Tool, humanize
 
 # facts stated in the system prompt count as grounded (the season the GM is told about)
+EVIDENCE_ROWS = 10
+
+
+def _evidence(r: Any, depth: int = 0) -> Any:
+    """A trimmed copy of a tool result for the evidence panel: long lists keep their first
+    rows (with a count of the rest), and deep nesting collapses to a short summary."""
+    if isinstance(r, list):
+        if depth >= 2:
+            return f"{len(r)} items"
+        kept = [_evidence(x, depth + 1) for x in r[:EVIDENCE_ROWS]]
+        if len(r) > EVIDENCE_ROWS:
+            kept.append(f"... and {len(r) - EVIDENCE_ROWS} more")
+        return kept
+    if isinstance(r, dict):
+        if depth >= 3:
+            return f"{len(r)} fields"
+        return {k: _evidence(v, depth + 1) for k, v in r.items()}
+    return r
+
+
 SYSTEM_FACTS = "current season 2026-27 (2026-2027, season id 2026)"
 
 SYSTEM = """You are the SWISH AI General Manager, an NBA front-office analyst.
@@ -131,7 +151,14 @@ def ask(
                 results.append(r)
                 out.append((c.name, r))
                 preview = json.dumps(r, ensure_ascii=False)[:400]
-                trace.append({"tool": c.name, "args": c.args, "result_preview": preview})
+                trace.append(
+                    {
+                        "tool": c.name,
+                        "args": c.args,
+                        "result_preview": preview,
+                        "result": _evidence(r),
+                    }
+                )
             client.tool_results(out)
             continue
         answer = st.text or ""

@@ -416,6 +416,7 @@ class GmToolCall(BaseModel):
     tool: str
     args: dict[str, object]
     result_preview: str
+    result: object = None
 
 
 class GmAnswer(BaseModel):

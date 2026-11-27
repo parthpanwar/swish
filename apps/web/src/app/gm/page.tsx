@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { marked } from "marked";
+import { GmEvidence } from "@/components/GmEvidence";
 import { api, type GmAnswer, NotFound, Unavailable } from "@/lib/api";
 
 function renderAnswer(md: string): string {
@@ -78,8 +79,8 @@ export default async function GmPage({ searchParams }: Props) {
       {error && <p className="box p-4 text-sm">{error}</p>}
 
       {answer && (
-        <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-          <section className="box box-shadow p-5">
+        <div className="space-y-6">
+          <section className="box box-shadow max-w-4xl p-5">
             <p
               className={`inline-block border-2 border-line px-2 py-0.5 font-mono text-xs font-semibold uppercase ${
                 answer.grounded ? "bg-volt text-on-volt" : "bg-orange text-[#0e0e0e]"
@@ -97,19 +98,7 @@ export default async function GmPage({ searchParams }: Props) {
               {answer.model} · {answer.seconds}s · {answer.tool_calls.length} tool calls
             </p>
           </section>
-          <aside className="box p-4">
-            <h2 className="font-display text-xl tracking-tight">Evidence</h2>
-            <ol className="mt-2 space-y-3 text-xs">
-              {answer.tool_calls.map((t, i) => (
-                <li key={i} className="border-b border-hairline pb-2 last:border-0">
-                  <p className="font-mono font-semibold">
-                    {t.tool}({Object.entries(t.args).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(", ")})
-                  </p>
-                  <p className="mt-1 break-all text-ink-soft">{t.result_preview}</p>
-                </li>
-              ))}
-            </ol>
-          </aside>
+          <GmEvidence calls={answer.tool_calls} />
         </div>
       )}
     </div>
