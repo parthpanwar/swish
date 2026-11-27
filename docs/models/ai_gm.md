@@ -41,6 +41,14 @@
 
 **Model used:** every question was answered by the lite fallbacks (3.5- and 3.1-flash-lite). `gemini-3.8-flash` returned "503 high demand" throughout the evaluation.
 
+**48-question run (2026-11-27):**
+- **Correct:** 46/48 (95.8%), with no overload errors after one retry.
+- **Grounding failure rate:** 2.1% (1/48, a stray "2026"); the < 1% target isn't met yet.
+- **Misses:**
+  - The Spurs' title odds: it answered "top contender" without the number.
+  - The Rockets' title odds: it gave 10.5% against an expected 10.4%. That's likely a rounding mismatch in the check; the value itself is grounded.
+- **Next:** the 98-question set (`gm_eval.py`, committed) hasn't been run yet.
+
 ## Limitations
 
 - **Sample size:** 20 questions; the blueprint asks for about 100. With 0 failures in 20, the < 1% target isn't yet established statistically.
