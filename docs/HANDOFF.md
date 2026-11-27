@@ -309,7 +309,7 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
      - **Trade backtest:** now 63.5% on clear trades, beating the best-scorer heuristic (59.4%); calibration slope 0.63.
      - **Team timelines:** alpha from P(playoffs) gives win-win trade search, with the second-apron aggregation ban encoded.
    - Next:
-     - real-trades CBA regression suite (needs historical payrolls)
+     - real-trades CBA regression suite (needs historical payrolls). First real case found: the Nov. 2026 Clifford trade needs stored trade exceptions (TPEs), which aren't modelled and whose amounts aren't curated.
      - discovery (archetype gaps)
      - pick protections in the ledger
 6. **Phase 4 (Trade Lab) sources, decided by the owner 2026-11-26:** transactions from NBA.com's player-movement feed (under the approved NBA terms), and the draft-pick ownership/protections ledger curated by hand with a cited source per row (team announcements, Hoops Rumors), like contracts. Basketball Reference stays rejected: its data-use policy (read 2026-11-26) forbids building tools or databases from its data and any AI/ML use, and it blocks automated clients.

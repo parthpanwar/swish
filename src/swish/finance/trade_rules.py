@@ -10,7 +10,11 @@ Simplifications, stated so they aren't mistaken for the CBA:
   room in that clause hasn't been checked word for word.
 - Trades are simultaneous. A one-for-one Standard TPE is then not apron-gated: row F of
   2(e)(4) concerns a stored exception used after a later regular season.
-- Not modelled: aggregation timing (6(j)(4)),
+- Not modelled: stored (non-simultaneous) Traded Player Exceptions. A team absorbing salary
+  into a TPE from an earlier trade is reported illegal here. Real case: OKC took Nique
+  Clifford (Nov. 8, 2026) with no outgoing salary while over the first apron; the Thunder's
+  July 19, 2026 release says it "generated a trade exception". TPE amounts aren't curated yet.
+- Also not modelled: aggregation timing (6(j)(4)),
   base-compensation and unprotected-salary adjustments (6(j)(5)-(6)), the post-season timing
   condition on row F, and Second Apron draft-pick freezes.
 """
