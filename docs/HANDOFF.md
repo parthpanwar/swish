@@ -48,7 +48,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 
 **Rules file:** `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it).
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 215 pytest tests (unit plus DB integration) all pass. Migrations are at **0022**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 215 pytest tests (unit plus DB integration) all pass. Migrations are at **0024**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
@@ -206,7 +206,10 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
    - ✅ Transactions from NBA.com player movement (8,843 transactions, July 2015 on). Picks show only as "draft consideration".
    - ✅ Trade salary-matching engine `swish.finance.trade_rules`, rules cited in `data/curated/cba/trade_rules.yaml` (CBA 6(j), 2(e); source is a public transcription of the 2023 CBA). Not modelled yet: the cash limit (8(a); its sentence isn't read verbatim yet), aggregation timing, unprotected salary, Second Apron pick freeze. The Apron Team Salary is approximated by Team Salary.
    - ✅ 8(a) cash limit (5.15% of cap, paid + received, not netted) added to `trade_rules`.
-   - 🟡 Pick ledger started: `assets.pick_movements` (migration 0019) from `data/curated/picks/pick_movements.yaml`. It holds the 35 pick movements in NBA.com's 2025-26 trade tracker, observed wording only. Still needed: earlier seasons' trackers and team releases for protection terms. Ownership will be derived once coverage is complete.
+   - 🟡 **Pick ledger:** `assets.pick_movements` (migrations 0019, 0023), loaded from `data/curated/picks/pick_movements.yaml`.
+     - **Contents:** 93 movements, observed wording only, from NBA.com's 2025-26 tracker and its 2026 Draft & offseason tracker.
+     - **Unknowns:** date, round and count stay NULL where the page omits them.
+     - **Still needed:** the 2025 offseason and earlier trackers, and team releases for protection terms. Ownership will be derived once coverage is complete.
    - **Sources:** hoopsrumors.com refuses TCP connections from this network (checked 2026-11-26 after the owner approved it in the browser pane). That's the site's block, not bypassed. RealGM is **rejected**: its terms ban automated access and any non-entertainment use (`docs/sources/realgm.md`).
    - ✅ Valuation basis v1 (`docs/models/valuation.md`, experimental): replacement level −0.58 net, points above replacement, draft value-by-slot curve with band quantiles.
    - ✅ Market value curve plus contract surplus (`swish ml surplus`, `ml.contract_surplus`, model_id 6, candidate; migration 0020): CV MAE 0.044 vs flat 0.055; PAR held constant, no aging yet.
@@ -254,6 +257,7 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
 6. **Phase 4 (Trade Lab) sources, decided by the owner 2026-11-26:** transactions from NBA.com's player-movement feed (under the approved NBA terms), and the draft-pick ownership/protections ledger curated by hand with a cited source per row (team announcements, Hoops Rumors), like contracts. Basketball Reference stays rejected: its data-use policy (read 2026-11-26) forbids building tools or databases from its data and any AI/ML use, and it blocks automated clients.
 
 ## 7. Lessons learned (avoid repeating)
+- `swish curated load` reloads contracts with new ids, which deletes `ml.contract_surplus` rows (FK cascade, migration 0024). Rerun `uv run swish ml surplus` after every contract reload.
 - Never pipe `pytest` into `tail` inside an `&&` chain: the pipe hides the exit code, and a commit went through with failing tests (fixed in the next commit).
 - Search summaries mislabel estimates as facts. Verified page reads caught about 10 such errors. Always read the page.
 - Scripted string-replace edits failed silently twice after formatting rewrapped lines. Assert matches.

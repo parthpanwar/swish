@@ -201,8 +201,9 @@ class ContractSurplus(Base):
     __table_args__ = ({"schema": "ml"},)
 
     model_id: Mapped[int] = mapped_column(ForeignKey("ml.models.model_id"), primary_key=True)
+    # derived from the ledger: a ledger reload deletes these rows (rerun `swish ml surplus`)
     contract_id: Mapped[int] = mapped_column(
-        ForeignKey("finance.player_contracts.contract_id"), primary_key=True
+        ForeignKey("finance.player_contracts.contract_id", ondelete="CASCADE"), primary_key=True
     )
     season_id: Mapped[int] = mapped_column(
         SmallInteger, ForeignKey("ref.seasons.season_id"), primary_key=True

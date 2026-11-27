@@ -18,13 +18,13 @@ from swish.ingest.sources.curated.common import Issue, is_url
 
 @dataclass(frozen=True)
 class Movement:
-    transaction_date: date
+    transaction_date: date | None
     to_team: str
     from_team: str | None
     original_team: str | None
     draft_year: int | None
-    round: int
-    quantity: int
+    round: int | None
+    quantity: int | None
     is_swap: bool
     description: str
     protection: str | None
@@ -39,7 +39,11 @@ def parse(path: Path) -> tuple[list[Movement], list[Issue]]:
         where = f"trades[{i}]"
         teams = set(tr.get("teams") or [])
         day, url = tr.get("date"), tr.get("source_url")
-        if not isinstance(day, date) or not is_url(url) or len(teams) < 2:
+        # an undated trade must say so explicitly (date: null plus date_note)
+        if day is None and not tr.get("date_note"):
+            issues.append(Issue("block", where, "date missing: give it, or date: null + date_note"))
+            continue
+        if (day is not None and not isinstance(day, date)) or not is_url(url) or len(teams) < 2:
             issues.append(Issue("block", where, "needs date, source_url and two or more teams"))
             continue
         for j, p in enumerate(tr.get("picks") or []):
@@ -55,10 +59,15 @@ def parse(path: Path) -> tuple[list[Movement], list[Issue]]:
             if orig is not None and orig in teams:
                 issues.append(Issue("block", w, "original is only for teams outside the trade"))
                 continue
-            if rnd not in (1, 2) or (year is not None and not 2000 <= year <= 2040):
-                issues.append(Issue("block", w, "round must be 1 or 2; year 2000-2040 or null"))
+            if "round" not in p:
+                issues.append(Issue("block", w, "round required (null only if the page omits it)"))
                 continue
-            if year is not None and year < day.year:
+            if rnd not in (1, 2, None) or (year is not None and not 2000 <= year <= 2040):
+                issues.append(
+                    Issue("block", w, "round must be 1, 2 or null; year 2000-2040 or null")
+                )
+                continue
+            if year is not None and day is not None and year < day.year:
                 issues.append(Issue("block", w, "a pick can't be from a draft before the trade"))
                 continue
             desc = str(p.get("description") or "").strip()
@@ -67,7 +76,8 @@ def parse(path: Path) -> tuple[list[Movement], list[Issue]]:
                 continue
             out.append(
                 Movement(
-                    day, to, frm, orig, year, rnd, int(p.get("quantity", 1)),
+                    day, to, frm, orig, year, rnd,
+                    None if p.get("quantity", 1) is None else int(p.get("quantity", 1)),
                     bool(p.get("swap", False)), desc, p.get("protection"), url,
                 )
             )  # fmt: skip

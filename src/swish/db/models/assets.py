@@ -96,8 +96,8 @@ class PickMovement(ProvenanceMixin, Base):
 
     __tablename__ = "pick_movements"
     __table_args__ = (
-        CheckConstraint("round IN (1, 2)", name="round"),
-        CheckConstraint("quantity >= 1", name="quantity"),
+        CheckConstraint("round IS NULL OR round IN (1, 2)", name="round"),
+        CheckConstraint("quantity IS NULL OR quantity >= 1", name="quantity"),
         CheckConstraint(
             "draft_year IS NULL OR draft_year BETWEEN 2000 AND 2040", name="draft_year"
         ),
@@ -107,10 +107,12 @@ class PickMovement(ProvenanceMixin, Base):
     )
 
     movement_id: Mapped[int] = mapped_column(primary_key=True)
-    transaction_date: Mapped[date] = mapped_column(Date)
+    # NULL where the page doesn't state it (draft-night trades without a date, "Pick swap in
+    # 2030" without a round, "pick swaps" without a count)
+    transaction_date: Mapped[date | None] = mapped_column(Date)
     draft_year: Mapped[int | None] = mapped_column(SmallInteger)
-    round: Mapped[int] = mapped_column(SmallInteger)
-    quantity: Mapped[int] = mapped_column(SmallInteger, server_default="1")
+    round: Mapped[int | None] = mapped_column(SmallInteger)
+    quantity: Mapped[int | None] = mapped_column(SmallInteger, server_default="1")
     is_swap: Mapped[bool] = mapped_column(server_default="false")
     original_franchise_id: Mapped[int | None] = mapped_column(
         ForeignKey("ref.franchises.franchise_id")
