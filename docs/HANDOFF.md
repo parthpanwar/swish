@@ -57,7 +57,7 @@ Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ ·
 - **Phase 6 (AI GM on Gemini):** working; the evaluation set is growing to about 50.
 - **Phase 7:** accessibility and mobile pass done. Lighthouse and deployment need the owner.
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 223 pytest tests (unit plus DB integration) all pass. Migrations are at **0025**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 224 pytest tests (unit plus DB integration) all pass. Migrations are at **0025**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
@@ -256,6 +256,9 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
      - **Statuses:** each pick a team sends is `ok`, `not_held` (with the ledger's holder), `uncertain` (inconsistent chain or outside 2027-33) or `encumbered` (a conditional pick the team owes names it).
      - **Flags, doesn't block:** the ledger can't see trades before July 2021.
      - **Offered picks:** the trade page now offers the picks each team holds per the ledger, not just its own.
+   - ✅ **Trade season impact (Phase 5 scenario comparison)** (`trade/evaluate.season_impact`, `POST /trades/impact`, "Also simulate this season's impact" on `/trade`, GM tool `trade_season_impact`):
+     - **Method:** rerun the season simulation with the players moved (3,000 runs each way, same random draws). Each team's strength shifts by the change in its calibrated roster rating; games already played keep their results.
+     - **Example:** Boston sending Derrick White for Coby White: Boston 56.4 → 53.2 wins and 26.8% → 13.9% title odds; Charlotte 27.9 → 31.2 wins.
    - ✅ **Phase 5 exceptions engine** (`finance/exceptions.py`, rules cited in `data/curated/cba/exception_rules.yaml`, `GET /teams/{abbr}/exceptions`, team-page "Signing exceptions", GM tool `team_exceptions`):
      - **Rules applied:** Non-Taxpayer MLE hard-caps at the first apron (row B) and is blocked far under the cap (6(n)(1)). Taxpayer MLE only above the first apron after use, hard cap at the second (6(f), row K). Room MLE below the cap (6(g)). Bi-annual hard-caps at the first apron (row A), with 6(n)(1).
      - **Statuses:** available, partial, unavailable, or uncertain when the payroll range straddles a threshold.

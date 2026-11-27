@@ -81,3 +81,8 @@ def test_team_picks_without_trades_are_all_own(client: TestClient) -> None:
 
 def test_trade_targets_unknown_team_is_404(client: TestClient) -> None:
     assert client.get("/teams/ZZZ/targets").status_code == 404
+
+
+def test_trade_impact_rejects_bad_requests(client: TestClient) -> None:
+    one = {"sides": [{"team": "TST"}, {"team": "TST"}]}
+    assert client.post("/trades/impact", json=one).status_code == 422

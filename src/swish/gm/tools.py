@@ -306,6 +306,20 @@ def team_exceptions(session: Session, team: str) -> dict[str, Any]:
     return {"kind": "assumed payroll range + cited CBA rules", **r.model_dump()}
 
 
+def trade_season_impact(
+    session: Session,
+    team_a: str,
+    team_b: str,
+    a_sends: list[int] | None = None,
+    b_sends: list[int] | None = None,
+) -> dict[str, Any]:
+    req = schemas.TradeRequest(sides=[
+        schemas.TradeSide(team=team_a, players=[int(x) for x in a_sends or []]),
+        schemas.TradeSide(team=team_b, players=[int(x) for x in b_sends or []]),
+    ])  # fmt: skip
+    return api.trade_impact(req, session).model_dump()
+
+
 TOOLS: list[Tool] = [
     Tool(
         "list_teams",
@@ -397,6 +411,21 @@ TOOLS: list[Tool] = [
         "team can use now, and how much, from its payroll range and the CBA apron rules.",
         _obj({"team": S}, ["team"]),
         team_exceptions,
+    ),
+    Tool(
+        "trade_season_impact",
+        "Simulate this season with a trade's players moved: each team's wins, playoff and title "
+        "odds before and after (simulated). Players by player_id.",
+        _obj(
+            {
+                "team_a": S,
+                "team_b": S,
+                "a_sends": {"type": "array", "items": I},
+                "b_sends": {"type": "array", "items": I},
+            },
+            ["team_a", "team_b"],
+        ),
+        trade_season_impact,
     ),
     Tool(
         "search_trades",

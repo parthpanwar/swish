@@ -496,3 +496,15 @@ class TeamExceptions(BaseModel):
     payroll_high: int
     exceptions: list[CapException]
     not_tracked: list[str]
+
+
+class ImpactValue(BaseModel):
+    before: float
+    after: float
+    change: float
+
+
+class TradeImpact(BaseModel):
+    kind: Literal["simulated"] = "simulated"
+    iterations: int
+    teams: dict[str, dict[str, ImpactValue]]

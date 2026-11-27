@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { api, NotFound, type Payroll, type TeamPicks, type TradeEvaluation } from "@/lib/api";
+import { api, NotFound, type Payroll, type TeamPicks, type TradeEvaluation, type TradeImpact } from "@/lib/api";
 import { usdM } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -33,15 +33,20 @@ export default async function TradePage({ searchParams }: Props) {
   const sideB = { players: list(sp.bp).map(Number), picks: picks(sp.bpk), cash: Number(sp.bc ?? 0) * 1e6, stored_tpe: tpe(sp.bt) };
   const ready = a && b && a !== b && (sideA.players.length + sideA.picks.length + sideB.players.length + sideB.picks.length > 0);
   let result: TradeEvaluation | null = null;
+  let impact: TradeImpact | null = null;
   let error: string | null = null;
   if (ready) {
     try {
-      result = await api.evaluateTrade({
+      const req = {
         sides: [
           { team: a, ...sideA },
           { team: b, ...sideB },
         ],
-      });
+      };
+      result = await api.evaluateTrade(req);
+      if (sp.sim === "1" && sideA.players.length + sideB.players.length > 0) {
+        impact = await api.tradeImpact(req).catch(() => null);
+      }
     } catch (e) {
       if (e instanceof NotFound) error = "The trade couldn't be evaluated (unknown team or player).";
       else throw e;
@@ -63,13 +68,56 @@ export default async function TradePage({ searchParams }: Props) {
           <TeamPanel side="a" team={a} teams={teams} payroll={pa} held={ka} chosen={sideA.players} chosenPicks={list(sp.apk)} cash={sp.ac} tpe={sp.at} />
           <TeamPanel side="b" team={b} teams={teams} payroll={pb} held={kb} chosen={sideB.players} chosenPicks={list(sp.bpk)} cash={sp.bc} tpe={sp.bt} />
         </div>
-        <button className="btn" type="submit">
-          {a && b ? "Evaluate trade" : "Load rosters"}
-        </button>
+        <div className="flex flex-wrap items-center gap-4">
+          <button className="btn" type="submit">
+            {a && b ? "Evaluate trade" : "Load rosters"}
+          </button>
+          {a && b && (
+            <label className="flex items-center gap-2 text-xs">
+              <input type="checkbox" name="sim" value="1" defaultChecked={sp.sim === "1"} />
+              Also simulate this season&apos;s impact (about 4 s)
+            </label>
+          )}
+        </div>
       </form>
 
       {error && <p className="box p-4 text-sm">{error}</p>}
       {result && a && b && <Result r={result} a={a} b={b} />}
+      {impact && (
+        <section className="box box-shadow overflow-x-auto p-5">
+          <h2 className="font-display text-2xl tracking-tight">This season, simulated</h2>
+          <p className="mt-1 text-xs text-ink-soft">
+            {impact.iterations.toLocaleString()} simulations each way, same random draws. Players move now; games already
+            played keep their results. Picks and cash don&apos;t change this season.
+          </p>
+          <table className="num mt-3 w-full min-w-[480px] text-sm">
+            <thead>
+              <tr className="border-b-2 border-line font-mono text-[11px] uppercase text-ink-soft">
+                <th className="py-1 text-left">Team</th>
+                <th className="py-1 text-right">Wins</th>
+                <th className="py-1 text-right">Playoffs</th>
+                <th className="py-1 text-right">Title</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(impact.teams).map(([t, v]) => (
+                <tr key={t} className="border-b border-hairline last:border-0">
+                  <td className="py-1.5 font-medium">{t}</td>
+                  <td className="py-1.5 text-right">
+                    {v.wins_mean.before.toFixed(1)} → {v.wins_mean.after.toFixed(1)}
+                  </td>
+                  <td className="py-1.5 text-right">
+                    {(v.p_playoffs.before * 100).toFixed(0)}% → {(v.p_playoffs.after * 100).toFixed(0)}%
+                  </td>
+                  <td className="py-1.5 text-right">
+                    {(v.p_title.before * 100).toFixed(1)}% → {(v.p_title.after * 100).toFixed(1)}%
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
     </div>
   );
 }

@@ -780,3 +780,21 @@ def team_exception_status(abbreviation: str, session: SessionDep) -> schemas.Tea
         exceptions=[schemas.CapException(**e.__dict__) for e in ex],
         not_tracked=list(rules["not_tracked"]),
     )  # fmt: skip
+
+
+@app.post("/trades/impact", response_model=schemas.TradeImpact)
+def trade_impact(req: schemas.TradeRequest, session: SessionDep) -> schemas.TradeImpact:
+    """This season's simulated wins, playoff and title odds before and after the trade's
+    players move (picks and cash don't change this season). About 4 seconds."""
+    from swish.trade.evaluate import Side, season_impact
+
+    if len(req.sides) != 2 or req.sides[0].team.upper() == req.sides[1].team.upper():
+        raise HTTPException(422, "a trade needs exactly two different teams")
+    season_id = req.season or default_current_season()
+    current = {a for a, _ in _season_teams(session, season_id)}
+    sides = []
+    for s in req.sides:
+        if s.team.upper() not in current:
+            raise HTTPException(404, f"unknown team {s.team!r}")
+        sides.append(Side(s.team.upper(), list(s.players)))
+    return schemas.TradeImpact.model_validate(season_impact(session, sides[0], sides[1], season_id))

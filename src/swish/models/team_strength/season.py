@@ -53,6 +53,7 @@ def build_league(
     replacement_net: float,
     preseason: bool = False,
     inp: tm.Inputs | None = None,
+    moves: dict[int, int] | None = None,
 ) -> League:
     """``preseason=True`` rebuilds a past season from opening night: season-start rosters,
     no games played, every regular-season game still to play (for backtests)."""
@@ -132,6 +133,16 @@ def build_league(
     prec = 1 / tau2 + n / s2
     teams["mean"] = (teams["pre"] / tau2 + tot / s2) / prec
     teams["sd"] = np.sqrt(1 / prec)
+    if moves:
+        # a trade changes the roster from now on: shift each team's strength by the change in
+        # its calibrated roster rating (games already played keep their results)
+        moved = roster.copy()
+        moved["franchise_id"] = [moves.get(int(p), int(f)) for p, f in
+                                 zip(moved.player_id, moved.franchise_id, strict=True)]  # fmt: skip
+        after = tm.raw_ratings(moved, inp, season, replacement_net).set_index("franchise_id")
+        before = pre.set_index("franchise_id")["raw"]
+        delta = cal.b * (after["raw"] - before).fillna(0.0)
+        teams["mean"] = teams["mean"] + teams["franchise_id"].map(delta).fillna(0.0).to_numpy()
     teams["games_played"] = n
     notes = [
         f"calibration MOV = {cal.a:.2f} + {cal.b:.3f} x raw (resid SD {cal.resid_sd:.2f})",

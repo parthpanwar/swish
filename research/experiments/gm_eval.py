@@ -149,17 +149,72 @@ QUESTIONS: list[tuple[str, Check]] = [
 ]  # fmt: skip
 
 
+def _money(v: float) -> list[str]:
+    m = v / 1e6
+    return [f"{m:.1f}M", f"{m:.2f}M", f"{m:.1f} million", f"{int(v):,}"]
+
+
+def generated(s: Session) -> list[tuple[str, Check]]:
+    """Questions built from the data, with expected answers fixed at generation time."""
+    out: list[tuple[str, Check]] = []
+    teams = {x["team"]: x for x in t.list_teams(s)}
+    names = {a: _team_names(s, [a]) for a in teams}
+    for a in ("BOS", "LAL", "GSW", "MIA", "DEN", "PHX"):
+        full = names[a][1]
+        est = teams[a]["payroll_estimate"]
+        out.append((f"What is the estimated 2026-27 payroll of the {full}?",
+                    lambda _s, v=est: _money(v)))  # fmt: skip
+    sim = {x["team"]: x for x in t.season_outlook(s)["teams"]}
+    for a in ("OKC", "NYK", "DET", "CHA", "UTA", "HOU"):
+        full = names[a][1]
+        w = sim[a]["wins_mean"]
+        out.append((f"How many wins are the {full} projected to win this season?",
+                    lambda _s, w=w: [f"{w:.1f}", f"{round(w)} wins", f"{round(w)}"]))  # fmt: skip
+    for a in ("BOS", "SAS", "HOU"):
+        full = names[a][1]
+        p = sim[a]["p_title"]
+        pct = [f"{p * 100:.1f}%", f"{p * 100:.0f}%", f"{p:.3f}"]
+        out.append((f"What are the title odds of the {full}?", lambda _s, v=pct: v))
+    players = ("Stephon Castle", "Cade Cunningham", "Tyrese Haliburton", "Jalen Brunson",
+               "Anthony Edwards")  # fmt: skip
+    for name in players:
+        out.append((f"Where was {name} picked in the draft?", draft_no(name)))
+    for name in ("Victor Wembanyama", "Kon Knueppel", "Anthony Davis"):
+        hit = next(x for x in t.contract_surplus(s, "best", 25) + t.contract_surplus(s, "worst", 25)
+                   if x["player"] == name)  # fmt: skip
+        out.append((f"What is {name}'s 2026-27 contract surplus according to SWISH?",
+                    lambda _s, v=hit["surplus_2026"]: _money(abs(v))))  # fmt: skip
+    out.append(("Which teams' 2027 first-round picks does Brooklyn hold?",
+                lambda _s: ["Knicks", "NYK", "76ers", "PHI", "Suns", "PHX"]))  # fmt: skip
+    out.append(("Who holds the Lakers' 2027 first-round pick?", lambda _s: ["Utah", "Jazz", "UTA"]))
+    out.append(("Does Utah owe any conditional first-round picks?",
+                lambda _s: ["least favorable", "Phoenix", "Suns", "PHX"]))  # fmt: skip
+    out.append(("Which team has the second most cap space this season?",
+                lambda _s: _team_names(_s, [sorted(
+                    (x for x in teams.values() if x["cap_space_estimate"] is not None),
+                    key=lambda x: -x["cap_space_estimate"])[1]["team"]])))  # fmt: skip
+    out.append(("Who was the second most undervalued player in 2025-26?",
+                lambda _s: [t.most_undervalued(_s, 2025, 2)[1]["player"]]))  # fmt: skip
+    return out
+
+
 def main() -> None:
-    limit = int(sys.argv[1]) if len(sys.argv) > 1 else len(QUESTIONS)
+    limit = int(sys.argv[1]) if len(sys.argv) > 1 else None
     client, model = agent.gemini_from_settings()
     rows: list[dict[str, Any]] = []
     with session_factory()() as s:
         names = agent.player_names(s)
-        for q, chk in QUESTIONS[:limit]:
+        allq = (QUESTIONS + generated(s))[:limit]
+        for q, chk in allq:
             expected = chk(s)
             try:
-                a = agent.ask(s, q, client, names=names, model_name=model)
-            except RuntimeError as exc:  # every model overloaded: record it, keep going
+                try:
+                    a = agent.ask(s, q, client, names=names, model_name=model)
+                except RuntimeError:  # every model overloaded: wait once, then retry
+                    time.sleep(30)
+                    client, model = agent.gemini_from_settings()
+                    a = agent.ask(s, q, client, names=names, model_name=model)
+            except RuntimeError as exc:  # still overloaded: record it, keep going
                 rows.append(
                     {
                         "question": q,
@@ -186,7 +241,7 @@ def main() -> None:
                 + a.report.ungrounded_names, "answer": a.answer,
             })  # fmt: skip
             print(f"{'OK ' if correct else 'XX '}{'G' if a.grounded else 'U'} {q}")
-            time.sleep(1)
+            time.sleep(4)  # stay under free-tier rate limits
     n = len(rows)
     report = {
         "model": model, "models_used": sorted({r["model"] for r in rows}), "questions": n,

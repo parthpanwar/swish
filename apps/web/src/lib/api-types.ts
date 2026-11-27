@@ -277,6 +277,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trades/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trade Impact
+         * @description This season's simulated wins, playoff and title odds before and after the trade's
+         *     players move (picks and cash don't change this season). About 4 seconds.
+         */
+        post: operations["trade_impact_trades_impact_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -527,6 +548,15 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** ImpactValue */
+        ImpactValue: {
+            /** Before */
+            before: number;
+            /** After */
+            after: number;
+            /** Change */
+            change: number;
         };
         /** MapPoint */
         MapPoint: {
@@ -1069,6 +1099,23 @@ export interface components {
             pick_checks: components["schemas"]["PickCheck"][];
             /** Not Checked */
             not_checked: string[];
+        };
+        /** TradeImpact */
+        TradeImpact: {
+            /**
+             * Kind
+             * @default simulated
+             * @constant
+             */
+            kind: "simulated";
+            /** Iterations */
+            iterations: number;
+            /** Teams */
+            teams: {
+                [key: string]: {
+                    [key: string]: components["schemas"]["ImpactValue"];
+                };
+            };
         };
         /** TradePackage */
         TradePackage: {
@@ -1645,6 +1692,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamExceptions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trade_impact_trades_impact_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TradeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TradeImpact"];
                 };
             };
             /** @description Validation Error */

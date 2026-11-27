@@ -346,3 +346,38 @@ def search_trades(
         "team weights surplus now by alpha = 0.2 + 0.6 x P(playoffs) and surplus two seasons out "
         "by 1 - alpha",
     }
+
+
+def season_impact(
+    session: Session, a: Side, b_: Side, season: int, iters: int = 3000
+) -> dict[str, Any]:
+    """Rerun the season simulation with the trade's players moved (same seed both ways), and
+    report each team's change in wins, playoff and title odds. Picks and cash don't change
+    this season's strength. Simulated numbers."""
+    from swish.models.team_strength import season as ss
+
+    rapm_id = int(session.execute(text(
+        "SELECT model_id FROM ml.models WHERE name = 'rapm' AND status = 'production'"
+        " ORDER BY model_id DESC LIMIT 1")).scalar_one())  # fmt: skip
+    rep = b.replacement_level(session, rapm_id, season)
+    fid: dict[str, int] = dict(session.execute(text(
+        "SELECT abbreviation, franchise_id FROM ref.teams"
+        " WHERE upper_inf(valid_during) OR upper(valid_during) > current_date")).all())  # fmt: skip
+    moves = {int(p): int(fid[b_.team]) for p in a.players}
+    moves.update({int(p): int(fid[a.team]) for p in b_.players})
+    from swish.models.team_strength import model as tm
+
+    inp = tm.load(session, rapm_id)
+    base = ss.simulate(ss.build_league(session, season, rapm_id, rep.net, inp=inp), iters, seed=7)
+    after = ss.simulate(
+        ss.build_league(session, season, rapm_id, rep.net, inp=inp, moves=moves), iters, seed=7
+    )
+    out = {}
+    for t in (a.team, b_.team):
+        x = next(r for r in base["teams"] if r["abbr"] == t)
+        y = next(r for r in after["teams"] if r["abbr"] == t)
+        out[t] = {
+            k: {"before": x[k], "after": y[k], "change": round(y[k] - x[k], 4)}
+            for k in ("strength_mean", "wins_mean", "p_playoffs", "p_title")
+        }
+    return {"kind": "simulated", "iterations": iters, "teams": out}
