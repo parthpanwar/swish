@@ -123,7 +123,32 @@ def rookie(
     )
 
 
+def apply_season_salaries(rows: list[dict[str, Any]]) -> list[str]:
+    """Set cited per-season salaries from ``season_salaries.SALARIES`` on matching rows.
+
+    Returns the entries for this file's players that matched no row (stale entries)."""
+    from season_salaries import SALARIES
+
+    by_key = {(int(r["nba_person_id"]), r["season"]): r for r in rows}
+    persons = {int(r["nba_person_id"]) for r in rows}
+    unmatched = []
+    for s in SALARIES:
+        row = by_key.get((s["person"], s["season"]))
+        if row is None:
+            if s["person"] in persons:
+                unmatched.append(f"{s['person']} {s['season']}")
+            continue
+        row["base_salary"] = s["salary"]
+        row["salary_precision"] = s["precision"]
+        row["source_url"] = s["src"]
+        quote = f'{s["season"]} salary: "{s["quote"]}"'
+        row["notes"] = f"{row['notes']} {quote}".strip() if row["notes"] else quote
+    return unmatched
+
+
 def write(name: str, rows: list[dict[str, Any]]) -> None:
+    for miss in apply_season_salaries(rows):
+        print(f"  season salary with no ledger row: {miss}")
     out = ROOT / "data/curated/contracts" / name
     with out.open("w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=COLUMNS)

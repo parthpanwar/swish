@@ -14,6 +14,10 @@ MIL = 1610612749
 CHA = 1610612766
 
 S = {
+    "opt": "https://www.hoopsrumors.com/2026/04/nba-player-option-decisions-for-2026-27.html",
+    "t50": "https://www.hoopsrumors.com/2026/10/nbas-top-50-highest-paid-players-for-2026-27.html",
+    "middleton_trade": "https://www.hoopsrumors.com/2026/07/sorting-out-the-six-team-trade-involving-stewart-aldama-others.html",
+    "middleton_sign": "https://www.hoopsrumors.com/2026/07/wizards-to-sign-khris-middleton-trade-dangelo-russell-to-grizzlies.html",
     "davis": "https://www.hoopsrumors.com/2023/08/anthony-davis-signs-three-year-max-extension-with-lakers.html",
     "young": "https://www.hoopsrumors.com/2021/08/trae-young-to-sign-five-year-max-extension-with-hawks.html",
     "ayton": "https://www.hoopsrumors.com/2022/07/suns-match-pacers-max-offer-sheet-for-deandre-ayton.html",
@@ -53,8 +57,31 @@ ROWS = [
         ctype="extension",
         via="bird",
         total=215_159_700,
-        notes="Five-year designated rookie max extension starting 2022-23 with 2026-27 player option. Traded to WAS.",
-        seasons=veteran_years(2022, 5, S["young"], final_option="player"),
+        notes=(
+            "Five-year designated rookie max extension starting 2022-23 with 2026-27 player option. Traded to WAS. "
+            'Option declined: "Trae Young ($48,967,380): Opted out" (2026-27 player option decisions page).'
+        ),
+        seasons=[
+            *veteran_years(2022, 4, S["young"], final_option="none"),
+            {"season": "2026-27", "src": S["opt"], "option": "player", "decision": "declined"},
+        ],
+    ),
+    # 2b. Trae Young — new Wizards contract after opting out (2026). Only the 2026-27 salary is
+    # confirmed on a page read in full; term not confirmed.
+    *contract(
+        "young-2026-was",
+        1629027,
+        WAS,
+        ctype="veteran",
+        via="unknown",
+        term_known=False,
+        notes=(
+            'New contract after declining his 2026-27 option. T50 lists "Trae Young, Wizards: $49,488,300". '
+            "Length and later salaries not confirmed on a page read in full."
+        ),
+        seasons=[
+            {"season": "2026-27", "src": S["t50"], "salary": 49_488_300, "precision": "exact"}
+        ],
     ),
     # 3. Deandre Ayton — 4-yr $133M contract signed July 2022 with PHX (starts 2022-23; 2025-26/2026-27; traded to WAS).
     *contract(
@@ -65,8 +92,34 @@ ROWS = [
         ctype="veteran",
         via="bird",
         total=132_929_128,
-        notes="Four-year maximum offer sheet matched July 2022. Final year 2025-26/2026-27. Traded to WAS.",
-        seasons=veteran_years(2022, 5, S["ayton"], final_option="none"),
+        notes=(
+            "Four-year maximum offer sheet matched July 2022 (2022-23 to 2025-26). Later bought out by POR. "
+            "Four seasons per this note; the earlier five-season listing ran into 2026-27 by mistake."
+        ),
+        seasons=veteran_years(2022, 4, S["ayton"], final_option="none"),
+    ),
+    # 3b. Deandre Ayton — Lakers contract with a 2026-27 player option he exercised; traded to WAS.
+    *contract(
+        "ayton-2025-lal",
+        1629028,
+        LAL,
+        ctype="veteran",
+        via="unknown",
+        term_known=False,
+        notes=(
+            'Player option exercised: "Deandre Ayton ($8,104,000): Opted in" (listed under the Lakers on '
+            "the 2026-27 player option decisions page). Traded to WAS. Earlier season(s) not listed here."
+        ),
+        seasons=[
+            {
+                "season": "2026-27",
+                "src": S["opt"],
+                "salary": 8_104_000,
+                "precision": "exact",
+                "option": "player",
+                "decision": "exercised",
+            },
+        ],
     ),
     # 4. Khris Middleton — 3-yr $102M contract signed July 2023 with MIL (starts 2023-24; 2025-26 player option; traded to WAS).
     *contract(
@@ -77,8 +130,35 @@ ROWS = [
         ctype="veteran",
         via="bird",
         total=102_000_000,
-        notes="Three-year contract signed July 2023 with 2025-26 player option. Traded to WAS.",
-        seasons=veteran_years(2023, 4, S["middleton"], final_option="player"),
+        notes=(
+            "Three-year contract signed July 2023 (2023-24 to 2025-26) with 2025-26 player option. Traded to WAS. "
+            "Three seasons per this note; the earlier four-season listing ran into 2026-27 by mistake."
+        ),
+        seasons=veteran_years(2023, 3, S["middleton"], final_option="player"),
+    ),
+    # 4b. Khris Middleton — new three-year, $17.6MM contract via sign-and-trade, July 2026.
+    *contract(
+        "middleton-2026-was",
+        203114,
+        WAS,
+        ctype="veteran",
+        via="unknown",
+        total=17_600_000,
+        notes=(
+            'Signing page: "a three-year contract worth $17.6MM with the Wizards"; "the second year will include '
+            'a partial guarantee, with the third season non-guaranteed." Trade page: "give Middleton a starting '
+            'salary of $5,591,122". Total is the reported rounded figure. Options not reported.'
+        ),
+        seasons=[
+            {
+                "season": "2026-27",
+                "src": S["middleton_trade"],
+                "salary": 5_591_122,
+                "precision": "exact",
+            },
+            {"season": "2027-28", "src": S["middleton_sign"]},
+            {"season": "2028-29", "src": S["middleton_sign"], "option": "unknown"},
+        ],
     ),
     # 5. Anthony Gill — 1-yr minimum deal signed July 2026 with WAS.
     *contract(

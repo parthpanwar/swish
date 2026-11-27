@@ -11,6 +11,8 @@ DAL = 1610612742
 UTA = 1610612762
 
 S = {
+    "opt": "https://www.hoopsrumors.com/2026/04/nba-player-option-decisions-for-2026-27.html",
+    "t50": "https://www.hoopsrumors.com/2026/10/nbas-top-50-highest-paid-players-for-2026-27.html",
     "doncic": "https://www.hoopsrumors.com/2022/08/highest-paid-nba-players-by-team-5.html",
     "kessler": "https://www.hoopsrumors.com/2026/07/lakers-acquire-walker-kessler-sign-and-trade.html",
     "reaves": "https://www.hoopsrumors.com/2023/07/austin-reaves-to-sign-four-year-deal-with-lakers.html",
@@ -47,7 +49,7 @@ ROWS = [
             5,
             S["doncic"],
             final_option="player",
-            final_decision="pending",
+            final_decision="declined",
             salaries={
                 2022: (37_096_500, "exact"),
                 2023: (40_064_220, "exact"),
@@ -56,6 +58,25 @@ ROWS = [
                 2026: (48_967_380, "exact"),
             },
         ),
+    ),
+    # Luka Dončić — Lakers extension that begins in 2026-27. T50 lists a 2026-27 salary
+    # ($49,488,300) different from the old contract's $48,967,380 option, so the 2026-27 option
+    # above is marked declined (inference: superseded by the extension; stated here).
+    *contract(
+        "doncic-2025-lal-ext",
+        1629029,
+        LAL,
+        ctype="extension",
+        via="bird",
+        term_known=False,
+        notes=(
+            'T50 lists "Luka Doncic, Lakers: $49,488,300" for 2026-27, which is not the old contract\'s '
+            "$48,967,380 option figure, so a newer Lakers contract covers 2026-27. Its length and later "
+            "salaries were not confirmed on a page read in full."
+        ),
+        seasons=[
+            {"season": "2026-27", "src": S["t50"], "salary": 49_488_300, "precision": "exact"}
+        ],
     ),
     # -------------------------------------------------------------------------
     # Walker Kessler — 4-yr sign-and-trade contract (2026-27 to 2029-30)
@@ -116,10 +137,30 @@ ROWS = [
         ctype="veteran",
         via="early_bird",
         total=53_827_872,
-        notes="Four-year, $53.8M Early Bird maximum contract starting 2023-24 with player option in 2026-27.",
-        seasons=veteran_years(
-            2023, 4, S["reaves"], final_option="player", final_decision="pending"
+        notes=(
+            "Four-year, $53.8M Early Bird maximum contract starting 2023-24 with player option in 2026-27. "
+            'Option declined: "Austin Reaves ($14,898,786): Opted out" (2026-27 player option decisions page).'
         ),
+        seasons=[
+            *veteran_years(2023, 3, S["reaves"], final_option="none"),
+            {"season": "2026-27", "src": S["opt"], "option": "player", "decision": "declined"},
+        ],
+    ),
+    # Austin Reaves — new Lakers contract after opting out (2026). Term not confirmed.
+    *contract(
+        "reaves-2026-lal",
+        1630559,
+        LAL,
+        ctype="veteran",
+        via="bird",
+        term_known=False,
+        notes=(
+            'New contract after declining his 2026-27 option. T50 lists "Austin Reaves, Lakers: $41,240,250". '
+            "Length and later salaries not confirmed on a page read in full."
+        ),
+        seasons=[
+            {"season": "2026-27", "src": S["t50"], "salary": 41_240_250, "precision": "exact"}
+        ],
     ),
     # -------------------------------------------------------------------------
     # Jarred Vanderbilt — 4-yr extension (2024-25 to 2027-28)

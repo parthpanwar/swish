@@ -116,9 +116,11 @@ def build(session: Session) -> BuildReport:
                         found[y["contract_year_id"]] = est.max_salary(
                             cap_y1,
                             idx,
-                            tier_share=0.30,
+                            # 25% is the base; 30% needs All-NBA/MVP criteria. Every 2026-27
+                            # salary checked (Hoops Rumors' top-50 list) sat at the 25% base.
+                            tier_share=0.25,
                             tier_range=(0.25, 0.30),
-                            basis_note="; range 25-30% Rose Rule",
+                            basis_note="; 25% base, up to 30% under the Rose Rule",
                         )
 
         # Minimum salary scale contracts

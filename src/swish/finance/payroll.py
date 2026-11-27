@@ -122,6 +122,8 @@ def team_payroll(session: Session, team: str, season_id: int) -> Payroll:
                 FROM finance.player_contracts c
                 JOIN finance.contract_years y USING (contract_id)
                 WHERE c.player_id = r.player_id AND y.season_id = :s
+                  -- a declined option season is never paid; a newer contract covers the season
+                  AND y.option_decision IS DISTINCT FROM 'declined'
                 ORDER BY c.signed_date DESC NULLS LAST LIMIT 1
             ) c ON true
             LEFT JOIN finance.salary_estimates e USING (contract_year_id)

@@ -8,11 +8,6 @@ Kept as a script so the ledger can be regenerated and every choice is reviewable
 
 from __future__ import annotations
 
-import csv
-from pathlib import Path
-
-from swish.ingest.sources.curated.contracts import COLUMNS
-
 BKN, MIN, LAC, DEN = 1610612751, 1610612750, 1610612746, 1610612743
 
 SRC = {
@@ -339,9 +334,6 @@ ROWS = [
 ]
 
 if __name__ == "__main__":
-    out = Path(__file__).resolve().parents[2] / "data/curated/contracts/bkn_2026-27.csv"
-    with out.open("w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=COLUMNS)
-        w.writeheader()
-        w.writerows(ROWS)
-    print(f"wrote {len(ROWS)} rows, {len({r['contract_key'] for r in ROWS})} contracts -> {out}")
+    from _common import write
+
+    write("bkn_2026-27.csv", ROWS)

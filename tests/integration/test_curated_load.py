@@ -67,3 +67,26 @@ def test_db_checks(seeded: tuple[Session, int], tmp_path: Path) -> None:
     assert ("block", "cap hit exceeds the whole salary cap") in msgs
     assert ("flag", "cap hit above 35% of the cap") in msgs
     assert any(m.startswith("player also has contract") for _, m in msgs)
+
+
+def test_declined_option_season_does_not_overlap_new_contract(
+    seeded: tuple[Session, int], tmp_path: Path
+) -> None:
+    """A player who declines an option and re-signs has two contracts listed for that season;
+    the declined season is never paid, so it is not flagged as an overlap."""
+    session, _ = seeded
+    recs, _ = contracts.read(
+        ledger(
+            tmp_path,
+            row(
+                option_type="player",
+                option_decision="declined",
+                base_salary="",
+                salary_precision="",
+                cap_hit="",
+            ),
+            row(key="k2", signed_date="2026-07-06"),
+        )
+    )
+    msgs = [i.message for i in contracts.validate_against_db(session, recs)]
+    assert not any(m.startswith("player also has contract") for m in msgs)

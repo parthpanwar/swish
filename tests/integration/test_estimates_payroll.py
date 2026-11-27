@@ -150,3 +150,37 @@ def test_estimates_never_touch_the_ledger(seeded: Session) -> None:
         text("SELECT count(*) FROM finance.contract_years WHERE base_salary IS NULL")
     ).scalar_one()
     assert unknown == 3  # still blank after building estimates
+
+
+def test_payroll_skips_a_declined_option_season(seeded: Session, tmp_path: Path) -> None:
+    """A declined option season must not hide the new contract that replaced it, even when the
+    new contract's signing date was not reported."""
+    curated = seeded.scalar(select(Source.source_id).where(Source.source_key == "curated"))
+    recs, issues = contracts.read(
+        ledger(
+            tmp_path,
+            row(
+                key="old",
+                nba_person_id="9000003",
+                signed_date="2023-07-06",
+                season="2026-27",
+                base_salary="",
+                salary_precision="",
+                cap_hit="",
+                option_type="player",
+                option_decision="declined",
+            ),
+            row(
+                key="new",
+                nba_person_id="9000003",
+                signed_date="",
+                season="2026-27",
+                base_salary="7000000",
+            ),
+        )
+    )
+    assert not [i for i in issues if i.severity == "block"]
+    contracts.load(seeded, recs, curated, None)
+    build(seeded)
+    line = {ln.player: ln for ln in team_payroll(seeded, "TST", 2026).lines}["Synthetic 9000003"]
+    assert (line.contract_key, line.estimate) == ("new", 7_000_000)

@@ -23,6 +23,7 @@ S = {
     "penda": "https://www.hoopsrumors.com/2025/07/magic-sign-second-rounder-noah-penda.html",
     "banchero": "https://www.hoopsrumors.com/2025/07/magic-banchero-agree-on-five-year-max-extension.html",
     "da_silva": "https://www.hoopsrumors.com/2024/07/rookie-scale-salaries-for-2024-nba-first-round-picks.html",
+    "porter": "https://www.hoopsrumors.com/2026/11/magic-to-sign-kevin-porter-jr.html",
     "carter_wendell": "https://www.hoopsrumors.com/2024/10/wendell-carter-agrees-to-three-year-extension-with-magic.html",
 }
 
@@ -182,6 +183,33 @@ ROWS = [
         S["da_silva"],
         signed="2024-07-06",
         y3=("exercised", S["da_silva"]),
+    ),
+    # 15. Kevin Porter Jr. — two-year minimum deal signed Nov 25, 2026; second year a team option.
+    # Page: "His prorated salary as of Wednesday would be $2,431,769, with a $3,450,720 figure
+    # for '27/28." and "The second year of the contract is a team option". Guarantees unclear.
+    *contract(
+        "porter-2026-orl",
+        1629645,
+        ORL,
+        signed="2026-11-25",
+        ctype="minimum",
+        via="minimum",
+        notes=(
+            "Two-year veteran-minimum deal signed 2026-11-25. 2026-27 figure is the prorated salary as of "
+            "that date, which counts in full on the cap (two-year deal, no league reimbursement). "
+            "Guarantees not reported."
+        ),
+        seasons=[
+            {"season": "2026-27", "src": S["porter"], "salary": 2_431_769, "precision": "exact"},
+            {
+                "season": "2027-28",
+                "src": S["porter"],
+                "salary": 3_450_720,
+                "precision": "exact",
+                "option": "team",
+                "decision": "pending",
+            },
+        ],
     ),
     # 14. Jase Richardson — 2025 Round 1 Pick 25.
     *rookie(

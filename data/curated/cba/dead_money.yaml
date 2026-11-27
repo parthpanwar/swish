@@ -10,4 +10,214 @@
 #     source_url: https://...
 #     notes: "Waived and stretched over 3 seasons"
 
-dead_money: []
+# Researched 2026-11-28 from full Hoops Rumors pages (2026-27 charges only). Not included:
+# Klay Thompson (DAL buyout; remaining amount not stated) and Dwight Powell (DAL; $1MM guarantee,
+# cap charge not stated). Set-offs are noted where reported; others may lower these charges.
+dead_money:
+- team: MIL
+  nba_person_id: 203081
+  season_id: 2026
+  kind: stretched
+  amount_usd: 20200000
+  source_url: https://www.hoopsrumors.com/2025/08/deadline-looms-for-teams-to-stretch-2025-26-salaries.html
+  notes: 'Damian Lillard. Page: "Lillard (Bucks): $22,516,603 for five seasons (through 2029/30)". Stretched charge
+    $22,516,603/season; the Bucks'' set-off from his Portland deal lowers it to about $20.2MM through 2029-30 (https://www.hoopsrumors.com/2025/07/bucks-to-receive-cap-benefit-from-lillards-new-contract.html).
+    Stored: the rounded post-set-off figure. Amount is the page''s rounded figure.'
+- team: MIL
+  nba_person_id: 203995
+  season_id: 2026
+  kind: buyout
+  amount_usd: 666667
+  source_url: https://www.hoopsrumors.com/2025/08/deadline-looms-for-teams-to-stretch-2025-26-salaries.html
+  notes: 'Vasilije Micic. Page: "Micic (Bucks): $666,667 for three seasons (through 2027/28)". Bought out, then
+    stretched (kind could also be "stretched"). https://www.hoopsrumors.com/2025/07/bucks-officially-stretch-lillard-buy-out-micic.html
+    says "stretching his remaining $2MM across three seasons".'
+- team: MIL
+  nba_person_id: 1629645
+  season_id: 2026
+  kind: waived_guaranteed
+  amount_usd: 5390700
+  source_url: https://www.hoopsrumors.com/2026/10/bucks-cut-kevin-porter-jr.html
+  notes: 'Kevin Porter Jr.. Page: "will be on the hook for Porter''s $5.39MM cap hit for the upcoming season, assuming
+    he goes unclaimed on waivers". Exact figure from https://www.hoopsrumors.com/2026/04/nba-player-option-decisions-for-2026-27.html:
+    "Kevin Porter Jr. ($5,390,700): Opted in". A set-off from his Orlando deal may lower it; not reported.'
+- team: PHX
+  nba_person_id: 203078
+  season_id: 2026
+  kind: stretched
+  amount_usd: 19383010
+  source_url: https://www.hoopsrumors.com/2025/08/deadline-looms-for-teams-to-stretch-2025-26-salaries.html
+  notes: 'Bradley Beal. Page: "Beal (Suns): $19,383,010 for five seasons (through 2029/30)". Bought out, then stretched.
+    https://www.hoopsrumors.com/2025/09/nba-2025-offseason-check-in-phoenix-suns.html: "That $19.4MM in dead money
+    will apply to the team''s cap for each of the next five seasons, through 2029/30." Beal re-signed with the Clippers
+    ($6,424,800 for 2026/27 per https://www.hoopsrumors.com/2026/08/contract-details-highsmith-watford-beal-pedulla-smith.html),
+    so a set-off against Phoenix''s charge is likely. No page stating that set-off was found. The 2026 PHX preview
+    says "$23.2MM in dead money" in total (https://www.hoopsrumors.com/2026/05/2026-nba-offseason-preview-phoenix-suns.html).'
+- team: PHX
+  nba_person_id: 1629642
+  season_id: 2026
+  kind: stretched
+  amount_usd: 3107143
+  source_url: https://www.hoopsrumors.com/2024/08/deadline-looms-for-teams-to-stretch-2024-25-salaries.html
+  notes: 'Nassir Little. Page: "Little (Suns): $3,107,143 for seven seasons (through 2030/31)". Waived 2024-08-27.
+    https://www.hoopsrumors.com/2024/08/suns-waiving-nassir-little-e-j-liddell.html says "Little''s remaining $21.75MM
+    will be paid out equally over the next seven seasons (through ''30/31)". Any set-off (he was briefly with MIA
+    in 2024) was not checked.'
+- team: PHX
+  nba_person_id: 1630604
+  season_id: 2026
+  kind: stretched
+  amount_usd: 706898
+  source_url: https://www.hoopsrumors.com/2024/08/deadline-looms-for-teams-to-stretch-2024-25-salaries.html
+  notes: 'E.J. Liddell. Page: "Liddell (Suns): $706,898 for three seasons (through 2026/27)". 2026-27 is the last
+    season of this charge.'
+- team: MEM
+  nba_person_id: 1629603
+  season_id: 2026
+  kind: stretched
+  amount_usd: 464050
+  source_url: https://www.hoopsrumors.com/2024/08/deadline-looms-for-teams-to-stretch-2024-25-salaries.html
+  notes: 'Mamadi Diakite. Page: "Diakite (Grizzlies): $464,050 for three seasons (through 2026/27)". Stretched $1,392,150
+    partial guarantee (waived 2024-08-27). 2026-27 is the final season.'
+- team: MEM
+  nba_person_id: 1630175
+  season_id: 2026
+  kind: stretched
+  amount_usd: 3700000
+  source_url: https://www.hoopsrumors.com/2025/08/deadline-looms-for-teams-to-stretch-2025-26-salaries.html
+  notes: 'Cole Anthony. Page: "Anthony (Grizzlies): $3,700,000 for three seasons (through 2027/28)". Bought out
+    (gave up $2MM of $13.1MM), then stretched. His later stints with MIL and PHX (PHX waived him 2026-02-27) do
+    not change the Memphis schedule beyond any set-off, which was not checked.'
+- team: MEM
+  nba_person_id: 203484
+  season_id: 2026
+  kind: buyout
+  amount_usd: 17744971
+  source_url: https://www.hoopsrumors.com/2026/07/contract-details-kcp-tonje-phillips-ingram-bufkin.html
+  notes: 'Kentavious Caldwell-Pope. Page: "The buyout reduces Caldwell-Pope''s cap charge on the Grizzlies'' books
+    from $21,621,500 to $17,744,971.". Not stretched: the 2026 stretch-deadline article (https://www.hoopsrumors.com/2026/08/deadline-looms-for-teams-to-stretch-2026-27-salaries.html)
+    names only DeRozan and Valanciunas as stretched this summer, before the Whitmore and Konchar moves. MEM check-in:
+    ''Bought out Kentavious Caldwell-Pope (gave up $3,876,529 of $21,621,500 salary)''.'
+- team: MEM
+  nba_person_id: 1626156
+  season_id: 2026
+  kind: waived_guaranteed
+  amount_usd: 5969250
+  source_url: https://www.hoopsrumors.com/2026/09/grizzlies-waive-dangelo-russell.html
+  notes: 'D''Angelo Russell. Page: "The Grizzlies will remain on the hook for Russell''s expiring $5.97MM salary,
+    which was fully guaranteed.". Exact figure from https://www.hoopsrumors.com/2026/04/nba-player-option-decisions-for-2026-27.html:
+    "D''Angelo Russell ($5,969,250): Opted in". Set-off not reported.'
+- team: MEM
+  nba_person_id: 1641722
+  season_id: 2026
+  kind: buyout
+  amount_usd: 6343013
+  source_url: https://www.hoopsrumors.com/players/jordan-hawkins
+  notes: 'Jordan Hawkins. Page: "He gave up $678,882 of his $7,021,895 salary ... reducing his cap hit for Memphis
+    to $6,343,013". The quote is from "Bulls Sign Jordan Hawkins To Two-Way Contract" (Hoops Rumors, 2026-10-06;
+    https://www.hoopsrumors.com/2026/10/bulls-jordan-hawkins-agree-to-two-way-contract.html), attributed to Bobby
+    Marks of ESPN. It was read on the Hoops Rumors player page. The original waiver article says "full $7,021,895
+    salary", which the later buyout report supersedes.'
+- team: MEM
+  nba_person_id: 1642383
+  season_id: 2026
+  kind: waived_guaranteed
+  amount_usd: 4200000
+  source_url: https://www.hoopsrumors.com/2026/10/grizzlies-waiving-walter-clayton-jr-micah-peavy.html
+  notes: 'Walter Clayton Jr.. Page: "approximately $6.4MM in dead money ... Clayton, who is owed about $4.2MM this
+    season ... Neither player is owed guaranteed money beyond 2026/27.". "about $4.2MM" is approximate. Waived 2026-10-19.
+    He signed a two-way deal with Dallas, so a set-off may reduce this. Not checked. Amount is the page''s rounded
+    figure.'
+- team: MEM
+  nba_person_id: 1642877
+  season_id: 2026
+  kind: waived_guaranteed
+  amount_usd: 2200000
+  source_url: https://www.hoopsrumors.com/2026/10/grizzlies-waiving-walter-clayton-jr-micah-peavy.html
+  notes: 'Micah Peavy. Page: "Peavy, who will make roughly $2.2MM ... Neither player is owed guaranteed money beyond
+    2026/27.". "roughly $2.2MM" is approximate. Thunder notes mention Peavy in November 2026, so a possible new
+    deal and set-off are unchecked. Amount is the page''s rounded figure.'
+- team: DAL
+  nba_person_id: 201580
+  season_id: 2026
+  kind: stretched
+  amount_usd: 2348324
+  source_url: https://www.hoopsrumors.com/2023/08/teams-have-until-next-thursday-to-stretch-2023-24-salaries.html
+  notes: 'JaVale McGee. Page: "annual dead-money cap hits of $2,348,324 through 2027/28". This 2023 article projected
+    the figure before the waiver; it also gives $11,741,621 remaining. https://www.hoopsrumors.com/2023/08/mavericks-officially-waive-javale-mcgee.html
+    confirms the waiver: "spread across five seasons at a rate of about $2.35MM per year" and "His dead money will
+    be on the team''s books through ''27/28." A 2025 HR note says about $2.2MM, citing Keith Smith of Spotrac (rejected
+    source); not used. Possible set-off from his 2023-24 SAC minimum deal was not checked.'
+- team: DAL
+  nba_person_id: 1641765
+  season_id: 2026
+  kind: stretched
+  amount_usd: 1000000
+  source_url: https://www.hoopsrumors.com/2025/08/mavericks-to-waive-stretch-olivier-maxence-prosper.html
+  notes: 'Olivier-Maxence Prosper. Page: "on his $3MM cap hit ... annual cap hits of about $1MM through 2027/28".
+    Approximate. He later signed with MEM (two-way, then a standard deal in 2026-03), so a set-off may apply. Not
+    checked. Amount is the page''s rounded figure.'
+- team: ORL
+  nba_person_id: 1628371
+  season_id: 2026
+  kind: waived_guaranteed
+  amount_usd: 8000000
+  source_url: https://www.hoopsrumors.com/2026/08/nba-2026-offseason-check-in-orlando-magic.html
+  notes: 'Jonathan Isaac. Page: "waived forward Jonathan Isaac, eating the $8MM partial guarantee on his $14MM salary
+    for 2026/27, then re-signed him to a new minimum-salary contract". Not stretched. The same page explains that
+    stretching would have kept the dead money on the cap for seven years. Other HR pages give his salary as $14.5MM.
+    "$8MM" may be a rounded figure. Amount is the page''s rounded figure.'
+- team: SAC
+  nba_person_id: 201942
+  season_id: 2026
+  kind: stretched
+  amount_usd: 3330000
+  source_url: https://www.hoopsrumors.com/2026/08/kings-to-drop-below-tax-line-by-stretching-derozans-salary.html
+  notes: 'DeMar DeRozan. Page: "remaining $10MM salary for the 2026/27 season ... over a three-season period ...
+    $3.33MM for each of the next three seasons, through ''28/29". Rounded. He signed a one-year deal with DEN, so
+    a set-off is possible. Amount is the page''s rounded figure.'
+- team: DEN
+  nba_person_id: 202685
+  season_id: 2026
+  kind: stretched
+  amount_usd: 667000
+  source_url: https://www.hoopsrumors.com/2026/08/nuggets-to-use-stretch-provision-on-jonas-valanciunas.html
+  notes: 'Jonas Valanciunas. Page: "$2MM cap charge left on Jonas Valanciunas ... annual cap charges of $667K for
+    three seasons". Rounded ($667K). Amount is the page''s rounded figure.'
+- team: CLE
+  nba_person_id: 1641715
+  season_id: 2026
+  kind: stretched
+  amount_usd: 1819437
+  source_url: https://www.hoopsrumors.com/2026/08/cavaliers-waive-cam-whitmore.html
+  notes: 'Cam Whitmore. Page: "to use the stretch provision to spread Whitmore''s $5,458,310 salary across three
+    seasons ... reducing his 2026/27 cap hit to $1,819,437". The waiver article says the Cavs will "likely" stretch.
+    The CLE check-in confirms it: "$5,458,310 salary stretched across three seasons" (https://www.hoopsrumors.com/2026/09/nba-2026-offseason-check-in-cleveland-cavaliers.html).'
+- team: MIN
+  nba_person_id: 1629723
+  season_id: 2026
+  kind: stretched
+  amount_usd: 2060000
+  source_url: https://www.hoopsrumors.com/2026/08/timberwolves-waive-john-konchar.html
+  notes: 'John Konchar. Page: "to spread Konchar''s cap hit across three seasons ... resulting in annual cap charges
+    of roughly $2.06MM". Rounded. The MIN check-in confirms the stretch: "Waived John Konchar ($6,165,000 salary
+    stretched across three seasons)." The Knicks later waived him (2026-09-30), presumably from a camp deal. A set-off
+    from that deal is unlikely to matter but was not checked. Amount is the page''s rounded figure.'
+- team: LAL
+  nba_person_id: 1642261
+  season_id: 2026
+  kind: waived_guaranteed
+  amount_usd: 4200000
+  source_url: https://www.hoopsrumors.com/2026/10/lakers-waiving-dalton-knecht.html
+  notes: 'Dalton Knecht. Page: "$4.2MM cap hit ... eat his guaranteed salary for 2026/27". Rounded. Waived 2026-10-19.
+    His 2027/28 option was voided. He signed a two-way deal with the Knicks, so a set-off is possible. Amount is
+    the page''s rounded figure.'
+- team: CHA
+  nba_person_id: 1642265
+  season_id: 2026
+  kind: waived_guaranteed
+  amount_usd: 6890000
+  source_url: https://www.hoopsrumors.com/2026/09/hornets-waive-rob-dillingham.html
+  notes: 'Rob Dillingham. Page: "That will leave the Hornets on the hook for the 21-year-old''s $6.89MM salary for
+    2026/27". Rounded. Waived 2026-09-28, after the stretch deadline. His 2027/28 option was declined. He went to
+    the G League, so there is no NBA set-off. Amount is the page''s rounded figure.'

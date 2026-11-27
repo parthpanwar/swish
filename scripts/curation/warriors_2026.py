@@ -10,6 +10,8 @@ GSW = 1610612744
 BOS = 1610612738
 
 S = {
+    "opt": "https://www.hoopsrumors.com/2026/04/nba-player-option-decisions-for-2026-27.html",
+    "green_2026": "https://www.hoopsrumors.com/2026/07/draymond-green-warriors-agree-to-one-year-deal.html",
     "curry": "https://www.hoopsrumors.com/2024/08/stephen-curry-signs-one-year-extension-with-warriors.html",
     "butler": "https://www.hoopsrumors.com/2025/02/warriors-acquire-jimmy-butler-agree-to-extension.html",
     "green": "https://www.hoopsrumors.com/2023/07/draymond-green-re-signs-with-warriors-on-four-year-deal.html",
@@ -78,8 +80,35 @@ ROWS = [
         ctype="veteran",
         via="bird",
         total=100_000_000,
-        notes="Four-year, $100M contract starting 2023-24 with player option in 2026-27.",
-        seasons=veteran_years(2023, 4, S["green"], final_option="player", final_decision="pending"),
+        notes=(
+            "Four-year, $100M contract starting 2023-24 with player option in 2026-27. "
+            'Option declined: "Draymond Green ($27,678,571): Opted out" (2026-27 player option decisions page).'
+        ),
+        seasons=[
+            *veteran_years(2023, 3, S["green"], final_option="none"),
+            {"season": "2026-27", "src": S["opt"], "option": "player", "decision": "declined"},
+        ],
+    ),
+    # Draymond Green — new one-year deal, July 2026.
+    *contract(
+        "green-2026-gsw",
+        203110,
+        GSW,
+        ctype="veteran",
+        via="bird",
+        total=27_700_000,
+        notes=(
+            'Page: "has agreed to return to the Warriors on a one-year, $27.7MM deal". The page suggests the exact '
+            "figure may match the declined option ($27,678,571) but does not confirm it; the rounded figure is used."
+        ),
+        seasons=[
+            {
+                "season": "2026-27",
+                "src": S["green_2026"],
+                "salary": 27_700_000,
+                "precision": "rounded",
+            }
+        ],
     ),
     # -------------------------------------------------------------------------
     # Kristaps Porziņģis — 2-yr extension (2026-27 to 2027-28)

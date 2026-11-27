@@ -319,6 +319,8 @@ def validate_against_db(session: Session, records: list[ContractRecord]) -> list
                 issues.append(
                     Issue("flag", f"{where} {y.season_id}", "cap hit above 35% of the cap")
                 )
+            if y.option_decision == "declined":
+                continue  # a declined option season is never paid, so it overlaps nothing
             other = covered.get((rec.nba_person_id, y.season_id))
             if other:
                 issues.append(
