@@ -272,7 +272,6 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
    - ✅ Valuation basis v1 (`docs/models/valuation.md`, experimental): replacement level −0.58 net, points above replacement, draft value-by-slot curve with band quantiles.
    - ✅ Market value curve plus contract surplus (`swish ml surplus`, `ml.contract_surplus`, model_id 6, candidate; migration 0020): CV MAE 0.044 vs flat 0.055; PAR held constant, no aging yet.
    - Who Gets the Pick? reviewed: leads only, not a data source (`docs/sources/whogetsthepick.md`).
-   - Next:
    - ✅ Schedule and conference data:
      - `swish ingest schedule`: 930 unplayed 2026-27 games. NBA Cup knockout games aren't scheduled yet.
      - `swish ingest standings`: `ref.team_seasons`, migration 0021.
@@ -280,7 +279,7 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
    - ✅ Season Monte Carlo plus the 2027 "3-2-1" lottery:
      - **Code and storage:** `season.py`, `swish sim season`, `sim.*` tables (migration 0022). 10k iterations take about 15 s.
      - **Lottery rules:** `data/curated/draft/lottery_2027.yaml`, cited to pr.nba.com. WAS can't get No. 1 and UTA can't get a top-5 pick.
-     - **Unverified:** the official odds PDF couldn't be read, so odds are simulated from the stated rules, with the drawing mechanics labelled as assumptions.
+     - **Validated:** the official odds PDF (supplied by the owner) was read. The simulator matches its odds table to rounding; see `lottery_2027.yaml` and `docs/models/season_sim.md`.
      - **Backtest from opening night:** 80% win bands covered 81.8% of team-seasons. Playoff Brier 0.159 vs 0.213 baseline.
    - ✅ Trade desk:
      - **API:** `POST /trades/evaluate` returns legality at the estimate and at both ends of the salary ranges, kept separate from value (2026-27 surplus, PAR, pick PAR).
@@ -317,9 +316,10 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
      - **Team timelines:** alpha from P(playoffs) gives win-win trade search, with the second-apron aggregation ban encoded.
    - Next:
      - real-trades CBA regression suite (needs historical payrolls). First real case found: the Nov. 2026 Clifford trade used a stored trade exception (TPE). TPEs are now an input: `check_team(stored_tpe=...)`, `stored_tpe` in `POST /trades/evaluate`, "Stored trade exception" on `/trade`, tested. TPE amounts aren't curated, and row F's timing rule isn't modelled.
-     - discovery (archetype gaps)
-     - pick protections in the ledger
-6. **Phase 4 (Trade Lab) sources, decided by the owner 2026-11-26:** transactions from NBA.com's player-movement feed (under the approved NBA terms), and the draft-pick ownership/protections ledger curated by hand with a cited source per row (team announcements, Hoops Rumors), like contracts. Basketball Reference stays rejected: its data-use policy (read 2026-11-26) forbids building tools or databases from its data and any AI/ML use, and it blocks automated clients.
+     - more pick protection terms from team releases (most say only "protected")
+     - resolving the 18 inconsistent pick chains (`swish picks report`)
+     - grow the AI GM evaluation toward 100 questions
+6. **Phase 4 (Trade Lab) sources, decided by the owner 2026-11-26:** transactions from NBA.com's player-movement feed (under the approved NBA terms), and the draft-pick ownership/protections ledger curated by hand with a cited source per row, like contracts. In practice: NBA.com trade trackers and team releases (Hoops Rumors refuses connections from this network; RealGM and Who Gets the Pick? are not usable, see `docs/sources/`). Basketball Reference stays rejected: its data-use policy (read 2026-11-26) forbids building tools or databases from its data and any AI/ML use, and it blocks automated clients.
 
 ## 7. Lessons learned (avoid repeating)
 - `swish curated load` reloads contracts with new ids, which deletes `ml.contract_surplus` rows (FK cascade, migration 0024). Rerun `uv run swish ml surplus` after every contract reload. The Dagster `daily_models` job (11:00 ET) does this automatically: `contract_surplus` depends on `curated`. The same job refreshes the schedule and standings and reruns the 10k season simulation.
