@@ -18,7 +18,8 @@
 #   drafts and undated "future" picks (2026 picks were used in the 2026 draft);
 # - 2024-25 season (Dec. 15, 2024 to Feb. 6, 2025), read 2026-11-27, same rule. Excluded: the
 #   Lakers-Hornets deal the page marks "Rescinded", and the separate Raptors-Tucker and
-#   Pistons-Schroder listings, which are parts of the five-team Butler deal listed in full.
+#   Pistons-Schroder listings, which are parts of the five-team Butler deal listed in full;
+# - 2024 offseason (June 21 to Oct. 2, 2024), read 2026-11-27, same rule.
 # Picks used in the 2026 draft ("No. 28 pick") are selections, not future obligations, and are
 # left out. NOT yet a complete ownership ledger: earlier trackers (2025 offseason and before)
 # and protection terms from team releases are still to be curated.
@@ -527,3 +528,104 @@ trades:
     source_url: *t2425
     picks:
       - {to: MIA, from: IND, year: 2031, round: 2, swap: true, description: "2031 second-round pick swap"}
+
+  # ---- 2024 offseason tracker (2027+ and undated picks only) --------------------------------
+  - date: 2024-10-02
+    teams: [CHA, MIN, NYK]
+    source_url: &t24o https://www.nba.com/news/2024-offseason-trade-tracker
+    picks:
+      - {to: MIN, from: NYK, round: 1, original: DET, description: "Future first-round pick (from Knicks via Pistons)"}
+      - {to: CHA, from: NYK, round: 2, quantity: 2, description: "2 future second-round picks (via Knicks)"}
+  - date: 2024-07-19
+    teams: [BKN, MEM]
+    source_url: *t24o
+    picks:
+      - {to: BKN, from: MEM, year: 2030, round: 2, original: DAL, description: "2030 second-round pick (via Mavericks)"}
+  - date: 2024-07-18
+    teams: [LAC, UTA]
+    source_url: *t24o
+    picks:
+      - {to: UTA, from: LAC, round: 2, swap: true, description: "2nd round pick swap"}
+  - date: 2024-07-08
+    teams: [CHI, SAC, SAS]
+    source_url: *t24o
+    picks:
+      - {to: CHI, round: 2, quantity: 2, description: "Two future second-round picks"}
+      - {to: SAS, year: 2031, round: 1, swap: true, description: "2031 first-round pick swap"}
+  - date: 2024-07-06
+    teams: [CHA, DAL, DEN, GSW, MIN, PHI]
+    source_url: *t24o
+    picks:
+      - {to: MIN, year: 2031, round: 2, swap: true, quantity: null, description: "2031 second-round pick swaps"}
+      - {to: CHA, year: 2029, round: 2, description: "2029 second-round pick"}
+      - {to: CHA, year: 2030, round: 2, description: "2030 second-round pick"}
+      - {to: PHI, year: 2031, round: 2, description: "2031 second-round pick"}
+  - date: 2024-07-06
+    teams: [BKN, NYK]
+    source_url: *t24o
+    picks:
+      - {to: BKN, from: NYK, year: 2027, round: 1, description: "2027 first-round pick"}
+      - {to: BKN, from: NYK, year: 2028, round: 1, swap: true, description: "2028 first-round pick swap"}
+      - {to: BKN, from: NYK, year: 2029, round: 1, description: "2029 first-round pick"}
+      - {to: BKN, from: NYK, year: 2031, round: 1, description: "2031 first-round pick"}
+  - date: 2024-07-06
+    teams: [ATL, NOP]
+    source_url: *t24o
+    picks:
+      - {to: ATL, from: NOP, year: 2027, round: 1, protection: "top-four protected", description: "2027 first-round pick (least favorable of Bucks/Pelicans, top-four protected)"}
+  - date: 2024-07-06
+    teams: [NOP, WAS]
+    source_url: *t24o
+    picks:
+      - {to: NOP, from: WAS, year: 2027, round: 2, original: CHI, description: "2027 second-round pick (via Chicago)"}
+  - date: 2024-07-06
+    teams: [DET, MEM, MIN, TOR]
+    source_url: *t24o
+    picks:
+      - {to: MIN, round: 2, description: "Future second-round pick"}
+  - date: 2024-07-06
+    teams: [DAL, DET]
+    source_url: *t24o
+    picks:
+      - {to: DET, from: DAL, year: 2028, round: 2, quantity: 2, description: "Two 2028 second-round picks"}
+  - date: 2024-06-27
+    teams: [NYK, PHX]
+    source_url: *t24o
+    picks:
+      - {to: NYK, from: PHX, year: 2028, round: 2, description: "2028 second-round pick"}
+  - date: 2024-06-27
+    teams: [NOP, ORL]
+    source_url: *t24o
+    picks:
+      - {to: ORL, from: NOP, year: 2030, round: 2, swap: true, description: "2030 second-round pick swap rights"}
+      - {to: ORL, from: NOP, year: 2031, round: 2, swap: true, description: "2031 second-round pick swap rights"}
+  - date: 2024-06-27
+    teams: [NYK, POR]
+    source_url: *t24o
+    picks:
+      - {to: POR, from: NYK, year: 2027, round: 2, description: "2027 second-round pick"}
+      - {to: POR, from: NYK, year: 2029, round: 2, description: "2029 second-round pick"}
+      - {to: POR, from: NYK, year: 2030, round: 2, description: "2030 second-round pick"}
+  - date: 2024-06-27
+    teams: [MIN, SAS]
+    source_url: *t24o
+    picks:
+      - {to: SAS, from: MIN, year: 2031, round: 1, protection: "unprotected", description: "2031 first-round pick (unprotected)"}
+      - {to: SAS, from: MIN, year: 2030, round: 1, swap: true, protection: "top 1 protected", description: "2030 first-round pick swap (top 1 protected)"}
+  - date: 2024-06-27
+    teams: [NYK, OKC]
+    source_url: *t24o
+    picks:
+      - {to: NYK, from: OKC, round: 2, quantity: 5, description: "Five future second-round picks"}
+  - date: 2024-06-27
+    teams: [DEN, PHX]
+    source_url: *t24o
+    picks:
+      - {to: PHX, from: DEN, year: 2031, round: 2, description: "2031 second-round pick"}
+  - date: 2024-06-27
+    teams: [POR, WAS]
+    source_url: *t24o
+    picks:
+      - {to: WAS, from: POR, year: 2029, round: 1, description: "2029 first-round pick (second-most favorable from Portland)"}
+      - {to: WAS, from: POR, year: 2028, round: 2, description: "2028 second-round pick"}
+      - {to: WAS, from: POR, year: 2030, round: 2, description: "2030 second-round pick"}
