@@ -44,11 +44,20 @@ An AI-powered NBA front-office platform: **Player DNA** (archetypes, similarity,
 
 Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ · Phase 2 data infrastructure ✅ (all exit criteria met 2026-11-26) · **3 Player DNA (in progress)** · 4 Trade Lab · 5 Front Office · 6 AI GM · 7 polish.
 
-## 2. Current state (verified 2026-11-26)
+## 2. Current state (verified 2026-11-27)
 
 **Rules file:** `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it).
 
-**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 220 pytest tests (unit plus DB integration) all pass. Migrations are at **0024**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
+**Phase status (2026-11-27):**
+- **Phases 1-3:** done. The projection rating passes only narrowly.
+- **Phase 4 (Trade Lab):** largely done.
+  - Built: CBA engine, valuation v2, trade desk, CP-SAT search, discovery, historical backtest, cited pick ledger with derived ownership.
+  - Open: a CBA regression suite of real trades (needs historical payrolls) and pick protection terms.
+- **Phase 5 (Front Office):** season simulation and lottery, plus the ten-season outlook. Its historical coverage test is blocked: it needs historical contracts.
+- **Phase 6 (AI GM on Gemini):** working; the evaluation set is growing to about 50.
+- **Phase 7:** accessibility and mobile pass done. Lighthouse and deployment need the owner.
+
+**Checks:** ruff, ruff format, mypy (strict), `alembic check`, and 220 pytest tests (unit plus DB integration) all pass. Migrations are at **0025**. Web (`apps/web`): `tsc`, ESLint and `next build` pass.
 
 ### Data in Postgres (`swish` DB)
 | What | Coverage | Source |
