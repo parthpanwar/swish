@@ -317,7 +317,7 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
    - Next:
      - real-trades CBA regression suite (needs historical payrolls). First real case found: the Nov. 2026 Clifford trade used a stored trade exception (TPE). TPEs are now an input: `check_team(stored_tpe=...)`, `stored_tpe` in `POST /trades/evaluate`, "Stored trade exception" on `/trade`, tested. TPE amounts aren't curated, and row F's timing rule isn't modelled.
      - more pick protection terms from team releases (most say only "protected")
-     - resolving the 18 inconsistent pick chains (`swish picks report`)
+     - resolving the 18 inconsistent pick chains (`swish picks report`). Checked without resolution: Celtics Vučević release ("a future second-round pick"), Mavericks/Thunder/Pistons July 2026 releases. Team releases rarely identify second-round picks precisely.
      - grow the AI GM evaluation toward 100 questions
 6. **Phase 4 (Trade Lab) sources, decided by the owner 2026-11-26:** transactions from NBA.com's player-movement feed (under the approved NBA terms), and the draft-pick ownership/protections ledger curated by hand with a cited source per row, like contracts. In practice: NBA.com trade trackers and team releases (Hoops Rumors refuses connections from this network; RealGM and Who Gets the Pick? are not usable, see `docs/sources/`). Basketball Reference stays rejected: its data-use policy (read 2026-11-26) forbids building tools or databases from its data and any AI/ML use, and it blocks automated clients.
 
