@@ -309,7 +309,7 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
      - ✅ **Evaluated** (`docs/models/ai_gm.md`): 20/20 correct, 0% grounding failures in final answers, 30% needed one repair round.
      - **Model availability:** `gemini-2.5-*` is closed to new accounts. `gemini-3.8-flash` was overloaded (503) throughout, so the lite fallbacks answered.
      - **48-question run:** 95.8% correct, 2.1% grounding failures (target < 1% not met).
-     - **Next:** run the 98-question set: `uv run python -m research.experiments.gm_eval`.
+     - **98-question run:** 95/98 by the strict check (two are check-format false negatives), grounding failures 1.0% (1/98), so < 1% is not yet met. Next: accept extra decimals in the checks; get the GM to use `player_profile` for draft questions.
    - ✅ **Valuation v2** (`docs/models/valuation.md`):
      - **Expected PAR:** age-aware, beats raw PAR on validation and test.
      - **Surplus v2:** model_id 7.

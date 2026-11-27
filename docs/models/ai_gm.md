@@ -47,7 +47,14 @@
 - **Misses:**
   - The Spurs' title odds: it answered "top contender" without the number.
   - The Rockets' title odds: it gave 10.5% against an expected 10.4%. That's likely a rounding mismatch in the check; the value itself is grounded.
-- **Next:** the 98-question set (`gm_eval.py`, committed) hasn't been run yet.
+
+**98-question run (2026-11-27, after fixes):**
+- **Correct by the strict check:** 95/98 (96.9%), no errors.
+- **Grounding failure rate:** 1.0% (1/98). The target is < 1%, so it's at the line, not under it. The unbacked token was a stray "2027" in a Brooklyn wins answer.
+- **Misses:**
+  - Two are the check's fault: the GM answered 20.35% and 26.67%, which are correct to more decimals than the expected strings list.
+  - One is real: for "What pick was Nikola Jokić?" the GM said it had no draft data instead of using `search_players` and `player_profile`, which have it.
+- **Repairs and speed:** 19% needed a repair round; 22.8 s per question; answered by the lite fallbacks (3.8-flash overloaded).
 
 ## Limitations
 
