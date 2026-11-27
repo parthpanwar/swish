@@ -55,7 +55,7 @@ export default async function GmPage({ searchParams }: Props) {
         </button>
         <div className="flex flex-wrap gap-2">
           {EXAMPLES.map((e) => (
-            <a key={e} href={`/gm?q=${encodeURIComponent(e)}`} className="chip chip-plain text-xs">
+            <a key={e} href={`/gm?q=${encodeURIComponent(e)}`} className="box press px-2 py-1 text-xs">
               {e}
             </a>
           ))}

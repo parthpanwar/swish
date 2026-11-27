@@ -22,14 +22,17 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Skip to content
         </a>
         <header className="sticky top-0 z-20 border-b-2 border-line bg-volt text-on-volt">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
             <Link href="/" aria-label="SWISH home" className="flex items-center gap-2">
               <span className="border-2 border-[#0e0e0e] bg-white px-2 font-display text-2xl font-semibold leading-8 tracking-tight text-[#0e0e0e] shadow-[3px_3px_0_#0e0e0e]">
                 sw
               </span>
               <span className="font-display text-2xl font-medium tracking-tight">ish</span>
             </Link>
-            <nav className="flex items-center gap-1 font-mono text-[13px] font-semibold uppercase tracking-wide sm:gap-2">
+            <nav
+              aria-label="Main"
+              className="-mx-1 flex max-w-full items-center gap-1 overflow-x-auto font-mono text-[13px] font-semibold uppercase tracking-wide sm:gap-2"
+            >
               <Link href="/" className="px-2 py-1 hover:bg-[#0e0e0e] hover:text-volt">
                 Payroll
               </Link>
