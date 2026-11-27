@@ -16,6 +16,7 @@
   --on-volt: #0e0e0e;
   --orange: #ff5b1f;
   --red: #d42a24;
+  --on-red: #ffffff; /* 5.5:1 on light red */
   --shadow-color: #0e0e0e;
 }
 
@@ -32,6 +33,7 @@
     --volt: #c8f72b;
     --orange: #ff7b47;
     --red: #ff6b63;
+  --on-red: #0e0e0e; /* 6.9:1 on dark-theme red */
     --shadow-color: #c8f72b;
   }
 }
@@ -146,7 +148,7 @@ body {
 }
 .chip-red {
   background: var(--red);
-  color: #ffffff;
+  color: var(--on-red); /* white on the dark-theme red was 2.8:1 */
 }
 .chip-plain {
   background: var(--surface);
@@ -206,7 +208,10 @@ body {
 
 a:focus-visible,
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
   outline: 3px solid var(--orange);
   outline-offset: 2px;
 }
@@ -237,4 +242,20 @@ html[data-intro="play"] body {
     linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 120px 120px;
   background-position: -1px -1px;
+}
+
+/* keyboard users: jump past the header nav */
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -3rem;
+  z-index: 50;
+  padding: 0.4rem 0.8rem;
+  background: var(--volt);
+  color: var(--on-volt);
+  border: 2px solid var(--line);
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 0.5rem;
 }

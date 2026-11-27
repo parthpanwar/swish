@@ -18,6 +18,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     // suppressHydrationWarning: the intro splash sets data-intro on <html> before hydration.
     <html lang="en" suppressHydrationWarning>
       <body className={`${fonts} min-h-screen antialiased`}>
+        <a href="#main" className="skip-link">
+          Skip to content
+        </a>
         <header className="sticky top-0 z-20 border-b-2 border-line bg-volt text-on-volt">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
             <Link href="/" aria-label="SWISH home" className="flex items-center gap-2">
@@ -51,7 +54,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </nav>
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-4 pb-20 pt-10">{children}</main>
+        <main id="main" className="mx-auto max-w-6xl px-4 pb-20 pt-10">{children}</main>
         <footer className="border-t-2 border-line bg-surface">
           <div className="mx-auto max-w-6xl px-4 py-5 font-mono text-xs text-ink-soft">
             Data: NBA Stats (personal, non-commercial research) and the cited SWISH contract ledger. Every
