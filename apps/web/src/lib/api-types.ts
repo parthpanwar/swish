@@ -235,10 +235,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teams/{abbreviation}/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trade Targets
+         * @description Discovery: archetype gaps vs the simulation's strongest teams, and players elsewhere who
+         *     fill them with positive contract surplus. Leads for the trade desk, not recommendations.
+         */
+        get: operations["trade_targets_teams__abbreviation__targets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ArchetypeGap */
+        ArchetypeGap: {
+            /** Archetype Id */
+            archetype_id: number;
+            /** Label */
+            label: string;
+            /** Team Share */
+            team_share: number;
+            /** Contender Share */
+            contender_share: number;
+            /** Gap */
+            gap: number;
+        };
         /** ArchetypeInfo */
         ArchetypeInfo: {
             /** Archetype Id */
@@ -833,6 +867,23 @@ export interface components {
             /** Pick Par4 */
             pick_par4: number;
         };
+        /** TargetCandidate */
+        TargetCandidate: {
+            /** Player Id */
+            player_id: number;
+            /** Player */
+            player: string;
+            /** Team */
+            team: string;
+            /** Archetype */
+            archetype: string;
+            /** Membership */
+            membership: number;
+            /** Surplus 2026 */
+            surplus_2026: number;
+            /** Salary 2026 */
+            salary_2026: number;
+        };
         /** Team */
         Team: {
             /** Abbreviation */
@@ -1044,6 +1095,25 @@ export interface components {
              * @default 0
              */
             cash: number;
+        };
+        /** TradeTargets */
+        TradeTargets: {
+            /**
+             * Kind
+             * @default predicted
+             * @constant
+             */
+            kind: "predicted";
+            /** Team */
+            team: string;
+            /** Contenders */
+            contenders: string[];
+            /** Gaps */
+            gaps: components["schemas"]["ArchetypeGap"][];
+            /** Candidates */
+            candidates: components["schemas"]["TargetCandidate"][];
+            /** Note */
+            note: string;
         };
         /** Undervaluation */
         Undervaluation: {
@@ -1450,6 +1520,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamPicks"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trade_targets_teams__abbreviation__targets_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                abbreviation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TradeTargets"];
                 };
             };
             /** @description Validation Error */

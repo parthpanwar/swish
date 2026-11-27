@@ -17,6 +17,7 @@ export type SeasonSim = components["schemas"]["SeasonSim"];
 export type FranchiseSim = components["schemas"]["FranchiseSim"];
 export type GmAnswer = components["schemas"]["GmAnswer"];
 export type TeamPicks = components["schemas"]["TeamPicks"];
+export type TradeTargets = components["schemas"]["TradeTargets"];
 export type SimTeam = components["schemas"]["SimTeam"];
 export type TradeRequest = components["schemas"]["TradeRequest"];
 export type TradeEvaluation = components["schemas"]["TradeEvaluation"];
@@ -59,4 +60,5 @@ export const api = {
   evaluateTrade: (req: TradeRequest) => post<TradeEvaluation>("/trades/evaluate", req),
   askGm: (question: string) => post<GmAnswer>("/gm/ask", { question }),
   teamPicks: (abbr: string) => get<TeamPicks>(`/teams/${encodeURIComponent(abbr)}/picks`),
+  tradeTargets: (abbr: string) => get<TradeTargets>(`/teams/${encodeURIComponent(abbr)}/targets?limit=8`),
 };

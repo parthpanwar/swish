@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { KindLegend, Money } from "@/components/Money";
 import { PayrollGauge } from "@/components/PayrollGauge";
 import { ThresholdStamps } from "@/components/ThresholdStamps";
-import { type FranchiseSim, type TeamPicks, api, NotFound, type Payroll } from "@/lib/api";
+import { type FranchiseSim, type TeamPicks, type TradeTargets, api, NotFound, type Payroll } from "@/lib/api";
 import { usdM } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -102,6 +102,8 @@ export default async function TeamPage({ params }: Props) {
       <p className="text-xs text-ink-soft">Not included: {p.excludes.join("; ")}.</p>
 
       <Picks abbr={p.abbreviation} />
+
+      <Targets abbr={p.abbreviation} />
 
       <Outlook abbr={p.abbreviation} />
     </div>
@@ -299,6 +301,59 @@ async function Picks({ abbr }: { abbr: string }) {
           </ul>
         </details>
       )}
+    </section>
+  );
+}
+
+async function Targets({ abbr }: { abbr: string }) {
+  let t: TradeTargets;
+  try {
+    t = await api.tradeTargets(abbr);
+  } catch {
+    return null;
+  }
+  if (t.gaps.length === 0) return null;
+  return (
+    <section className="box box-shadow p-5">
+      <h2 className="font-display text-2xl tracking-tight">Trade targets</h2>
+      <p className="mt-1 max-w-2xl text-xs text-ink-soft">
+        Where this roster&apos;s minutes-weighted style mix falls short of the eight strongest simulated teams
+        ({t.contenders.join(", ")}), and players elsewhere who fill it with positive contract surplus. Leads, not
+        recommendations: check them in the trade desk.
+      </p>
+      <ul className="mt-3 flex flex-wrap gap-2 text-xs">
+        {t.gaps.map((g) => (
+          <li key={g.archetype_id} className="box px-2 py-1">
+            {g.label}: {Math.round(g.team_share * 100)}% vs {Math.round(g.contender_share * 100)}%
+          </li>
+        ))}
+      </ul>
+      <table className="num mt-3 w-full text-sm">
+        <thead>
+          <tr className="border-b-2 border-line font-mono text-[11px] uppercase text-ink-soft">
+            <th className="py-1 text-left">Player</th>
+            <th className="py-1 text-left">Team</th>
+            <th className="py-1 text-left">Style</th>
+            <th className="py-1 text-right">Salary</th>
+            <th className="py-1 text-right">Surplus (predicted)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {t.candidates.map((c) => (
+            <tr key={c.player_id} className="border-b border-hairline last:border-0">
+              <td className="py-1.5">
+                <Link href={`/players/${c.player_id}`} className="hover:underline">
+                  {c.player}
+                </Link>
+              </td>
+              <td className="py-1.5">{c.team}</td>
+              <td className="py-1.5 text-xs">{c.archetype}</td>
+              <td className="py-1.5 text-right">{usdM(c.salary_2026, 1)}</td>
+              <td className="py-1.5 text-right">{usdM(c.surplus_2026, 1)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }
