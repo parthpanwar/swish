@@ -305,6 +305,11 @@ CLI: `swish sources | coverage | quality | health | payroll --team X | curated v
      - **Method:** empirical age curve, contract expiry with labelled re-sign policy (default 0.6), league re-centred each season.
      - **Speed:** 10 seasons × 10k iterations in about 1 s; the target is < 60 s, tested.
      - **Validation blocked:** the coverage test on historical starting points needs historical contracts, which the ledger doesn't have.
+   - ✅ **AI GM readability (2026-11-27):**
+     - **Tool results:** formatted for the model ($48.97M, 34.8%, plain keys such as `playoff_odds`; `gm/tools.py humanize`).
+     - **Page:** `/gm` renders the answer as Markdown, with HTML escaped and section headings.
+     - **Instructions:** the GM names players and teams in words, never ids or field names.
+     - **Grounding fix:** negative money ("-$6.15M") is now matched.
    - ✅ **Phase 7 start, accessibility and mobile (2026-11-27):**
      - **Audit:** 8 pages checked; no unlabelled controls, images without alt text, or duplicate h1.
      - **Contrast:** red chip 2.8:1, fixed with a theme-aware `--on-red`. Light-theme orange text 3.1:1, fixed with `--orange-ink`. Both themes now clean.

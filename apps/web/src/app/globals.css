@@ -331,3 +331,30 @@ html[data-intro="play"] body {
 .prose-card a {
   text-decoration: underline;
 }
+
+/* AI GM answers: Markdown with tighter spacing than the model cards */
+.prose-answer {
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+.prose-answer p {
+  margin: 0.4rem 0 0.6rem;
+}
+.prose-answer strong {
+  font-weight: 700;
+}
+.prose-answer h2,
+.prose-answer h3 {
+  display: block;
+  margin-top: 1rem;
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  border: 0;
+  padding: 0;
+}
+.prose-answer li {
+  margin: 0.25rem 0;
+}

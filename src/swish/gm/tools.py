@@ -5,6 +5,7 @@ these results (``grounding.py`` enforces that)."""
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -437,3 +438,56 @@ TOOLS: list[Tool] = [
     ),
 ]
 BY_NAME = {t.name: t for t in TOOLS}
+
+
+# ---- human-readable tool results ------------------------------------------------------------
+# The model copies numbers as tools give them, so money and probabilities are formatted here
+# ($48.97M, 34.8%). The grounding checker accepts these forms (M scaling, % = share x 100).
+
+_MONEY_KEY = re.compile(
+    r"salary|payroll|cap_space|surplus|market_value|total|outgoing|incoming|amount|usable"
+    r"|value_change|max_incoming|^value$|^limit$|used_after"
+)
+_SHARE_KEY = re.compile(r"^p_|prob|_odds|p_first|_share$|^share|membership|percentile")
+_SKIP_KEY = re.compile(r"(^|_)id$|_ids$|season|year|round|slot|wins|games|iterations|par")
+
+
+def _money(v: int | float) -> str:
+    return f"{'-' if v < 0 else ''}${abs(v) / 1e6:.2f}M"
+
+
+# plain-English keys, so the model has no field names to copy into answers
+FRIENDLY = {
+    "wins_mean": "projected_wins", "wins_p10": "wins_low_end_10pct",
+    "wins_p90": "wins_high_end_90pct", "wins_p50": "median_wins", "p_playoffs": "playoff_odds",
+    "p_finals": "finals_odds", "p_title": "title_odds", "p_winning_record": "winning_record_odds",
+    "post_salary": "payroll_after_trade", "pre_salary": "payroll_before_trade",
+    "strength_mean": "team_strength_margin", "surplus_2026": "contract_surplus_2026_27",
+    "salary_2026": "salary_2026_27", "market_value_2026": "market_value_2026_27",
+    "covered_by": "salary_matching_rule", "pick_2027_p_first": "odds_of_no1_pick_2027",
+}  # fmt: skip
+
+
+def humanize(x: Any, key: str = "", parent: str = "") -> Any:
+    """Format money (dollars >= 10,000 under money-like keys) as $X.XXM and probabilities
+    (0-1 under probability-like keys, or before/after/change of one) as percentages, and give
+    keys plain names (formatting uses the original key, then the key is renamed)."""
+    if isinstance(x, dict):
+        return {FRIENDLY.get(str(k), str(k)): humanize(v, str(k), key or parent)
+                for k, v in x.items()}  # fmt: skip
+    if isinstance(x, list):
+        return [humanize(v, key, parent) for v in x]
+    if isinstance(x, bool) or not isinstance(x, int | float):
+        return x
+    k = key.lower()
+    share_ctx = _SHARE_KEY.search(k) or (
+        k in ("before", "after", "change") and _SHARE_KEY.search(parent.lower())
+    )
+    if share_ctx and not _SKIP_KEY.search(k) and -1.0 <= x <= 1.0:
+        return f"{x * 100:.1f}%"
+    money_ctx = _MONEY_KEY.search(k) or (
+        k in ("before", "after", "change") and _MONEY_KEY.search(parent.lower())
+    )
+    if money_ctx and not _SKIP_KEY.search(k) and abs(x) >= 10_000:
+        return _money(x)
+    return x

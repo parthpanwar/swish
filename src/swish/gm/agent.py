@@ -23,7 +23,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from swish.gm.grounding import Report, check
-from swish.gm.tools import BY_NAME, TOOLS, Tool
+from swish.gm.tools import BY_NAME, TOOLS, Tool, humanize
 
 # facts stated in the system prompt count as grounded (the season the GM is told about)
 SYSTEM_FACTS = "current season 2026-27 (2026-2027, season id 2026)"
@@ -45,6 +45,9 @@ Rules:
   call search_players to get the player_id, then player_profile. Don't say the data is missing
   before trying.
 - Write seasons as "2026-27", not as bare years.
+- Name players and teams in words (Luka Dončić, the Dallas Mavericks). Never show player_ids,
+  tool names or field names (wins_mean, p_playoffs, post_salary): write "projected wins",
+  "playoff odds", "payroll after the trade".
 - Write for a front-office reader: money as $X.XM (e.g. 51764408 -> $51.8M), shares as
   percentages (0.283 -> 28.3%), and never raw field names like cap_space_estimate.
 - Answer format (markdown): **Recommendation** (1-3 sentences), **Evidence** (bullets with the
@@ -124,11 +127,11 @@ def ask(
                 except Exception as exc:  # a tool error goes back to the model, not the user
                     session.rollback()
                     r = {"error": str(getattr(exc, "detail", exc))[:300]}
-                r = json.loads(json.dumps(r, default=str))
+                r = humanize(json.loads(json.dumps(r, default=str)))
                 results.append(r)
                 out.append((c.name, r))
-                trace.append({"tool": c.name, "args": c.args,
-                              "result_preview": json.dumps(r)[:400]})  # fmt: skip
+                preview = json.dumps(r, ensure_ascii=False)[:400]
+                trace.append({"tool": c.name, "args": c.args, "result_preview": preview})
             client.tool_results(out)
             continue
         answer = st.text or ""

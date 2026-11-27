@@ -53,6 +53,8 @@ def _walk(x: Any, nums: list[float], strs: list[str]) -> None:
         strs.append(x)
         for m in NUM.finditer(x):
             v = float(m.group("n").replace(",", ""))
+            if m.group("neg"):  # "-$6.15M" in a formatted tool result is negative
+                v = -v
             nums.append(v)
             nums.append(v * SCALE.get((m.group("unit") or "").lower(), 1.0))
     elif isinstance(x, dict):
@@ -108,8 +110,9 @@ def check(
             for c in cands:
                 if unit == "%":
                     hit = abs(v * 100 - x) <= tol + 1e-9 or abs(v - x) <= tol + 1e-9
-                elif scale != 1.0:
-                    hit = abs(v - c) <= tol * scale + 1e-6
+                elif scale != 1.0:  # sign may be carried by words ("loses $6.15M")
+                    t_ = tol * scale + 1e-6
+                    hit = abs(v - c) <= t_ or abs(abs(v) - abs(c)) <= t_
                 else:
                     t = tol + 1e-9
                     hit = (abs(v - x) <= t or abs(v / 1e6 - x) <= t or abs(v * 100 - x) <= t

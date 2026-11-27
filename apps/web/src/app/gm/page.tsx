@@ -1,5 +1,18 @@
 import type { Metadata } from "next";
+import { marked } from "marked";
 import { api, type GmAnswer, NotFound, Unavailable } from "@/lib/api";
+
+function renderAnswer(md: string): string {
+  const escaped = md
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    // a line that is only "**Recommendation**" etc. becomes a section heading
+    .replace(/^\s*\*\*([^*\n]{2,40}?):?\*\*:?\s*$/gm, "### $1")
+    // any leftover field name (projected_wins, under_cap) reads as words
+    .replace(/\b([a-z]+(?:_[a-z0-9]+)+)\b/g, (m) => m.replace(/_/g, " "));
+  return marked.parse(escaped, { gfm: true, async: false });
+}
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "AI GM" };
@@ -75,7 +88,8 @@ export default async function GmPage({ searchParams }: Props) {
               {answer.grounded ? "Grounded" : "Partly grounded"}
               {answer.repaired ? " · rewritten once" : ""}
             </p>
-            <div className="mt-4 whitespace-pre-wrap text-sm leading-relaxed">{answer.answer}</div>
+            {/* model output: HTML escaped first, then Markdown rendered */}
+            <div className="prose-card prose-answer mt-4 text-sm" dangerouslySetInnerHTML={{ __html: renderAnswer(answer.answer) }} />
             {answer.ungrounded.length > 0 && (
               <p className="mt-3 text-xs text-ink-soft">Removed, not backed by a tool: {answer.ungrounded.join(", ")}</p>
             )}
