@@ -161,6 +161,14 @@ Every number is labelled observed, assumed, predicted or simulated.
 - 2026-11-26: rejected the scrapbook UI; new direction "Volt Grid" (neo-brutalist, volt accent) from a supplied reference image, colours not copied.
 
 ## 3. Daily startup and checks
+**Daily refresh (installed 2026-11-27):**
+- **What runs:** `scripts/daily_refresh.sh`, the same steps as the Dagster jobs: players, rosters, curated load, the current season's stats, tracking, play types, matchups, play-by-play, transactions, schedule, standings, contract surplus, season simulation.
+- **When:** a launchd agent (`com.swish.daily-refresh`, installed by `scripts/install_daily_refresh.sh`) runs it at 13:00 local time. If the Mac was asleep, it runs once on wake.
+- **Safeguards:** starts Postgres if it's down; a lock prevents overlapping runs; a failed step is logged and the rest still run.
+- **Logs:** `~/Library/Logs/swish/daily-YYYY-MM-DD.log`.
+- **Commands:** run now with `launchctl kickstart gui/$(id -u)/com.swish.daily-refresh`; remove with `./scripts/install_daily_refresh.sh --remove`.
+- **Not refreshed daily:** model refits (RAPM, archetypes, similarity, undervaluation). Rerun those with `swish ml ...` when wanted.
+
 ```bash
 cd /Users/parthpanwar/Desktop/swish
 /opt/homebrew/opt/postgresql@16/bin/pg_ctl -D /opt/homebrew/var/postgresql@16 -o "-p 5433" -l /tmp/pg.log start
