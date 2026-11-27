@@ -161,6 +161,10 @@ Every number is labelled observed, assumed, predicted or simulated.
 - 2026-11-26: rejected the scrapbook UI; new direction "Volt Grid" (neo-brutalist, volt accent) from a supplied reference image, colours not copied.
 
 ## 3. Daily startup and checks
+**Project location (2026-11-27):** moved from `~/Desktop/swish` to `~/Projects/swish`.
+- **Why:** macOS blocks background jobs from reading the Desktop, and iCloud Desktop sync was creating duplicate files in `.next`.
+- **After the move:** reran `uv sync --reinstall` so the tool launchers point at the new path. All checks and the web build pass.
+
 **Daily refresh (installed 2026-11-27):**
 - **What runs:** `scripts/daily_refresh.sh`, the same steps as the Dagster jobs: players, rosters, curated load, the current season's stats, tracking, play types, matchups, play-by-play, transactions, schedule, standings, contract surplus, season simulation.
 - **When:** a launchd agent (`com.swish.daily-refresh`, installed by `scripts/install_daily_refresh.sh`) runs it at 13:00 local time. If the Mac was asleep, it runs once on wake.
