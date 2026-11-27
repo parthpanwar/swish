@@ -52,7 +52,7 @@ export default async function TeamPage({ params }: Props) {
   return (
     <div className="page-in space-y-10">
       <div>
-        <Link href="/" className="inline-block font-mono text-xs font-semibold uppercase tracking-wide text-ink-soft hover:text-ink">
+        <Link href="/teams" className="inline-block font-mono text-xs font-semibold uppercase tracking-wide text-ink-soft hover:text-ink">
           ← The board
         </Link>
         <p className="mt-6 font-mono text-xs font-semibold uppercase tracking-widest text-ink-soft">

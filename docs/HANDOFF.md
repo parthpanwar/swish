@@ -131,7 +131,8 @@ Excludes incentive bonuses (not modelled). Dead money and cap holds are wired in
 A read-only **FastAPI** (`src/swish/api/`) and a **Next.js 16** app (`apps/web/`, "Volt Grid" styling from `docs/08`).
 
 **Pages:**
-- `/`: payroll board for all 30 teams against cap, tax and aprons.
+- `/`: home page: one-screen hero (player search, live cap facts ribbon) and four doors (Payroll board, Player DNA, Trade Lab, AI GM).
+- `/teams`: payroll board for all 30 teams against cap, tax and aprons (the nav's "Payroll").
 - `/teams/[abbr]`: payroll ledger, with each salary observed, assumed with a range, or missing, and its cited source. Also the draft-picks grid and the ten-season outlook.
 - `/players` and `/players/[id]`: stats, play types, matchups, archetypes, comparables, RAPM, undervaluation.
 - `/compare`: comparison board.
