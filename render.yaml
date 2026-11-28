@@ -12,6 +12,8 @@ services:
     envVars:
       - key: SWISH_API_CACHE_SECONDS
         value: "1800"
+      - key: SWISH_FRANCHISE_MAX_ITERS  # the free plan has 512 MB
+        value: "3000"
       - key: SWISH_DATABASE_URL
         sync: false  # Neon connection string, pasted in the Render dashboard
       - key: SWISH_GEMINI_API_KEY
