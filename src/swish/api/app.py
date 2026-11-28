@@ -688,6 +688,7 @@ def search_trades(
 
 # 10,000 runs of all 30 teams peak near 450 MB; the hosted API (512 MB) lowers this cap.
 FRANCHISE_MAX_ITERS = int(os.environ.get("SWISH_FRANCHISE_MAX_ITERS", "20000"))
+_franchise_runs: dict[tuple[int, int, int, float], dict[str, Any]] = {}
 
 
 @app.get("/sim/franchise", response_model=schemas.FranchiseSim)
@@ -707,13 +708,24 @@ def franchise_sim(
     abbr = team.upper()
     if abbr not in {a for a, _ in _season_teams(session, season_id)}:
         raise HTTPException(404, f"unknown team {team!r}")
-    rapm_id = int(session.execute(text(
-        "SELECT model_id FROM ml.models WHERE name = 'rapm' AND status = 'production'"
-        " ORDER BY model_id DESC LIMIT 1")).scalar_one())  # fmt: skip
-    rep = b.replacement_level(session, rapm_id, season_id)
-    roster = ms.build(session, rapm_id, rep.net, season_id)
-    res = ms.simulate(roster, max(1, min(seasons, 10)), max(500, min(iters, FRANCHISE_MAX_ITERS)),
-                      min(max(resign_p, 0.0), 1.0))  # fmt: skip
+    params = (
+        season_id,
+        max(1, min(seasons, 10)),
+        max(500, min(iters, FRANCHISE_MAX_ITERS)),
+        min(max(resign_p, 0.0), 1.0),
+    )
+    # one run simulates all 30 teams, so every team page reuses it
+    res = _franchise_runs.get(params)
+    if res is None:
+        rapm_id = int(session.execute(text(
+            "SELECT model_id FROM ml.models WHERE name = 'rapm' AND status = 'production'"
+            " ORDER BY model_id DESC LIMIT 1")).scalar_one())  # fmt: skip
+        rep = b.replacement_level(session, rapm_id, season_id)
+        roster = ms.build(session, rapm_id, rep.net, season_id)
+        res = ms.simulate(roster, *params[1:])
+        if CACHE_SECONDS:
+            _franchise_runs.clear()
+            _franchise_runs[params] = res
     rows = [schemas.FranchiseSeason(**r) for r in res["rows"] if r["abbr"] == abbr]
     return schemas.FranchiseSim(
         team=abbr, iterations=res["iterations"], seasons=res["seasons"],

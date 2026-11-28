@@ -12,3 +12,5 @@ jobs:
     steps:
       # /teams also refills the response cache for the home page and payroll board
       - run: curl -fsS --max-time 90 -o /dev/null "${{ vars.SWISH_API_URL }}/teams"
+      # one franchise simulation serves every team page
+      - run: curl -fsS --max-time 90 -o /dev/null "${{ vars.SWISH_API_URL }}/sim/franchise?team=BOS"
