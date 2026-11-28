@@ -5,7 +5,7 @@ It reads everything from the SWISH API; it has no data of its own.
 
 ## Run locally
 
-Postgres must be running (see `AGENTS.md`). Then, from the repo root:
+Postgres must be running (see `docs/HANDOFF.md`). Then, from the repo root:
 
 ```bash
 export SWISH_DATABASE_URL="postgresql+psycopg://$(whoami)@localhost:5433/swish"

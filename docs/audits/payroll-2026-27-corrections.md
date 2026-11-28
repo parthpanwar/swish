@@ -53,7 +53,7 @@ Milwaukee (+$29.0M), Phoenix (+$24.1M) and Orlando (−$15.6M).
 ## Still open
 
 - 114 contracts still use an even split of the reported total. 85 rookie-scale lines still assume
-  120% of scale (rule 5 in AGENTS.md). Players not reached are listed in the scratch research
+  120% of scale (published rookie scale is an estimate). Players not reached are listed in the scratch research
   notes; Hoops Rumors started refusing connections after about 200 reads, so the rest is for a
   later pass.
 - Ranks 32-50 of the top-50 list did not come through in the fetch.

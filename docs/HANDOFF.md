@@ -1,41 +1,6 @@
-# SWISH: handoff
+# SWISH: handoff & status
 
-_Last updated: 2026-11-26. Keep this file current; it is how work moves between sessions, accounts and tools (Claude Code, Google Antigravity)._
-
-## 0. How to resume (paste this into a new Claude Code session)
-
-Open Claude Code **in the `swish` folder** (`/Users/parthpanwar/Projects/swish`), then paste:
-
-> I'm continuing my SWISH project from another account. Read `AGENTS.md` and `docs/HANDOFF.md` fully before doing anything, then skim `docs/02-data-sources.md` §2.3 and `docs/06-mvp-and-roadmap.md`. Start Postgres and check that everything passes (`HANDOFF.md` §3). Then continue from "Next steps" in `HANDOFF.md`, top item first. Work autonomously: don't ask me for approvals or choices unless it's credentials, payments or something destructive. Follow the data rules in `AGENTS.md` strictly: cite everything, never fabricate, never use Spotrac, SalarySwish or Basketball Reference figures. Update `HANDOFF.md` as you finish each piece.
-
-**Same Mac?** Everything (code, Postgres data, raw cache) is already on disk; just start Postgres (§3).
-
-### 0b. Backup plan: Google Antigravity instead of Claude
-
-Antigravity reads project rules from `AGENTS.md` in the workspace folder (official docs: antigravity.google/docs/rules). All SWISH rules live there, so it gets the same instructions as Claude.
-
-1. **Open the folder:** in Antigravity, open `/Users/parthpanwar/Projects/swish` as the workspace (not a parent folder).
-2. **Check the rules loaded:** agent panel menu → Customizations → Rules. `AGENTS.md` should be listed as a workspace rule. If it isn't, create a workspace rule whose text is "Follow every rule in AGENTS.md at the repo root."
-3. **Settings:**
-   - Use a **planning** mode for anything bigger than a small fix, and review its plan before it acts.
-   - Set terminal command execution so it **asks before running** commands. Never set it to auto-run `git push`, database drops or deletions.
-   - Pick the most capable model available for data and research work.
-4. **Paste the resume prompt** from §0, with one line added at the start:
-   > You are taking over from a Claude Code session. Everything you need is in `AGENTS.md` and `docs/HANDOFF.md`, and the code and database are already set up on this Mac.
-5. **First task to give it:** run the checks in §3 and report the results before writing code. If they pass, it has a working setup.
-
-**Antigravity-specific cautions:**
-- **Browser agent:** never let it open Spotrac, SalarySwish or Basketball Reference, even "just to check". Every contract figure must come from a page cited in the ledger.
-- **Research quality:** require it to quote the exact sentence behind each contract figure. Reject figures from AI overviews or search snippets. This is the single most common way bad data gets in.
-- **Scripted edits:** have it re-run the full check suite after edits. Formatting can make find-and-replace edits silently miss.
-- **Commits:** ask it to commit after each finished piece with a clear message, so you can roll back with `git log` / `git revert` if something goes wrong. Commits made by Antigravity don't need a Claude co-author line.
-- **Global rules:** keep project rules in `AGENTS.md`, not in `~/.gemini/GEMINI.md`. That global file is shared with Gemini CLI and would apply to every project.
-
-**Switching back to Claude later:** nothing to convert. `CLAUDE.md` imports `AGENTS.md`, and both tools update the same `docs/HANDOFF.md`.
-**Different machine?** See §4 to rebuild. Ingestion is reproducible and takes about an hour.
-
-> Work is committed to git on branch `main` (local only, never pushed). Commit after each finished piece.
-> (`data/raw` and `.env` are gitignored. `data/curated` *is* tracked, as it should be.)
+_Last updated: 2026-11-28. System architecture, status, data models, and verification._
 
 ---
 
@@ -44,9 +9,9 @@ An AI-powered NBA front-office platform: **Player DNA** (archetypes, similarity,
 
 Roadmap (`docs/06-mvp-and-roadmap.md`): Phase 1 research and architecture ✅ · Phase 2 data infrastructure ✅ (all exit criteria met 2026-11-26) · **3 Player DNA (in progress)** · 4 Trade Lab · 5 Front Office · 6 AI GM · 7 polish.
 
-## 2. Current state (verified 2026-11-27)
+## 2. Current state (verified 2026-11-28)
 
-**Rules file:** `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it).
+**Environment:** Postgres 16 on port 5433; Python virtualenv at `~/.venvs/swish`.
 
 **Phase status (2026-11-27):**
 - **Phases 1-3:** done. The projection rating passes only narrowly.

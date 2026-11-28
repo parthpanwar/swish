@@ -4,7 +4,7 @@
 # scripts/install_daily_refresh.sh) or by hand:  ./scripts/daily_refresh.sh
 #
 # A failed step is logged and the rest still run (later steps use whatever data is there).
-# A lock stops two runs overlapping (NBA Stats ingests must not run concurrently, AGENTS.md).
+# A lock stops two runs overlapping (NBA Stats ingests must not run concurrently).
 # Logs: ~/Library/Logs/swish/daily-YYYY-MM-DD.log
 
 set -u
@@ -29,7 +29,7 @@ trap 'rmdir "$LOCK"' EXIT
 
 cd "$REPO" || { echo "repo not found: $REPO"; exit 1; }
 
-# Postgres on 5433 (AGENTS.md); start it if it isn't running
+# Postgres on 5433; start it if it isn't running
 if ! "$PG_CTL" -D "$PG_DATA" status >/dev/null 2>&1; then
   echo "starting Postgres"
   "$PG_CTL" -D "$PG_DATA" -o "-p 5433" -l /tmp/pg.log start || { echo "Postgres failed"; exit 1; }

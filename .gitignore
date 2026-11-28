@@ -12,3 +12,9 @@ mlruns/
 reports/
 data/logs/
 data/cache/
+
+# Agent configuration and instructions
+AGENTS.md
+CLAUDE.md
+.claude/
+apps/web/AGENTS.md
