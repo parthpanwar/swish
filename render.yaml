@@ -2,8 +2,9 @@
 # (root directory apps/web, env SWISH_API_URL = this service's URL).
 services:
   - type: web
-    name: swish-api
+    name: swish-api-ohio
     runtime: python
+    region: ohio  # next to the Neon database (AWS us-east-2); every query is a round trip
     plan: free
     buildCommand: pip install uv && uv sync --frozen --no-dev
     startCommand: uv run --no-dev uvicorn swish.api.app:app --host 0.0.0.0 --port $PORT
