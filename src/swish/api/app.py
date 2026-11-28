@@ -6,13 +6,17 @@ memory or filled in. Run locally:
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import os
+import time
+from collections import OrderedDict
+from collections.abc import Awaitable, Callable, Iterator
 from typing import Annotated, Any, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+from starlette.responses import Response as StarletteResponse
 
 from swish.api import schemas
 from swish.cli import default_current_season
@@ -28,6 +32,38 @@ app.add_middleware(
     allow_methods=["GET"],
     allow_headers=["*"],
 )
+
+# The hosted API sits far from its database, so every query pays a network round trip. The
+# data only changes when it is reloaded, so successful GET responses are kept in memory for a
+# while (bounded; oldest dropped first). Off unless SWISH_API_CACHE_SECONDS is set, so local
+# work and tests always see fresh data.
+CACHE_SECONDS = int(os.environ.get("SWISH_API_CACHE_SECONDS", "0"))
+CACHE_ENTRIES = 400
+_cache: OrderedDict[str, tuple[float, bytes, str]] = OrderedDict()
+
+
+@app.middleware("http")
+async def cache_get_responses(
+    request: Request, call_next: Callable[[Request], Awaitable[StarletteResponse]]
+) -> StarletteResponse:
+    if not CACHE_SECONDS or request.method != "GET" or request.url.path == "/health":
+        return await call_next(request)
+    key = str(request.url.include_query_params())
+    hit = _cache.get(key)
+    if hit is not None and time.monotonic() - hit[0] < CACHE_SECONDS:
+        _cache.move_to_end(key)
+        return Response(content=hit[1], media_type=hit[2])
+    response = await call_next(request)
+    if response.status_code != 200:
+        return response
+    body = b"".join([chunk async for chunk in response.body_iterator])  # type: ignore[attr-defined]
+    media_type = response.headers.get("content-type", "application/json")
+    _cache[key] = (time.monotonic(), body, media_type)
+    _cache.move_to_end(key)
+    while len(_cache) > CACHE_ENTRIES:
+        _cache.popitem(last=False)
+    return Response(content=body, media_type=media_type)
+
 
 EXCLUDES = [
     "incentive bonuses (not modelled)",

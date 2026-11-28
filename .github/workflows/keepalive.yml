@@ -10,4 +10,5 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ vars.SWISH_API_URL != '' }}
     steps:
-      - run: curl -fsS --max-time 90 "${{ vars.SWISH_API_URL }}/health"
+      # /teams also refills the response cache for the home page and payroll board
+      - run: curl -fsS --max-time 90 -o /dev/null "${{ vars.SWISH_API_URL }}/teams"
