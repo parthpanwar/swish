@@ -1,0 +1,13 @@
+# Render's free plan sleeps after 15 idle minutes; a ping every 10 minutes keeps the API awake
+# so the first visitor doesn't wait a minute. Set the repo variable SWISH_API_URL to enable it.
+name: keep API awake
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.SWISH_API_URL != '' }}
+    steps:
+      - run: curl -fsS --max-time 90 "${{ vars.SWISH_API_URL }}/health"

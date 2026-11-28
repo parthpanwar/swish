@@ -1,0 +1,15 @@
+# Render Blueprint for the SWISH API (FastAPI). The web app deploys separately on Vercel
+# (root directory apps/web, env SWISH_API_URL = this service's URL).
+services:
+  - type: web
+    name: swish-api
+    runtime: python
+    plan: free
+    buildCommand: pip install uv && uv sync --frozen --no-dev
+    startCommand: uv run --no-dev uvicorn swish.api.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: SWISH_DATABASE_URL
+        sync: false  # Neon connection string, pasted in the Render dashboard
+      - key: SWISH_GEMINI_API_KEY
+        sync: false  # optional: enables the AI GM
